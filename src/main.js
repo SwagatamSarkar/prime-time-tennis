@@ -1,0 +1,644 @@
+// Prime Time Tennis: the browser side. The rules and the physics are in game.js and its neighbours (pure and tested); this file reads the keys,
+// runs the TV broadcast (cameras, graphics, cutscenes, replays), the crowd and the sound, and calls the engine for the things any game needs
+// (seeds, share links, screens, sound, the crowd model, replays, hit-stop, quality, the WebGL guard).
+import * as THREE from 'three';
+import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
+import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
+import { FxClock } from '@prime-time/engine/render/fxclock.js';
+import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
+import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
+import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
+import { esc } from '@prime-time/engine/core/esc.js';
+import { Match, TOSS_APEX_T } from './game.js';
+import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
+import { PLAYERS, playerById, DIFFICULTY, statLine } from './roster.js';
+import { FORMATS } from './rules.js';
+import * as R from './rules.js';
+import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look.js';
+import { buildArena } from './view.js';
+import { Stage } from './stage.js';
+import { Broadcast, say, teamData } from './broadcast.js';
+import { Director, chooseShot, humanEnd } from './director.js';
+import { SoundFX } from './audio.js';
+import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
+import { canChange } from './states.js';
+import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
+
+const BUILD = '0.7.0';
+const FIXED_DT = Number(new URLSearchParams(location.search).get('dt')) || 0;   // test only: every frame advances this many seconds (a slow software renderer then plays at full game speed)
+const $ = (id) => document.getElementById(id);
+const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+const canvas = $('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
+const params = new URLSearchParams(location.search);
+const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
+renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
+const guard = createGlGuard(canvas, { onRestored() { /* the arena is rebuilt on the next match */ } });
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.3, 2400);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
+const sound = new SoundFX();
+const bc = new Broadcast($);
+const director = new Director();
+const fx = new FxClock();
+const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });
+const rec = new BallRecorder((size) => new FrameRing(900, size));
+let nodes = null, stage = null;
+
+// ------------------------------------------------------------ settings
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', difficulty: 'pro', assist: 'standard', mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
+let cfg = { ...DEFAULTS };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
+const saveCfg = () => { try { localStorage.setItem('tennis-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
+for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null) cfg[k] = k === 'volume' ? Number(v) : v; }
+const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!playerById(cfg.opp) || cfg.opp === cfg.you) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; if (!venueById(cfg.venue)) cfg.venue = DEFAULTS.venue; if (!FORMATS[cfg.format]) cfg.format = 'set';
+  if (!['singles', 'doubles', 'versus'].includes(cfg.mode)) cfg.mode = 'singles';
+  const pool = PLAYERS.filter((p) => p.draw === playerById(cfg.you).draw).map((p) => p.id), taken = [cfg.you, cfg.opp];
+  if (!pool.includes(cfg.partner) || taken.includes(cfg.partner)) cfg.partner = pool.find((id) => !taken.includes(id)); taken.push(cfg.partner);
+  if (!pool.includes(cfg.opp2) || taken.includes(cfg.opp2)) cfg.opp2 = pool.find((id) => !taken.includes(id));
+};
+fixCfg();
+
+// ------------------------------------------------------------ state
+let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
+let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, waveT = -1, waveDur = 0, thunderAt = 1e9;
+const st = { camera: 'broadcast', cutscene: false, lock: false };
+let pendingAfter = null, scenes = [], rplay = null, recEnd = -1, flags = 0, simAdvanced = 0, autoReplayAt = -1, previewTimer = 0, lastHitT = -1, rallyN = 0, lastPoint = null, matchRound = 'Final';
+const keys = new Set(), stick = { x: 0, y: 0, on: false };
+const go = (next) => { if (state !== next && !canChange(state, next)) console.warn('tennis: state change not in the table', state, next); state = next; };
+
+// ------------------------------------------------------------ the arena and the light
+function applyLook() {
+  scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear ?? 200, look.fogFar ?? 900);
+  hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
+  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0);
+  renderer.toneMappingExposure = look.exposure ?? 1;
+}
+function buildScene(v, aId, bId, seed, wx, tm) {
+  if (arena) { scene.remove(arena.group); arena.dispose(); }
+  if (stage) { scene.remove(stage.group); }
+  venue = v; weather = wx; time = tm;
+  arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
+  look = arena.look; stage = new Stage(scene, v); applyLook();
+  mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
+    goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
+    bigA: { a: 1, b: -0.7, neutral: 0.9, hold: 4 }, bigB: { a: -0.7, b: 1, neutral: 0.9, hold: 4 },
+    tense: { a: 0.3, b: 0.3, neutral: 0.35, hold: 1.4 }, groan: { a: -0.3, b: -0.3, neutral: -0.2, hold: 1.2 } } });
+}
+
+// ------------------------------------------------------------ cutscenes (timed steps; a blocking one pauses the match)
+function scene_(def) { scenes.push({ t: 0, fired: 0, block: false, skippable: true, ...def }); st.cutscene = scenes.some((s) => s.block); }
+function runScenes(raw) {
+  for (const s of scenes) { s.t += raw; while (s.fired < s.steps.length && s.t >= s.steps[s.fired].at) s.steps[s.fired++].fn(); }
+  const done = scenes.filter((s) => s.t >= s.dur);
+  if (done.length) { scenes = scenes.filter((s) => s.t < s.dur); for (const s of done) if (s.onEnd) s.onEnd(); }
+  st.cutscene = scenes.some((s) => s.block);
+  $('skip').classList.toggle('show', scenes.some((s) => s.block && s.skippable));
+  $('picker').style.visibility = st.cutscene ? 'hidden' : 'visible'; $('hint').style.opacity = st.cutscene ? 0 : 1;
+}
+function skipScene() { const s = scenes.find((x) => x.block && x.skippable); if (s) s.t = s.dur; }
+const dur = (x) => (cfg.cuts === 'short' ? x * 0.55 : x);
+const nm = (i) => teamData(m, i);
+const chip = (p) => `<i style="background:${hex(p.look.kit)}"></i>`;
+
+function introScene() {
+  const a = nm(0), b = nm(1);
+  if (cfg.cuts === 'off') { director.cut('serve'); m.begin(); return; }
+  const D = dur(10.5);
+  director.cut('flyover', { dur: dur(8) });
+  sound.sting('open'); sound.setPressure(0.2);
+  scene_({
+    block: true, dur: D,
+    steps: [
+      { at: 0.1, fn: () => bc.bumper(`<span class="live">LIVE</span><h2>${esc(venue.city)}, ${esc(venue.country)} · ${esc(venue.month)}</h2><h1>${esc(venue.tournament)}</h1><h2>${esc(venue.venue)} · ${esc(venue.surface)} court · ${esc(TIME_LABEL[time])} · ${esc(WEATHER_LABEL[weather])}</h2>`, 0, '') },
+      { at: dur(2.9), fn: () => { director.cut('city', { a0: -0.9 }); sound.chime(); bc.bumper(`<h2>${esc(venue.tagline || venue.city)}</h2>`, 0, 'clear'); } },
+      { at: dur(5.2), fn: () => { director.cut('orbit'); bc.bumper(`<h2>${esc(m.sc.f.label)} · ${esc(matchRound)}</h2><div class="vs"><span>${chip(a)}${esc(a.name)}</span><span>v</span><span>${chip(b)}${esc(b.name)}</span></div>`, 0, ''); } },
+      { at: dur(7.2), fn: () => { bc.hideBumper(); director.cut('isoA'); bc.playerCard(a, `No. ${a.rank}`, dur(1900)); } },
+      { at: dur(8.6), fn: () => { director.cut('isoB'); bc.playerCard(b, `No. ${b.rank}`, dur(1900)); } },
+      { at: dur(9.9), fn: () => { director.cut('serve'); sound.cheer(0.5); sound.quiet(); } },
+    ],
+    onEnd: () => { bc.hideBumper(); bc.hideLower(); m.begin(); },
+  });
+}
+
+/** The changeover or the set break: the players sit down, a stat card, then they swap ends and play on. */
+function breakScene(e) {
+  const set = e.kind === 'set';
+  if (cfg.cuts === 'off') { m.resume(); return; }
+  sound.sting('close');
+  const games = m.sc.sets.length ? m.sc.sets[m.sc.sets.length - 1] : m.sc.games;
+  director.cut('tv');
+  scene_({
+    block: true, dur: dur(set ? 6.6 : 5.0),
+    steps: [
+      { at: 0.05, fn: () => bc.bumper(`<h2>${set ? 'Set break' : 'Changeover'}</h2><h1>${esc(nm(0).short)} ${set ? games[0] : m.sc.games[0]} — ${set ? games[1] : m.sc.games[1]} ${esc(nm(1).short)}</h1>`, 0, 'clear') },
+      { at: dur(1.6), fn: () => director.cut('bench', { who: 0 }) },
+      { at: dur(2.8), fn: () => { director.cut('bench', { who: 1 }); if (set) bc.bumper(bc.statCard(m, 'Match stats so far'), 0, ''); } },
+      { at: dur(set ? 4.8 : 3.9), fn: () => { director.cut(roofCue() ? 'orbit' : 'crowd', { side: 1, z: 2 }); bc.hideBumper(); } },
+    ],
+    onEnd: () => { bc.hideBumper(); $('wipe').className = 'go'; m.resume(); director.cut('serve'); setTimeout(() => { $('wipe').className = ''; }, 520); refreshBug(); },
+  });
+}
+const roofCue = () => false;
+
+// ------------------------------------------------------------ the end: trophy ceremony
+function overScene(winner) {
+  const w = nm(winner), l = nm(1 - winner);
+  const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, you: cfg.you, opp: cfg.opp, venue: venue.id, format: m.sc.f.id, time, weather, difficulty: cfg.difficulty });
+  const final = m.sc.sets.map((x) => `<td class="${x[winner] > x[1 - winner] ? 'w' : ''}">${x[winner]}</td>`).join(''), finalL = m.sc.sets.map((x) => `<td>${x[1 - winner]}</td>`).join('');
+  sound.sting('close'); sound.cheer(1); sound.fanfare(); mood.hit(winner === 0 ? 'bigA' : 'bigB');
+  bc.banner(`${w.short} wins`, 'big', 3200); fx.trigger({ flash: 0.35 });
+  const D = dur(13.5);
+  const confetti = () => { for (let i = 0; i < 6; i++) arena.fx.puff((Math.random() - 0.5) * 12, 6 + Math.random() * 5, (Math.random() - 0.5) * 12, { color: [0xffd04a, 0xffffff, w.look.kit, 0x4cc3ff][i % 4], size: 0.35, life: 2.4, up: -0.6, n: 6, a: 0.9 }); };
+  director.cut(winner === 0 ? 'isoA' : 'isoB');
+  if (cfg.cuts === 'off') { showOver(w, l, final, finalL, link); return; }
+  scene_({
+    block: true, dur: D, skippable: true,
+    steps: [
+      { at: dur(0.8), fn: () => stage.startCeremony(winner) },
+      { at: dur(4.0), fn: () => { director.cut('podium'); bc.bumper(`<h2>${esc(venue.tournament)} · Champion</h2><h1>${esc(w.name)}</h1><h2>${esc(statLine(w))}</h2>`, 0, 'clear'); } },
+      { at: dur(4.0), fn: confetti }, { at: dur(4.6), fn: confetti }, { at: dur(5.3), fn: confetti }, { at: dur(6.2), fn: confetti },
+      { at: dur(7.8), fn: () => { director.cut('orbit'); bc.bumper(`<h2>Final score</h2><table class="line"><tr><td style="text-align:left">${esc(w.name)}</td>${final}</tr><tr><td style="text-align:left">${esc(l.name)}</td>${finalL}</tr></table>`, 0, ''); } },
+      { at: dur(10.2), fn: () => bc.bumper(bc.statCard(m, 'Match stats'), 0, '') },
+    ],
+    onEnd: () => { bc.hideBumper(); showOver(w, l, final, finalL, link); },
+  });
+}
+function showOver(w, l, final, finalL, link) {
+  showOver0(w, l, final, finalL, link);
+  if (state === 'over' && game && game.tour) {
+    $('overCard').querySelector('.row').innerHTML = '<button class="big" id="tcont" type="button">Continue the tour</button><button class="big alt" id="tomenu" type="button">Back to menu</button>';
+    $('tcont').onclick = () => { toMenu(); showTour(); }; $('tomenu').onclick = toMenu; $('overNote').textContent = tourNote;
+  }
+}
+function showOver0(w, l, final, finalL, link) {
+  if (state !== 'over') return;
+  $('over').style.display = 'flex';
+  $('overCard').innerHTML = `<span style="background:#b0182e;padding:2px 12px;border-radius:4px;font-weight:900;letter-spacing:.2em;font-size:14px">FINAL</span><h1>${esc(w.name)}</h1><h2 style="margin:0;color:var(--dim);font-weight:500">${esc(venue.tournament)} · ${esc(venue.city)}</h2>
+    <table class="line" style="font-size:22px;border-collapse:collapse"><tr><td style="text-align:left;padding:4px 14px">${esc(w.short)}</td>${final}</tr><tr><td style="text-align:left;padding:4px 14px">${esc(l.short)}</td>${finalL}</tr></table>
+    ${bc.statCard(m, 'Match stats')}<div class="note" id="overNote">${esc(TIME_LABEL[time])}, ${esc(WEATHER_LABEL[weather].toLowerCase())} · ${esc(venue.surface)} · seed ${game.seed}</div>
+    <div class="row"><button class="big" id="again" type="button">Rematch</button><button class="big alt" id="newg" type="button">New match</button><button class="big alt" id="copy" type="button">Copy match link</button><button class="big alt" id="tomenu" type="button">Menu</button></div>`;
+  $('again').onclick = () => startGame({ ...game, seed: randomSeed(), kind: 'random' });
+  $('newg').onclick = () => startGame(randomGame(cfgSetup()));
+  $('tomenu').onclick = toMenu;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('overNote').textContent = 'Link copied. It opens this exact match: same players, slam, hour and weather, same seed.'; } catch { $('overNote').textContent = link; } };
+}
+const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: cfg.format });
+
+// ------------------------------------------------------------ starting a match
+async function startGame(setup) {
+  sound.init(); sound.setVolume(cfg.volume);
+  const seed = setup.seed ?? randomSeed(); seedRandom(seed);
+  const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
+  const wxRnd = forkRng(seed, 'weather');
+  const wx = WEATHERS.includes(setup.weather) ? setup.weather : cfg.weather !== 'auto' && WEATHERS.includes(cfg.weather) ? cfg.weather : weatherFor(v, wxRnd);
+  const tm = TIMES.includes(setup.time) ? setup.time : timeFor(v, cfg.time);
+  const fmt = setup.format || cfg.format, mode = setup.mode || 'singles', human = setup.human ?? 0;
+  const partner = mode === 'doubles' ? playerById(setup.partner || cfg.partner) : null, opp2 = mode === 'doubles' ? playerById(setup.opp2 || cfg.opp2) : null;
+  game = { ...setup, seed, venue: v.id, you: you.id, opp: opp.id, format: fmt, time: tm, weather: wx, human, mode, partner: partner && partner.id, opp2: opp2 && opp2.id };
+  m = new Match({ venue: v, players: [you, opp], partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: setup.difficulty || cfg.difficulty, assist: cfg.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
+  buildScene(v, you.id, opp.id, seed, wx, tm);
+  sound.rain(wx === 'rain' ? (roofShutFor(v, wx) ? 0.35 : 1) : 0); thunderAt = wx === 'rain' && tm === 'night' ? 8 + Math.random() * 20 : 1e9;
+  stage.group.visible = true; stage.t = 0; stage.dressAll(m); stage.stopCeremony(); rec.reset(); nodes = collectNodes(stage.roots);
+  st.camera = cfg.camera; st.lock = false; scenes = []; rplay = null; paused = false; lastPoint = null; rallyN = 0;
+  matchRound = setup.tour ? setup.tour.roundName : setup.kind === 'daily' ? 'Final' : ['Final', 'Semi-final', 'Quarter-final'][(seed >>> 3) % 3];
+  acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); $('chp').classList.remove('show'); pendingAfter = null; bc.setSpeech(cfg.speech === 'on');
+  $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
+  go('game'); showHud();
+  for (const e of m.drain()) onEvent(e);
+  refreshBug(); buildPicker(); renderHint();
+  introScene();
+}
+
+// ------------------------------------------------------------ match events -> sound, crowd, graphics
+const bugCtx = () => ({ short: venue.short, round: matchRound });
+function refreshBug() {
+  bc.bug(m, bugCtx());
+  const cells = R.pointCells(m.sc), sets = m.sc.sets, showN = Math.min(m.sc.f.setsToWin * 2 - 1, sets.length + 1);
+  const rows = [0, 1].map((i) => { const arr = []; const hi = []; for (let k = 0; k < showN; k++) { const d = sets[k]; arr.push(d ? d[i] : m.sc.games[i]); hi.push(d ? d[i] > d[1 - i] : false); } return { name: nm(i).short.toUpperCase(), serving: m.server === i, sets: arr, hi, points: cells[i] }; });
+  arena.board.draw({ rows });
+}
+const goodFor = (side, big) => mood.hit((big ? 'big' : 'good') + (side === 0 ? 'A' : 'B'));
+const surfaceId = () => venue.surface;
+
+function onEvent(e) {
+  if (stage) stage.onEvent(e, m, arena);
+  switch (e.type) {
+    case 'ready':
+      bc.hideServeTag(); recEnd = -1; flags = 0; rallyN = 0; refreshBug(); buildPicker(); renderHint();
+      sound.setPressure(noiseBase(R.leverage(m.sc)));
+      if (!st.cutscene && !st.lock) director.cut(serveCam());
+      if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); bc.caption(say(k), 2600); mood.hit('tense'); sound.chime(); } }
+      if (!st.cutscene) { sound.quiet(); const call = R.umpireCall(m.sc, [0, 1].map((i) => nm(i).short)); bc.caption(call.charAt(0).toUpperCase() + call.slice(1), 2200); }
+      break;
+    case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; break;
+    case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
+    case 'hit':
+      rallyN++; sound.hit(e.q, e.speed, false); lastHitT = rec.t; rec.recording && (flags |= 0);
+      if (rallyN === 9) { mood.hit('tense'); bc.caption('A long one. The crowd is leaning in.', 2400); }
+      break;
+    case 'bounce': sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
+    case 'serve-in': break;
+    case 'let': bc.banner('LET', '', 1100); sound.net(true); break;
+    case 'net': sound.net(false); break;
+    case 'cord': sound.net(true); break;
+    case 'whiff': sound.hit(0.1, 8); break;
+    case 'fault': onFault(e); break;
+    case 'point': onPoint(e); break;
+    case 'score': refreshBug(); break;
+    case 'game': onGame(e); break;
+    case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); sound.cheer(0.8); sound.clap(5, 0.8); goodFor(e.winner, true); break;
+    case 'break': breakScene(e); break;
+    case 'challenge': onChallenge(e); break;
+    case 'verdict': refreshBug(); break;
+    case 'match': onMatch(e); break;
+    default: break;
+  }
+}
+const serveCam = () => (st.camera === 'gameplay' ? (m.human >= 0 && m.sBody === m.human ? 'serveHigh' : 'gameplay') : 'serve');
+
+function onFault(e) {
+  sound.lineCall('fault'); sound.groan && sound.groan(0.3);
+  bc.banner(e.double ? 'DOUBLE FAULT' : 'FAULT', 'bad', e.double ? 1900 : 1200); bc.hideServeTag();
+  if (e.close !== undefined && e.close < 0.08) showLineCall(e, 'fault');
+}
+function showLineCall(e, kind) {
+  const b = m.ball.lastBounce || { x: e.x, z: e.z }, x = b.x, z = b.z, hW = COURT.halfW, hL = COURT.halfL;
+  const dx = Math.abs(x) - hW, dz = Math.abs(z) - hL, side = Math.abs(dx) < Math.abs(dz);
+  const signed = side ? Math.sign(x || 1) * dx : Math.sign(z || 1) * dz, mm = (e.close ?? Math.abs(side ? dx : dz)) * 1000;
+  bc.lineCall({ kind, line: side ? 'side' : 'base', signed: Math.max(-0.16, Math.min(0.16, signed * (kind === 'in' ? -1 : 1))), along: 0, mm, off: 0 }, venue); sound.ping();
+}
+function onGame(e) {
+  refreshBug();
+  const w = nm(e.winner), hold = e.hold;
+  bc.caption(`Game ${w.short}. ${m.sc.games[0]}–${m.sc.games[1]}`, 2400);
+  if (!st.cutscene && cfg.cuts !== 'off' && !m.done && m.phase !== 'between') {
+    sound.clap(4, 0.7); goodFor(e.winner, !hold);
+    if (!hold) { bc.banner('BREAK', 'good', 1500); sound.cheer(0.6); }
+  }
+}
+function onMatch(e) { recordTourResult(e); go('over'); recEnd = simT + 0.4; bc.hideServeTag(); refreshBug(); overScene(e.winner); }
+
+const REASON = { ace: 'ACE', winner: 'WINNER', double: 'DOUBLE FAULT', out: '', net: '', timeout: '', passed: 'WINNER' };
+function onPoint(e) {
+  lastPoint = e; refreshBug(); recEnd = simT + 1.5;
+  const win = e.winner, human = m.human === win, serverWon = e.server === win;
+  const txt = REASON[e.reason] ?? '';
+  const big = e.reason === 'ace' || (e.shots >= 13);
+  if (txt) bc.banner(txt, e.reason === 'double' ? 'bad' : 'good', 1500);
+  else bc.banner(nm(win).short + ' — point', '', 1100);
+  const key = e.reason === 'ace' ? 'ace' : e.reason === 'double' ? 'double' : e.reason === 'winner' || e.reason === 'passed' ? 'winner' : e.shots >= 12 ? 'rally' : 'error';
+  bc.caption(say(key), 2600);
+  if (e.reason === 'out' && e.close !== undefined && e.close < 0.07) showLineCall(e, 'out');
+  if (e.reason === 'out') sound.lineCall('out');
+  goodFor(win, big); sound.clap(big ? 6 : 4, big ? 0.9 : 0.6); if (big) sound.cheer(0.8);
+  if (e.reason === 'double') { mood.hit('groan'); }
+  void human; void serverWon;
+  fx.trigger({ shake: big ? 0.2 : 0.08, shakeDur: 0.2 });
+  // a reaction shot of the player who won it, then back to the serve
+  if (!st.cutscene && cfg.cuts !== 'off' && m.phase !== 'over') {
+    scene_({ block: false, dur: dur(2.2), steps: [{ at: dur(0.7), fn: () => { if (!st.lock && m.phase === 'result' && !st.cutscene) director.cut(win === 0 ? 'isoA' : 'isoB'); } }] });
+  }
+  if (cfg.cuts !== 'off' && (e.reason === 'ace' || e.reason === 'winner' || e.reason === 'passed' || e.shots >= 12) && (e.shots >= 6 || e.reason === 'ace' && e.kmh > 205)) autoReplayAt = 1.7;
+}
+
+// ------------------------------------------------------------ replays
+function markReplayFlags(lead = 2.6) {
+  const ring = rec.cur; if (!ring || ring.length < 3 || lastHitT < 0) return;
+  let hit = -1, start = -1;
+  for (let i = 0; i < ring.length; i++) { const t = ring.time(i); if (hit < 0 && t >= lastHitT) hit = i; if (start < 0 && t >= lastHitT - lead) start = i; }
+  for (let i = 0; i < ring.length; i++) ring.flags[ring.slot(i)] = 0;
+  if (start >= 0) ring.flags[ring.slot(start)] |= 1; if (hit >= 0) ring.flags[ring.slot(hit)] |= 2;
+}
+function startReplay(lead = 2.6, after = null) {
+  if (state !== 'game' || rplay || st.cutscene || !m) return false;
+  if (rec.recording) { rec.end(); recEnd = -1; }
+  const ring = rec.cur; if (!ring || ring.length < 3) return false;
+  markReplayFlags(lead); nodes = collectNodes(stage.roots);
+  const saved = new Float32Array(frameSize(nodes)); capture(nodes, saved);
+  rplay = { ring, t: timing.replayStart(ring), tmp: new Float32Array(ring.size), saved, hitAt: null, after };
+  for (let i = 0; i < ring.length; i++) if (ring.flag(i) & 2) { rplay.hitAt = ring.time(i); break; }
+  go('replay'); bc.replayTag(true); sound.sting('open'); director.cut('replaySide'); bc.hideServeTag();
+  return true;
+}
+function stepReplay(raw) {
+  const r = rplay; r.t = timing.advance(r.ring, r.t, raw);
+  const b = bracket(r.ring, r.t); if (b) { blend(r.tmp, r.ring.frame(b.a), r.ring.frame(b.b), b.u); apply(nodes, r.tmp); }
+  if (r.hitAt !== null && r.t > r.hitAt + 0.5 && director.name === 'replaySide') { director.cut('replayHigh'); bc.replayTag(true); }
+  if (r.t >= r.ring.time(r.ring.length - 1) - 1e-3) endReplay();
+}
+function endReplay() {
+  if (!rplay) return; apply(nodes, rplay.saved); const after = rplay.after; rplay = null; bc.replayTag(false);
+  $('rtag').className = ''; go(m.done ? 'over' : 'game'); director.cut(m.done ? 'podium' : serveCam());
+  if (after) after();
+}
+
+// ------------------------------------------------------------ input
+const humanTurn = () => state === 'game' && m && m.human >= 0 && !st.cutscene && !paused;
+const versus = () => !!m && m.humans.length > 1;
+const SERVE_KEYS = { j: 'flat', ' ': 'flat', k: 'slice', l: 'kick' }, SHOT_KEYS = { j: 'topspin', ' ': 'topspin', k: 'flat', l: 'slice', i: 'lob', o: 'drop' };
+const P1_SHOT = { f: 'topspin', g: 'flat', h: 'slice', t: 'lob', y: 'drop' }, P1_SERVE = { f: 'flat', g: 'slice', h: 'kick' };
+/** Which player a key belongs to and what it does. Alone: the one set of keys. Two players: P1 on the left of the keyboard (WASD, F G H T Y, X), P2 on the right (arrows, J K L I O, Enter). */
+function bindOf(k) {
+  if (!m || m.human < 0) return null;
+  if (versus()) {
+    if (P1_SHOT[k]) return { who: 0, shot: P1_SHOT[k], serve: P1_SERVE[k] };
+    if (SHOT_KEYS[k] && k !== ' ') return { who: 1, shot: SHOT_KEYS[k], serve: SERVE_KEYS[k] };
+    if (k === 'x') return { who: 0, challenge: true };
+    if (k === 'enter') return { who: 1, challenge: true };
+    return null;
+  }
+  if (SHOT_KEYS[k]) return { who: m.human, shot: SHOT_KEYS[k], serve: SERVE_KEYS[k] };
+  if (k === 'x' || k === 'enter') return { who: m.human, challenge: true };
+  return null;
+}
+const skippable = () => scenes.some((s) => s.block && s.skippable) || state === 'replay';
+function skipOrEnd() { sound.init(); if (scenes.some((s) => s.block && s.skippable)) skipScene(); else if (state === 'replay') endReplay(); }
+function pressServe(kind, who = m.human) {
+  sound.init();
+  if (skippable()) { skipOrEnd(); return; }
+  if (!humanTurn() || !(m.phase === 'ready' || m.phase === 'toss')) return;
+  m.serveKey(kind, who);
+}
+const canServe = (who) => humanTurn() && (m.phase === 'ready' || m.phase === 'toss') && m.sBody === who;
+function challengeKey(who) {
+  sound.init();
+  if (!humanTurn() || m.phase !== 'result' || !m.result || !m.result.call) return;
+  if (!m.challenge(who)) bc.caption(m.chal[m.pl[who].team] > 0 ? 'Nothing to challenge there' : 'No challenges left this set', 1400);
+}
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(); if (e.repeat && !/^arrow|^[wasd]$/.test(k)) return;
+  keys.add(k); if (guard.blocked) return;
+  if (k === ' ' || (k === 'enter' && versus())) e.preventDefault();
+  const bd = bindOf(k);
+  if (bd) {
+    if (skippable()) { skipOrEnd(); return; }
+    if (bd.challenge) challengeKey(bd.who);
+    else if (canServe(bd.who)) { if (bd.serve) pressServe(bd.serve, bd.who); } else if (humanTurn() && m.phase === 'flight') m.press(bd.shot, bd.who);
+  } else if (k === ' ') { if (skippable()) skipOrEnd(); }
+  else if (k === 'c') cycleCamera();
+  else if (k === 'r') { if (rplay) endReplay(); else startReplay(); }
+  else if (k === 'm') { sound.init(); bMute(); }
+  else if (k === 'escape' || k === 'p') togglePause();
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+canvas.addEventListener('pointerdown', () => skipOrEnd());
+function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? (st.camera === 'gameplay' ? 'gameplay' : 'tv') : serveCam()); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (high behind the baseline)' : 'gameplay (close behind you)'}`, 1800); }
+function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
+function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
+$('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
+$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
+
+// the touch stick and shot buttons
+{ const el = $('stick'), knob = el.firstElementChild; let id = null;
+  const move = (e) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = -(e.clientY - r.top - r.height / 2) / (r.height / 2), d = Math.hypot(x, y) || 1, k = Math.min(1, d) / d; stick.x = x * k; stick.y = y * k; knob.style.transform = `translate(${stick.x * 30}px,${-stick.y * 30}px)`; };
+  el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); stick.on = true; move(e); });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  const up = (e) => { if (e.pointerId === id) { id = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+
+function buildPicker() {
+  const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus()) { el.style.display = 'none'; return; }
+  const serving = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss');
+  const L = serving ? [['j', 'Flat', 'flat'], ['k', 'Slice', 'slice'], ['l', 'Kick', 'kick']] : [['j', 'Topspin', 'topspin'], ['k', 'Flat', 'flat'], ['l', 'Slice', 'slice'], ['i', 'Lob', 'lob'], ['o', 'Drop', 'drop']];
+  el.dataset.mode = serving ? 's' : 'r'; el.style.display = 'flex';
+  el.innerHTML = L.map(([k, t, id]) => `<button type="button" data-k="${id}"><kbd>${k.toUpperCase()}</kbd>${t}</button>`).join('');
+  el.onpointerdown = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); sound.init(); if (el.dataset.mode === 's') pressServe(b.dataset.k); else if (humanTurn() && m.phase === 'flight') m.press(b.dataset.k, m.human); };
+}
+function renderHint() {
+  if (!m) return; let t = '';
+  if (m.human < 0) t = 'Sit back and watch. C changes the camera, R replays the last point.';
+  else if (versus()) t = 'Two players. P1: WASD to move and aim; F topspin, G flat, H slice, T lob, Y drop; X challenges. P2: arrow keys; J K L I O the same; Enter challenges. Serve: your first shot key tosses, press again at the top.';
+  else if (m.sBody === m.human) t = 'Serve: press J (flat), K (slice) or L (kick) to toss, then press again as the ball reaches the top. Hold a direction to aim.' + (m.doubles ? ' You are the gold ring.' : '');
+  else t = 'Move with the arrow keys or WASD, hold a direction to aim, and hit with J topspin, K flat, L slice, I lob, O drop. Press just before the ball arrives. X challenges a line call.' + (m.doubles ? ' You are the gold ring; your partner covers the rest.' : '');
+  $('hint').textContent = t;
+}
+
+// ------------------------------------------------------------ the serve meter
+function drawMeter() {
+  const meter = $('meter'), on = humanTurn() && m.phase === 'toss' && m.toss && m.toss.human;
+  meter.style.display = on ? 'block' : 'none';
+  if (on) meter.firstElementChild.style.width = `${Math.min(100, (m.toss.t / (TOSS_APEX_T * 1.25)) * 100)}%`;
+  const pk = $('picker'); if (m && m.human >= 0) { const s = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss'); if ((pk.dataset.mode === 's') !== s && m.phase !== 'between' && m.phase !== 'over') buildPicker(); }
+}
+
+// ------------------------------------------------------------ the menu
+const opt = (id, label, items, value) => `<label>${label}<select id="o_${id}">${items.map(([v, t]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const playerItems = () => PLAYERS.map((p) => [p.id, `${p.name} (${p.cc}, ${p.draw === 'men' ? 'men' : 'women'}, No. ${p.rank})`]);
+function renderMenu() {
+  fixCfg();
+  $('opts').innerHTML = [
+    opt('mode', 'Match type', [['singles', 'Singles: you against the AI'], ['doubles', 'Doubles: you and an AI partner against two AI'], ['versus', 'Two players, one keyboard (singles)']], cfg.mode),
+    opt('venue', 'Grand slam', VENUES.map((v) => [v.id, `${v.tournament} — ${v.city} (${v.surface})`]), cfg.venue),
+    opt('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), opt('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
+    ...(cfg.mode === 'doubles' ? [opt('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), opt('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : []),
+    opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty),
+    opt('assist', 'Assist', [['easy', 'Easy: a helping hand'], ['standard', 'Standard'], ['pro', 'Pro: no help']], cfg.assist),
+    opt('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
+    opt('camera', 'Camera', [['broadcast', 'Broadcast (high behind)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
+    `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
+  ].join('');
+  for (const k of Object.keys(DEFAULTS)) {
+    const el = $('o_' + k); if (!el) continue;
+    el.onchange = () => { cfg[k] = k === 'volume' ? Number(el.value) : el.value; if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; saveCfg(); renderMenu(); if (k === 'venue' || k === 'time' || k === 'weather') schedulePreview(); };
+  }
+  venueCard(); cards();
+}
+function cards() {
+  const you = playerById(cfg.you), opp = playerById(cfg.opp), list = cfg.mode === 'doubles' ? [you, playerById(cfg.partner), opp, playerById(cfg.opp2)] : [you, opp];
+  $('cards').innerHTML = list.map((p) => `<div style="border-color:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span><span>${esc(p.tag)}</span></div>`).join('');
+}
+function venueCard() {
+  const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+  $('venue').innerHTML = `<b>${esc(v.tournament)}</b><span>${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(v.surface)} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.roof ? ' · roof' : ''}</span>`;
+}
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
+function buildPreview() {
+  const v = venueById(cfg.venue), wx = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+  buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
+}
+function toMenu() {
+  go('menu'); m = null; scenes = []; rplay = null; st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  $('tour').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); schedulePreview(); director.cut('orbit');
+}
+function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = matchMedia('(pointer:coarse)').matches || innerWidth < 640 ? 'block' : 'none'; }
+const begin = (setup) => startGame(setup);
+const modeSetup = () => ({ mode: cfg.mode, partner: cfg.partner, opp2: cfg.opp2 });
+$('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), human: 0 });
+$('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: 0 }); };
+$('watch').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), mode: cfg.mode === 'versus' ? 'singles' : cfg.mode, human: -1 });
+$('tourBtn').onclick = () => showTour();
+$('random').onclick = () => { const v = VENUES[(Math.random() * VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
+
+// ------------------------------------------------------------ the Grand Slam tour
+let tour = null, tourNote = '';
+const loadTour = () => { try { const t = JSON.parse(localStorage.getItem(TOUR_KEY) || 'null'); return t && t.v === 1 ? t : null; } catch { return null; } };
+const saveTour = () => { try { if (tour) localStorage.setItem(TOUR_KEY, JSON.stringify(tour)); else localStorage.removeItem(TOUR_KEY); } catch { /* storage may be off */ } };
+function showTour() { tour = tour || loadTour(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; renderTour(); }
+function recordTourResult(e) {
+  if (!game || !game.tour || !tour || tour.done) return;
+  const nx = nextMatch(tour); if (!nx) return;
+  const won = e.winner === 0, score = m.sc.sets.map((x) => `${x[0]}-${x[1]}`).join(' '), slam = venueById(nx.venue).tournament;
+  const r = recordResult(tour, won, score); saveTour();
+  tourNote = r.slamOver ? `${r.placing} at the ${slam}. ${r.champion === tour.you ? 'You won the title!' : `${playerById(r.champion).name} took the title.`}` : `You won the ${nx.roundName.toLowerCase()} against ${playerById(nx.opp).name} (${score}).`;
+  if (r.done) tourNote += ' That is the season.';
+}
+function renderTour() {
+  const el = $('tourCard'), you = tour ? playerById(tour.you) : null;
+  const back = '<button class="big alt" id="tBack" type="button">Back to menu</button>';
+  if (!tour) {
+    el.innerHTML = `<h1><small>Calendar year</small>Grand Slam Tour</h1><div class="note">Four slams in a season: Melbourne, Paris, London, New York. At each you play the quarter-final, semi-final and final of an eight-player draw against the players seeded around you. Ranking points carry over, the seeds follow them, and the season ends with a table and a trophy if you earn it. Progress is saved in this browser. Format and difficulty come from the menu.</div>
+      <div class="grid"><label>Your player<select id="tYou">${playerItems().map(([id, t]) => `<option value="${id}" ${id === cfg.you ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+      <div class="row"><button class="big" id="tStart" type="button">Start the season</button>${back}</div>`;
+    $('tStart').onclick = () => { tour = newTour({ you: $('tYou').value }); tourNote = ''; saveTour(); renderTour(); };
+    $('tBack').onclick = toMenu; return;
+  }
+  const st2 = standings(tour), nx = nextMatch(tour), slamCards = VENUES.map((v, i) => {
+    const r = tour.results[i], state2 = r ? esc(r.placing) + ` · +${r.pts}` : i === tour.slam && !tour.done ? 'Up next' : 'To come';
+    return `<div class="slam ${i === tour.slam && !tour.done ? 'now' : ''}"><b>${esc(v.tournament)}</b><span>${esc(v.city)} · ${esc(v.surface)}</span><em>${state2}</em></div>`;
+  }).join('');
+  const bv = bracketView(tour), nameOf = (id) => `<span class="${id === tour.you ? 'me' : ''}">${esc(playerById(id).short)}</span>`;
+  const bracket = bv ? `<div class="bracket">${bv.map((rnd, r) => `<div><small>${['Quarter-finals', 'Semi-finals', 'Final'][r]}</small>${rnd.map((x) => `<p class="${x.w ? 'done' : ''}">${nameOf(x.a)} <i>v</i> ${nameOf(x.b)}${x.w ? ` <u>→ ${esc(playerById(x.w).short)}</u>` : ''}</p>`).join('') || '<p class="done">…</p>'}</div>`).join('')}</div>` : '';
+  const table = `<table class="rank">${st2.map((x) => `<tr class="${x.id === tour.you ? 'me' : ''}"><td>${x.pos}</td><td>${esc(playerById(x.id).name)}</td><td>${x.pts}</td></tr>`).join('')}</table>`;
+  let head, actions;
+  if (tour.done) {
+    const sum = seasonSummary(tour);
+    head = `<h1><small>${tour.year} season complete</small>${sum.calendarSlam ? 'Calendar Grand Slam!' : sum.yearEndNo1 ? 'Year-end No. 1' : `Finished No. ${sum.pos}`}</h1><div class="note">${esc(you.name)}: ${tour.titles} slam title${tour.titles === 1 ? '' : 's'}, ${sum.pts} ranking points. ${sum.calendarSlam ? 'All four slams in one year. A perfect season.' : sum.yearEndNo1 ? 'The top of the table.' : `${esc(playerById(sum.champion).name)} finished on top.`}</div>`;
+    actions = `<button class="big" id="tNew" type="button">New season</button>${back}`;
+  } else {
+    head = `<h1><small>${tour.year} · ${esc(you.name)}</small>Grand Slam Tour</h1>`;
+    actions = `<button class="big" id="tPlay" type="button">Play the ${esc(nx.roundName.toLowerCase())} vs ${esc(playerById(nx.opp).name)} (seed ${nx.oppSeed})</button><button class="big alt" id="tAbandon" type="button">Abandon season</button>${back}`;
+  }
+  el.innerHTML = `${head}${tourNote ? `<div id="venue">${esc(tourNote)}</div>` : ''}<div class="slams">${slamCards}</div>${bracket}<div class="cols"><div><small class="cap">Ranking</small>${table}</div></div><div class="row">${actions}</div>`;
+  $('tBack').onclick = toMenu;
+  if ($('tPlay')) $('tPlay').onclick = () => { $('tour').style.display = 'none'; begin({ ...randomGame({ you: tour.you, opp: nx.opp, venue: nx.venue, format: cfg.format }), kind: 'tour', human: 0, mode: 'singles', tour: { slam: nx.slam, round: nx.round, roundName: nx.roundName } }); };
+  if ($('tAbandon')) $('tAbandon').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
+  if ($('tNew')) $('tNew').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
+}
+
+// ------------------------------------------------------------ line-call challenges
+/** Where the ball mark sits against the nearest line, for the zoomed graphic. */
+function markInfo(e) {
+  const serve = e.kind === 'fault' || e.kind === 'ace', hW = serve ? COURT.halfW : m.halfX, ax = Math.abs(e.x), az = Math.abs(e.z);
+  const dSide = ax - hW, dBase = az - (serve ? COURT.serviceZ : COURT.halfL), side = Math.abs(dSide) <= Math.abs(dBase);
+  const mag = Math.min(0.16, Math.abs(side ? dSide : dBase));
+  return { kind: e.truthIn ? 'in' : 'out', line: side ? 'side' : 'base', signed: e.truthIn ? -mag : mag, along: 0, mm: e.close * 1000, off: 0 };
+}
+function onChallenge(e) {
+  bc.hideLineCall(); $('chp').classList.remove('show'); $('cap').classList.remove('show'); sound.ping();
+  bc.banner(`${nm(e.team).short} challenges`, 'bad', 1500);
+  const verdict = () => challengeVerdict(e);
+  if (cfg.cuts === 'off' || !startReplay(1.1, verdict)) { verdict(); return; }
+  director.cut('challengeCam', { at: [e.x, e.z] }); bc.replayTag(true, 'REVIEW');
+}
+function challengeVerdict(e) {
+  const who = nm(e.team), over = e.calledIn !== e.truthIn, D = dur(6.2);
+  director.cut('challengeCam', { at: [e.x, e.z] });
+  const done = () => { bc.hideBumper(); bc.hideLineCall(); m.resolveReview(); refreshBug(); if (!st.lock) director.cut(over ? 'tv' : serveCam()); };
+  if (cfg.cuts === 'off') { done(); return; }
+  scene_({
+    block: true, skippable: false, dur: D,
+    steps: [
+      { at: 0.05, fn: () => { bc.bumper(`<h2>${esc(who.short)} challenges the call</h2><h1>Reviewing</h1>`, 0, 'clear'); sound.sting('open'); } },
+      { at: dur(1.8), fn: () => { bc.hideBumper(); bc.lineCall(markInfo(e), venue); sound.ping(); } },
+      { at: dur(3.3), fn: () => { bc.banner(over ? 'Call overruled' : 'Call stands', over ? 'good' : 'bad', dur(2300)); bc.caption(`${e.truthIn ? 'IN' : 'OUT'} by ${Math.round(e.close * 1000)} mm. ${over ? 'The call is overturned.' : `${who.short} loses a challenge.`}`, dur(2800)); if (over) { sound.cheer(0.5); sound.clap(3, 0.5); } else sound.groan && sound.groan(0.3); } },
+    ],
+    onEnd: done,
+  });
+}
+/** While a call can be challenged and a person could do it, the prompt says which key. */
+function drawChallengePrompt() {
+  const el = $('chp'); let show = false;
+  if (m && state === 'game' && !st.cutscene && m.phase === 'result' && m.result && m.result.call) {
+    const c = m.result.call, humans = m.humans.filter((i) => m.pl[i].team === c.team);
+    if (!c.used && humans.length && m.chal[c.team] > 0) { show = true; el.textContent = versus() ? `${c.team === 0 ? 'P1: press X' : 'P2: press Enter'} to challenge` : 'Press X to challenge the call'; }
+  }
+  el.classList.toggle('show', show);
+}
+
+// ------------------------------------------------------------ the frame
+function resize() { renderer.setSize(innerWidth, innerHeight, false); }
+addEventListener('resize', resize); resize();
+
+function simulate(dtSim) {
+  acc += dtSim; let n = 0;
+  while (acc >= 1 / 120 && n++ < 24) {
+    m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;
+    for (const e of m.drain()) onEvent(e);
+    if (rec.recording && recEnd > 0 && simT > recEnd) { markReplayFlags(); rec.end(); recEnd = -1; }
+    if (state !== 'game' && state !== 'over') break;
+    if (m.phase === 'between' || st.cutscene) { acc = 0; break; }
+  }
+}
+function updateInput() {
+  if (!m || m.human < 0) return;
+  const on = humanTurn();
+  const read = (l, r, u, d) => { let x = 0, y = 0; if (keys.has(l)) x -= 1; if (keys.has(r)) x += 1; if (keys.has(u)) y += 1; if (keys.has(d)) y -= 1; return [x, y]; };
+  const fill = (who, x, y) => { const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } const inp = m.inputs[who]; inp.x = x; inp.y = y; inp.aimX = x; inp.aimY = y; };
+  if (versus()) { const p1 = on ? read('a', 'd', 'w', 's') : [0, 0], p2 = on ? read('arrowleft', 'arrowright', 'arrowup', 'arrowdown') : [0, 0]; fill(0, p1[0], p1[1]); fill(1, p2[0], p2[1]); return; }
+  let [x, y] = on ? [read('arrowleft', 'arrowright', 'arrowup', 'arrowdown'), read('a', 'd', 'w', 's')].reduce((q, v) => [q[0] + v[0], q[1] + v[1]], [0, 0]) : [0, 0];
+  if (on && stick.on) { x = stick.x; y = stick.y; }
+  fill(m.human, x, y);
+}
+
+const camCtx = () => {
+  const b = rplay ? stage.ball.group.position : m ? m.ball : { x: 0, y: 0, z: 0 };
+  return { ball: { x: b.x, y: b.y, z: b.z }, flip: m ? humanEnd(m) : 1, srv: m ? m.pl[m.server].end : 1, m, pl: m ? m.pl : [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] };
+};
+
+function frame(now) {
+  const raw = FIXED_DT || Math.min(0.1, (now - last) / 1000); last = now;
+  const f = fx.step(raw), tsec = now / 1000;
+  if (state === 'menu') {
+    if (arena) { director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera); if (arena.rain) arena.rain.update(tsec, camera.position); }
+  } else if (m && !paused) {
+    if (state === 'game' || state === 'over') {
+      runScenes(raw);
+      if (state === 'game' && !st.cutscene) { updateInput(); simulate(f.dt); } else if (state === 'over') simulate(f.dt);
+      stage.holdSim = false;
+      stage.update(m, st.cutscene && m.phase === 'between' ? raw : f.dt, arena);
+      if (!st.cutscene && state === 'game') chooseShot(director, m, st);
+      if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) capture(nodes, slot); flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
+      if (autoReplayAt > 0 && state === 'game' && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; startReplay(); } }
+      else if (autoReplayAt > 0 && m.phase !== 'result') autoReplayAt = -1;
+    } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, 0, arena); if (rplay) apply(nodes, rplay.tmp); }
+    director.update(raw, camCtx());
+    if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.sc), allowWave: m.phase === 'ready' && state === 'game' && !st.cutscene }); if (wv) { waveT = 0; waveDur = wv; } }
+    if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
+    arena.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9, raw, camera);
+    if (arena.rain) arena.rain.update(tsec, camera.position);
+    if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
+    drawMeter(); drawChallengePrompt();
+  }
+  const aspect = innerWidth / innerHeight;
+  director.apply(camera, aspect);
+  if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
+  if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
+  if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
+  else if (weather !== 'rain') $('flash').style.opacity = 0;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ------------------------------------------------------------ boot
+const linked = gameFromLink(location.hash);
+if (linked) {
+  if (linked.you) cfg.you = linked.you; if (linked.opp) cfg.opp = linked.opp; if (linked.venue) cfg.venue = linked.venue; if (linked.format) cfg.format = linked.format;
+  $('menuNote').textContent = shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD);
+  $('play').textContent = 'Play shared match'; $('play').onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
+}
+window.__tennis = {
+  get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
+  lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay,
+  until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
+  step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },
+};
+renderMenu(); buildPreview(); toMenu();
+if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
+requestAnimationFrame(frame);

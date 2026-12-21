@@ -1,0 +1,25 @@
+# Prime Time Tennis
+
+A TV-broadcast-style tennis game on the Prime Time engine. Everything (venues, skylines, players, sound) is generated in code.
+
+```
+npm run dev
+npm test
+npm run build
+```
+
+URL options: `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?difficulty=rookie|pro|champion`, `?cuts=off|short`, `?autostart=play|watch`. Share links use `#tennis=...`.
+
+## Layout
+- `src/courts.js` the four slams and the three surfaces; `roster.js` 16 players; `look.js` light and weather
+- `src/physics.js rules.js game.js` the pure, seeded, fixed-step sim (ball flight and bounce, scoring, the AI)
+- `src/view.js skyline.js figures.js stage.js` arena, city skylines, player and official models, per-frame staging
+- `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
+- `src/audio.js shareplay.js states.js` sound, daily match and links, screens
+- `tools/` `balance.mjs` plays seeded matches and prints the stats; `play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs` drive the game or the venue preview page in headless Chrome (needs `playwright-core` and Chrome; they are developer tools, not part of the game)
+
+## Scope
+Singles, doubles (one human plus an AI partner against two AI), two humans on one keyboard in singles, 3 line-call challenges a set with a broadcast review, and a four-slam Grand Slam tour with saved progress (`src/tour.js`). Keys: arrows or WASD move, J K L I O shots, X or Enter challenges; in two-player mode P1 is WASD with F G H T Y and X, P2 is the arrows with J K L I O and Enter.
+
+## Repo
+This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-tennis/. See `DEPLOY.md`, and `docs/` for the work plan. History before 0.8.0 is in the monorepo changelog copied below.

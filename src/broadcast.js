@@ -1,0 +1,103 @@
+// The TV graphics: score bug (sets, games, points, serve marker), win-probability bar, serve-speed tag, player cards, point and break banners,
+// the line-call graphic, stat cards, bumpers, the replay tag and the commentary caption. Plain DOM; nothing here touches the sim.
+import { esc } from '@prime-time/engine/core/esc.js';
+import { statLine } from './roster.js';
+import * as R from './rules.js';
+
+const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+/** A side as one entry for the graphics: the player, or in doubles the pair ("FER/HOL", "Mateo Ferrer / Jack Holloway"). */
+export const teamData = (m, i) => {
+  const a = m.pl[i].data; if (!m.doubles) return a; const b = m.pl[i + 2].data;
+  return { ...a, short: `${a.short}/${b.short}`, name: `${a.name} / ${b.name}`, partner: b };
+};
+export const ROUND_TEXT = (r) => r || '';
+
+const SAY = {
+  ace: ['Ace! Nothing to be done about that.', 'Aced him. Straight through the box.', 'That one never came back.'],
+  double: ['Double fault. That will hurt.', 'Two serves, no point.'],
+  winner: ['What a shot! Winner.', 'Cleanly struck, and that is a winner.', 'He leaves it standing. Beautiful.', 'Down the line, and gone.'],
+  error: ['A loose error there.', 'Long. A mistake at the wrong time.', 'Into the net. Unforced.', 'That one just got away from him.'],
+  rally: ['What a rally! Twenty shots and still going.', 'A marathon point. The crowd is on its feet.'],
+  breakPoint: ['Break point. A big moment.', 'A chance to break, and the crowd knows it.'],
+  setPoint: ['Set point.', 'One point to take the set.'],
+  matchPoint: ['Match point. Absolute silence now.', 'Match point, here in the stadium.'],
+  hold: ['Holds serve.', 'Comfortable on serve.'],
+  breakGame: ['And there is the break!', 'Broken! The momentum shifts.'],
+  set: ['The set goes to'],
+};
+export const say = (k, rnd = Math.random) => { const a = SAY[k] || SAY.winner; return a[Math.floor(rnd() * a.length)]; };
+
+export class Broadcast {
+  constructor($) {
+    this.$ = $; this.bannerT = 0; this.capT = 0; this.lowerT = 0; this.speech = false; this.lastCap = ''; this.lineT = 0; this.tagT = 0; this.cardT = 0;
+  }
+  setSpeech(on) { this.speech = !!on && typeof speechSynthesis !== 'undefined'; }
+  speak(text) { if (!this.speech || !text) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 0.9; u.volume = 0.8; speechSynthesis.speak(u); } catch { /* no speech here */ } }
+
+  // ------------------------------------------------------------ the score bug
+  /** `m` is the match; `ctx` carries the venue and the round. */
+  bug(m, ctx = {}) {
+    const sc = m.sc, cells = R.pointCells(sc), sv = m.server, names = [0, 1].map((i) => teamData(m, i));
+    const sets = sc.sets, cur = sc.games, f = sc.f, nSets = f.setsToWin * 2 - 1, showSets = Math.min(nSets, Math.max(1, sets.length + (m.done ? 0 : 1)));
+    const row = (i) => {
+      const p = names[i], t = [];
+      for (let k = 0; k < showSets; k++) {
+        const done = sets[k], v = done ? done[i] : cur[i], won = done && done[i] > done[1 - i];
+        t.push(`<s class="${done ? (won ? 'w' : '') : 'cur'}">${v}${done && (done[0] === 7 || done[1] === 7) && done[i] === 6 && sc.tbScores && sc.tbScores[k] ? `<sup>${sc.tbScores[k][i]}</sup>` : ''}</s>`);
+      }
+      return `<div class="pl ${sv === i ? 'srv' : ''}"><i style="background:${hex(p.look.kit)}"></i><em>${esc(p.cc)}</em><b>${esc(p.short)}</b><u></u>${t.join('')}<span class="pt">${esc(cells[i])}</span></div>`;
+    };
+    const flags = R.pressureFlags(sc), tag = flags.matchPoint ? 'MATCH POINT' : flags.setPoint ? 'SET POINT' : flags.breakPoint ? 'BREAK POINT' : sc.tiebreak ? 'TIE-BREAK' : '';
+    const dots = (n) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, 3 - n));
+    this.$('bug').innerHTML = `<div class="hd"><b>${esc(ctx.short || '')}</b><span>${esc(ctx.round || '')}</span><i>${esc(tag)}</i></div>${row(0)}${row(1)}<div class="chal" title="Line-call challenges left this set"><span>CHALLENGES</span><b>${dots(m.chal[0])}</b><b>${dots(m.chal[1])}</b></div>`;
+    const wp = m.winProb(), hw = Math.round(wp * 100), a = names[0], b = names[1];
+    this.$('wp').innerHTML = `<small>Win probability</small><div class="wpbar"><i style="width:${hw}%;background:${hex(a.look.kit)}"></i><i style="width:${100 - hw}%;background:${hex(b.look.kit)}"></i></div><div class="wpt"><span>${esc(a.short)} ${hw}%</span><span>${esc(b.short)} ${100 - hw}%</span></div>`;
+  }
+
+  // ------------------------------------------------------------ cards
+  lower(html, ms = 4600) { const el = this.$('lower'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.lowerT); this.lowerT = setTimeout(() => el.classList.remove('show'), ms); }
+  hideLower() { clearTimeout(this.lowerT); this.$('lower').classList.remove('show'); }
+  playerCard(p, extra = '', ms = 4600) {
+    this.lower(`<div class="chip" style="background:${hex(p.look.kit)};color:${p.look.kit2 === 0xffffff ? '#222' : '#fff'}">${esc(p.cc)}</div><div><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span></div><em>${esc(extra || p.tag)}</em>`, ms);
+  }
+  serveTag(kmh, no, kind) {
+    const el = this.$('pinfo'); el.innerHTML = `<b>${kmh}</b><small>KM/H</small><span>${no === 2 ? '2nd' : '1st'} serve · ${esc(kind)}</span>`; el.classList.add('show');
+    clearTimeout(this.tagT); this.tagT = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+  hideServeTag() { this.$('pinfo').classList.remove('show'); }
+  banner(text, kind = '', ms = 1700) {
+    const el = this.$('banner'); el.className = 'show ' + kind; el.innerHTML = `<span>${esc(text)}</span>`; clearTimeout(this.bannerT); this.bannerT = setTimeout(() => { el.className = ''; }, ms);
+  }
+  caption(text, ms = 3200) {
+    if (!text || (text === this.lastCap && this.capT)) return; this.lastCap = text;
+    const el = this.$('cap'); el.textContent = text; el.classList.add('show'); clearTimeout(this.capT); this.capT = setTimeout(() => { el.classList.remove('show'); this.lastCap = ''; this.capT = 0; }, ms);
+    this.speak(text);
+  }
+  bumper(html, ms = 2600, cls = '') { const el = this.$('bumper'); el.className = 'show ' + cls; el.innerHTML = html; clearTimeout(this._bt); if (ms > 0) this._bt = setTimeout(() => this.hideBumper(), ms); }
+  hideBumper() { this.$('bumper').className = ''; }
+  replayTag(on, text = 'REPLAY') { const el = this.$('rtag'); el.textContent = text; el.className = on ? 'show' : ''; this.$('wipe').className = 'go'; setTimeout(() => { this.$('wipe').className = ''; }, 520); }
+
+  // ------------------------------------------------------------ the line-call graphic (a close look at where the ball landed)
+  /** Draw the mark on a zoomed court corner. `info` = { x, z, kind: 'out'|'in'|'fault', mm, line } */
+  lineCall(info, venue) {
+    const el = this.$('lcall'), cv = this.$('lcv'); if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const out = info.kind !== 'in', mm = Math.round(Math.abs(info.mm)), col = out ? '#ff5a46' : '#5ee08a';
+    g.clearRect(0, 0, W, H); g.fillStyle = hex(venue.look.court); g.fillRect(0, 0, W, H);
+    // the line runs across the middle, vertical or horizontal depending on which line was nearest
+    const vertical = info.line === 'side', cx = W / 2, cy = H / 2, scale = W / 0.34;          // pixels per metre: the frame is 34 cm wide
+    g.fillStyle = hex(venue.look.lines); if (vertical) g.fillRect(cx - 0.025 * scale - info.off * scale * 0, 0, 0.05 * scale, H); else g.fillRect(0, cy - 0.025 * scale, W, 0.05 * scale);
+    const off = (info.signed || 0) * scale; const bx = vertical ? cx + off : cx + (info.along || 0) * scale, by = vertical ? cy + (info.along || 0) * scale : cy + off;
+    g.fillStyle = 'rgba(90,30,12,0.65)'; g.beginPath(); g.ellipse(bx, by, 0.062 * scale, 0.036 * scale, vertical ? 1.57 : 0, 0, 7); g.fill();
+    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.ellipse(bx, by, 0.062 * scale + 4, 0.036 * scale + 4, vertical ? 1.57 : 0, 0, 7); g.stroke();
+    el.innerHTML = ''; el.appendChild(cv);
+    const tag = document.createElement('div'); tag.className = 'lct'; tag.innerHTML = `<b style="color:${col}">${info.kind === 'in' ? 'IN' : info.kind === 'fault' ? 'FAULT' : 'OUT'}</b><span>${mm} mm</span>`; el.appendChild(tag);
+    el.classList.add('show'); clearTimeout(this.lineT); this.lineT = setTimeout(() => { el.classList.remove('show'); }, 3600);
+  }
+  hideLineCall() { clearTimeout(this.lineT); this.$('lcall').classList.remove('show'); }
+
+  // ------------------------------------------------------------ stat cards
+  statCard(m, title = 'Match stats') {
+    const a = teamData(m, 0), b = teamData(m, 1), rows = m.statLines();
+    return `<div class="stats"><h3>${esc(title)}</h3><div class="hdr"><b style="border-color:${hex(a.look.kit)}">${esc(a.short)}</b><span></span><b style="border-color:${hex(b.look.kit)}">${esc(b.short)}</b></div>${rows.map((r) => `<div class="r"><b>${esc(String(r[1]))}</b><span>${esc(r[0])}</span><b>${esc(String(r[2]))}</b></div>`).join('')}</div>`;
+  }
+}
