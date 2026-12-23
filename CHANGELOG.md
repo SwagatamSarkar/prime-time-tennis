@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: slice 1.1, check tools, CI and starter docs (flagship upgrade, R1)
+- New pure-node checks: `tools/determinism.mjs` (42 AI-vs-AI matches over every venue and difficulty, singles, doubles and a full set, each played three times and once more in reverse order) and `tools/fingerprints.mjs` (26 hashes of venue data, ball flight per surface, the shot solver, scripted matches, win model and tour, with `tools/fingerprints.baseline.json`). Both share `tools/lib/scripted.mjs`.
+- New browser tools (Playwright, not a dependency): `tools/smoke.cjs` (menu, match, serve, points, both cameras, replay, lost WebGL context), `tools/mobile.cjs` (four phone sizes: controls on screen and not overlapping, players clear of the HUD, a touch on a shot button) and `tools/lookshots.cjs` (one frame per venue, weather and time, tiled into a contact sheet).
+- CI: `checks.yml` now has test, sim, browser and phone jobs (the phone job warns only until slice 1.3 fixes the layout it already reports); `pages.yml` calls it with `gate: true`. `.gitignore` covers `test-output`.
+- New docs: `QUICKSTART.md`, `HANDOFF.md`, `PROJECT_STATE.md`, `docs/Tennis roadmap.md`; the outside upgrade plan is in `docs/`. `README.md` and `CLAUDE.md` list the new tools.
+- Engine pin moved from v0.9.0 to v0.10.0 (adds the shared figure rig, which tennis does not use yet). 38 tests still pass. **No game change; the fingerprints were recorded on the unchanged sim.**
+- The phone tool reports today's layout problems (picker over the tools bar, hint over the stick, players off screen or under the score bug at phone sizes, no `touch-action: none`), as the outside plan found; they are fixed in 1.2 and 1.3.
+- **Not verified:** the new CI jobs on GitHub's runners (Linux fonts and slower software GL may need longer waits: `SLOW`); the phone tool against a real phone; frame rate and touch feel; the sim fingerprints on Node 24 (run on the local Node only); balance numbers (baseline arrives in 1.6).
+
 ## Unreleased: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: lists every shot in `src/director.js` and prints the tallest a player appears (px at 1080p, 16:9 and portrait) against cricket's Broadcast figure (110 to 130 px). Report only; it does not fail on size yet (`CAP` is `Infinity` until set by eye). **No game change, no shot edited.**
 - Pinned to engine v0.9.0 (`camera/figuresize.js`); the test now runs.

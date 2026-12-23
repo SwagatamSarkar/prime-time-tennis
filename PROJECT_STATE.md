@@ -1,0 +1,33 @@
+# Project State: Prime Time Tennis
+
+**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slice 1.1 done** (check tools and CI). What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
+**Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
+
+## How to resume in a fresh context
+1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md`, the top of `CHANGELOG.md`, and the roadmap.
+2. `npm install --allow-git=all && npm test` (38 pass).
+3. Skim `src/main.js` (browser side), `src/game.js` (the pure sim) and the module you will change.
+4. Ask Sego before changing the sim's rules or scoring in any way: it moves the fingerprints.
+
+## Architecture
+Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`.
+View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `figures.js` (private figure model, to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots), `broadcast.js` (TV graphics), `audio.js`.
+Browser: `main.js` (loop, input, screens, cutscenes, quality tiers; debug hook `window.__tennis` with `m`, `state`, `camera`, `until(fn)`, `step(n)`), `index.html` (HUD and menu).
+
+| Tool | What it does |
+| --- | --- |
+| `tools/determinism.mjs`, `tools/fingerprints.mjs` | pure node sim checks; they share `tools/lib/scripted.mjs` (a whole AI-vs-AI match with an event trace) |
+| `tools/balance.mjs` | point statistics for seeded matches (baseline and drift come in 1.6) |
+| `tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lookshots.cjs` | browser checks with Playwright (not a dependency; `PLAYWRIGHT` env) |
+| `tools/play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs`, `preview.js` | older developer tools (headless Chrome at a fixed path); not in CI |
+| `.github/workflows/checks.yml` | test, sim, browser (smoke), phone (warnings only until 1.3); `pages.yml` deploys after it with `gate: true` |
+
+## Rules that bind the work
+- A visual change must not move the fingerprints. If `tools/fingerprints.mjs` reports a change you did not mean, you changed play. Change the sim first, record baselines after, looks last.
+- Import the engine by package name; engine changes go in the engine repo, then a tag, then a pin bump here. Never push a `file:` dependency.
+- Third-party assets only if CC0 and listed in the asset manifest and `public/assets/CREDITS.md` (rule 3 in `CLAUDE.md` changes in slice 2.2, with the manifest and a test). Until then everything is drawn in code.
+- Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Never touch the cricket repo; golf is frozen (bug fixes only).
+
+## Not verified (carried forward)
+Everything on a real GPU and phone (frame rate, touch feel, safe-area insets); audio and the browser announcer voice; how motion looks; the tour and challenges played by a person (v0.6.0 and v0.7.0 were driven by scripts); the live site on a real browser.

@@ -1,0 +1,81 @@
+// Smoke run: the page loads, the menu opens, a match starts, a serve is struck, a few points play out, both cameras draw, a replay opens,
+// a lost WebGL context does not throw, and no page error or console error shows up on the way. Exit code 1 on any problem.
+// Needs the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`. Playwright is not a tennis dependency:
+// set PLAYWRIGHT to its folder (default: the cricket repo's copy, used read-only). Software GL is slow, so the waits are generous (env SLOW=ms).
+// Usage: OUT=dir node tools/smoke.cjs   (screenshots go to test-output/, git-ignored; env PORT, PLAYWRIGHT, SLOW)
+const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
+const path = require('path'), fs = require('fs');
+const SLOW = Number(process.env.SLOW || 60000);
+const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&time=day&weather=clear&cuts=off&dt=0.0167`;
+const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
+const problems = [];
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  page.setDefaultTimeout(SLOW);
+  const bad = (m) => { problems.push(m); console.log('  PROBLEM', m); };
+  const step = (m) => console.log('•', m);
+  page.on('pageerror', (e) => bad('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') bad('console error: ' + m.text()); });
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `smoke-${n}.png`) });
+  const state = () => page.evaluate(() => window.__tennis.state);
+  const frames = (n = 5) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r(i) : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  const shots = () => page.evaluate(() => { const m = window.__tennis.m; return m ? m.stats[0].shots + m.stats[1].shots + m.stats[0].firstTotal + m.stats[1].firstTotal : -1; });
+
+  step('menu');
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });
+  await page.waitForTimeout(1500); await shot('menu');
+  if (!(await page.locator('#play').isVisible())) bad('the menu did not open (no Play match button)');
+
+  step('a match');
+  await page.locator('#play').click();
+  try { await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: SLOW }); } catch { bad('no match started, state is ' + await state()); }
+  await page.waitForTimeout(2000); await shot('match');
+
+  step('a serve');
+  const before = await shots();
+  for (let tries = 0; tries < 6 && (await shots()) <= before; tries++) {
+    await page.keyboard.press('j'); await page.waitForTimeout(700); await page.keyboard.press('j'); await page.waitForTimeout(2500);
+  }
+  await shot('after-serve');
+  if ((await shots()) <= before) bad(`the serve did not register (state ${await state()}, phase ${await page.evaluate(() => window.__tennis.m && window.__tennis.m.phase)})`);
+
+  step('points play out');
+  await page.evaluate(() => window.__tennis.until((m) => m.stats[0].ptsWon + m.stats[1].ptsWon >= 3));
+  const pts = await page.evaluate(() => { const m = window.__tennis.m; return m.stats[0].ptsWon + m.stats[1].ptsWon; });
+  if (pts < 3) bad(`only ${pts} points were played`);
+  await frames(8); await shot('points');
+
+  step('both cameras');
+  for (const cam of ['broadcast', 'gameplay']) {
+    await page.evaluate((c) => { if (window.__tennis.cfg.camera !== c) document.getElementById('bCam').click(); }, cam);
+    await page.waitForTimeout(800); await frames(8); await shot('cam-' + cam);
+    const got = await page.evaluate(() => window.__tennis.cfg.camera);
+    if (got !== cam) bad(`camera did not switch to ${cam} (it is ${got})`);
+  }
+
+  step('a replay');
+  await page.evaluate(() => document.getElementById('bRep').click()); await page.waitForTimeout(1500); await frames(8); await shot('replay');
+  await page.evaluate(() => { const b = document.getElementById('bRep'); if (window.__tennis.state === 'replay') b.click(); });
+  await page.waitForTimeout(800);
+
+  step('lost WebGL context');
+  const lost = await page.evaluate(() => { const c = document.querySelector('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl'); const e = gl && gl.getExtension('WEBGL_lose_context'); if (!e) return false; window.__loseExt = e; e.loseContext(); return true; });
+  if (!lost) bad('could not lose the context (no WEBGL_lose_context)');
+  await page.waitForTimeout(1500);
+  const alive = await page.evaluate(() => new Promise((r) => { const t = setTimeout(() => r(false), 4000); requestAnimationFrame(() => { clearTimeout(t); r(true); }); }));
+  if (!alive) bad('the page stopped running frames after the context was lost');
+  await shot('context-lost');
+  const restored = await page.evaluate(() => { const e = window.__loseExt; if (e) e.restoreContext(); return !!e; });
+  await page.waitForTimeout(2500);
+  const gl2 = await page.evaluate(() => { const c = document.querySelector('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl'); return gl ? !gl.isContextLost() : false; });
+  if (!(restored && gl2)) bad('the WebGL context did not come back after restoreContext');
+  await frames(8); await shot('context-restored');
+
+  await browser.close();
+  console.log(problems.length ? `\nSMOKE FAILED: ${problems.length} problem(s)` : '\nSmoke run clean.');
+  process.exit(problems.length ? 1 : 0);
+})().catch((e) => { console.error('smoke crashed:', e.message); process.exit(2); });

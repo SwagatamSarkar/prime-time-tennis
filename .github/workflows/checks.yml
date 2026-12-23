@@ -1,14 +1,30 @@
-# Tests and a production build on every pull request (and by hand); pages.yml calls this before it deploys.
+# Checks on every pull request (and by hand); pages.yml calls this with gate: true before it deploys.
+#   test         unit tests and a production build
+#   sim          determinism and sim fingerprints (pure node, no browser)
+#   browser      smoke run: menu, a match, a serve, points, both cameras, a replay, a lost WebGL context
+#   phone        emulated-iPhone pass (layout, players clear of the HUD, a touch round). WARNINGS ONLY until slice 1.3 fixes the phone
+#                layout; then remove continue-on-error so it gates. It is left out of the deploy gate while it only warns.
+#   (balance     comes in slice 1.6, with its baseline.)
+# Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
+# Playwright is not a tennis dependency: the browser jobs install it with --no-save and point the tools at it with PLAYWRIGHT.
 name: Checks
 on:
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']   # a docs-only change cannot move any check
   workflow_dispatch:
   workflow_call:
+    inputs:
+      gate:
+        description: Called as the deploy gate (the warnings-only jobs are left out)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
+  group: checks-${{ inputs.gate && 'deploy' || 'pr' }}-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PLAYWRIGHT_VERSION: 1.65.2
 jobs:
   test:
     name: Tests and build
@@ -22,3 +38,82 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  sim:
+    name: Determinism and sim fingerprints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Determinism (every venue and difficulty, singles and doubles, in and out of order)
+        run: node tools/determinism.mjs
+      - name: Sim fingerprints against tools/fingerprints.baseline.json
+        run: node tools/fingerprints.mjs
+
+  browser:
+    name: Smoke run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Smoke run
+        run: mkdir -p smoke-shots && node tools/smoke.cjs
+        env:
+          OUT: smoke-shots
+          SLOW: 90000
+          PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: smoke-shots
+          path: smoke-shots
+          if-no-files-found: ignore
+
+  phone:
+    name: Phone pass (emulated iPhone, warnings only until slice 1.3)
+    if: ${{ !inputs.gate }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Phone pass (landscape and portrait, controls on screen and not overlapping, players clear of the HUD, a touch round)
+        run: mkdir -p phone-shots && node tools/mobile.cjs
+        env:
+          OUT: phone-shots
+          SLOW: 45000
+          PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-shots
+          path: phone-shots
+          if-no-files-found: ignore

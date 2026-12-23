@@ -1,0 +1,80 @@
+# Tennis roadmap
+
+Updated Dec 23, 2026. This is the working list for the tennis upgrade; the reasoning is in `docs/Prime Time Tennis flagship upgrade plan.md` (an outside, reviewed plan, Dec 23, 2026) and golf's `Lessons learnt (golf).md`. The shared order of work across games is in `docs/Prime Time finer output plan.md` (identical in all four repos; edit it only at a release, in all four).
+
+**Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
+
+## Flagship means (all must hold)
+1. A new player serves and holds a five-shot rally in their first session, on phone or laptop.
+2. Points are decided by choices and pressure more than by random errors.
+3. Every camera shot keeps figures at a believable size; no HUD element covers a player or the ball.
+4. Matches look and sound like a broadcast: replays, commentary, stats, a full crowd.
+5. Reasons to return: tour, practice, challenges, records.
+6. Automated checks and Sego's hand play pass for each release.
+
+## Releases and gates
+| Release | Content | Version | Gate (before the next release) |
+| --- | --- | --- | --- |
+| R1 playable and readable | camera, phone, timing, power and serve target, balance, check tools | v0.9.0 | Sego enjoys a set on a phone; outside review |
+| R2 looks the part | engine figure rig, strokes, venues, crowd, lighting | v0.10.0 | contact-sheet frames and frame rate on a real phone pass |
+| R3 broadcast | splash, menu, replays and charts, commentary, umpire and crowd audio, cutscenes | v0.11.0 | a match feels televised |
+| R4 depth | tutorial and practice, opponents that learn, career season | v1.0.0 | every flagship test above is met |
+
+## Slices
+Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry with a "Not verified" line and updates `HANDOFF.md` and `PROJECT_STATE.md`.
+
+| Slice | Work | Borrow from | Moves the sim? | Status |
+| --- | --- | --- | --- | --- |
+| 1.1 | Check tools (smoke, determinism, fingerprints, phone, look sheet), CI, starter docs, engine pin to v0.10.0 | golf `tools/`, `HANDOFF.md` | no | PR open |
+| 1.2 | Still, high broadcast camera showing both players; today's views become Classic; set the figure-size cap by eye | cricket camera, engine `camera/figuresize.js` | no | todo |
+| 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | todo |
+| 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | todo |
+| 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | todo |
+| 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | todo |
+| 2.1 | Engine figure rig; serve, forehand, backhand, volley, smash, slide, reactions (build serve and forehand first, judge them, then the rest) | engine `figure/rig.js` | no | todo |
+| 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | todo |
+| 3.1 | Splash with a slow flight around a venue, skip on any tap or key, still under reduced motion | cricket home, golf `flyover.js` | no | todo |
+| 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | todo |
+| 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | todo |
+| 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | todo |
+| 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | todo |
+| 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | todo |
+| 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
+| 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | todo |
+| 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | todo |
+
+Order inside R1 matters: sim and scoring changes (1.4 to 1.6) come before baselines are recorded; the fingerprint baseline from 1.1 will be re-recorded (`--update`) in the slice that moves the sim, with the reason in the commit.
+
+## Aids per difficulty (decided before building, from the outside plan; confirm with Sego at 1.4)
+One difficulty choice sets both the aids and the opponent (today they are two settings).
+| Aid | Easy | Standard | Pro |
+| --- | --- | --- | --- |
+| Ball landing marker | full flight | brief, after the opponent hits | none |
+| Contact ring | shown | shown | none |
+| Early/late/spacing word | after each shot | after each shot | after each shot |
+| Help moving to the ball | strong | light | none |
+| Serve target | shown | shown, with scatter | direction only |
+
+Golf's lesson: an aim guide that shows the real physics solves every shot. The landing marker must not be a perfect solver on Easy beyond what a casual player needs, and must be checked with a scripted player (does it beat Pro?).
+
+## Balance targets (the outside plan's own estimates, to be tuned by play)
+Unforced errors at most 50% of points (today 74%), winners at least 25% (today 16%), forced errors at least 20% (today 4%); first serves in near 66%. A "match" for the balance run is the quick format, AI versus AI and a scripted human-like player (policy to design in 1.6), over every venue and difficulty, at a small default seed count with `--update` and a drift tolerance.
+
+## Decisions
+| Date | Decision | By |
+| --- | --- | --- |
+| Dec 23, 2026 | Tennis is the next build; golf frozen at v0.21.0 (bug fixes only) | Sego |
+| Dec 23, 2026 | Scope: full parity with cricket, phone and laptop equally, CC0 assets allowed; follow the outside plan's four releases | Sego |
+| Dec 23, 2026 | Start with slice 1.1 (no gameplay change); engine pin moves from v0.9.0 to v0.10.0 | Sego / Claude |
+| Dec 23, 2026 | Phone CI job warns only until 1.3, then gates (the layout problems are known and reported by the tool) | Claude, to confirm |
+
+## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
+1. **Golfer's face (engine `figure/rig.js`).** Fixing it is an engine change, a new tag and a pin bump here, and it changes tennis's figures. Default: do it at the start of R2, before 2.1, so tennis does not build strokes on a face that is about to change. Do it earlier?
+2. **Figure-size cap.** Set by eye in 1.2 on frames from the new broadcast camera; the Classic shots over twice cricket's size (`isoServe`, `umpire`, `isoA`, `isoB`) stay allowed or are retired then. Default: cap new Broadcast shots only, report Classic.
+3. **Sim changes (1.4 to 1.6).** Each one is asked before it is built, with the numbers; nothing in rules or scoring changes without a yes.
+4. **Cricket extraction (engine phase 2) and golf's season code into the engine.** Not needed for tennis; default: leave open, revisit after R2.
+5. **Golf hand play.** Still owed by Sego; golf stays frozen meanwhile.
+6. **Independent review.** Default: at the end of R1, before the R2 gate.
+
+## Risks
+Timing from a distant camera may feel hard (prototype camera and timing aids together; Classic stays as fallback). Swing animation is the biggest single job (serve and forehand first). Phone frame rate with four rigged figures and a crowd (a low-detail tier from the start). Doubles and two-player mode share camera and controls: check both every release. Real GPU, phone speed, touch feel, sound and how motion looks cannot be verified here: they go on each release's hand-play list.

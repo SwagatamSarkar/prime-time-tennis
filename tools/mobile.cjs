@@ -1,0 +1,102 @@
+// Phone pass: an emulated touch phone (hasTouch, isMobile, 3x pixels) at 844x390, 932x430, 667x375 (landscape) and 390x844 (portrait).
+// Opens the menu, starts a match (cuts off), and checks that nothing throws, that the menu card and every in-play control is inside the
+// screen, that no two in-play controls overlap (bounding boxes), that the near player's head and feet and the far player are on screen and
+// not under a HUD box (projected with the live camera), and that a touch on a shot button reaches the game. Writes a screenshot per step.
+// It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome.
+// Until slice 1.3 (phone layout) lands, the known layout problems are REPORTED: CI runs this job with continue-on-error; 1.3 makes it a gate.
+// Needs the dev server or `npm run build && npx vite preview --port 5199`. Playwright is not a tennis dependency: set PLAYWRIGHT to its folder
+// (default: the cricket repo's copy, used read-only).
+// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
+const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
+const path = require('path'), fs = require('fs');
+const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=day&cuts=off&dt=0.0167`;
+const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
+const SIZES = [
+  { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
+  { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
+].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
+const CONTROLS = ['#bug', '#wp', '#hint', '#picker', '#tools', '#stick'];   // the ones that stay on screen in play
+const SLOW = Number(process.env.SLOW || 8000);
+const problems = [];
+
+async function run(browser, sz) {
+  const ctx = await browser.newContext({ viewport: { width: sz.width, height: sz.height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
+  const page = await ctx.newPage(); page.setDefaultTimeout(SLOW);
+  const note = (m) => { problems.push(`${sz.name}: ${m}`); console.log('  PROBLEM', sz.name, m); };
+  page.on('pageerror', (e) => note('page error: ' + e.message));
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `${sz.name}-${n}.png`) });
+  const boxesOf = (ss) => page.evaluate((list) => list.map((s) => { const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const r = e.getBoundingClientRect(); return r.width ? { s, l: r.left, t: r.top, r: r.right, b: r.bottom } : null; }).filter(Boolean), ss);
+  const overlaps = async (label) => {
+    const boxes = await boxesOf(CONTROLS);
+    for (const a of boxes) if (a.l < -1 || a.t < -1 || a.r > sz.width + 1 || a.b > sz.height + 1) note(`${label}: ${a.s} is outside the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j], w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (w > 2 && h > 2) note(`${label}: ${a.s} overlaps ${b.s} by ${Math.round(w)}x${Math.round(h)}`);
+    }
+    const sub = await page.evaluate(() => [...document.querySelectorAll('#picker button')].map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, r.width, r.height]; }));
+    for (const [t, w, h] of sub) if (w < 36 || h < 30) note(`${label}: the ${t} button is small (${Math.round(w)}x${Math.round(h)})`);
+    const picker = (await boxesOf(['#picker']))[0];
+    if (picker) { const pb = await page.evaluate(() => [...document.querySelectorAll('#picker button')].map((b) => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; })); for (let i = 0; i < pb.length; i++) for (let j = i + 1; j < pb.length; j++) { const a = pb[i], b = pb[j]; if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) note(`${label}: two shot buttons overlap`); } }
+  };
+  // the players, projected with the live camera: head and feet on screen and not under a control (the near player, then every other player)
+  const playersClear = async (label) => {
+    const r = await page.evaluate((ss) => {
+      const T = window.__tennis, cam = T.camera, m = T.m; cam.updateMatrixWorld(); const V = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements;
+      const proj = (x, y, z) => { const vx = V[0] * x + V[4] * y + V[8] * z + V[12], vy = V[1] * x + V[5] * y + V[9] * z + V[13], vz = V[2] * x + V[6] * y + V[10] * z + V[14];
+        const cx = P[0] * vx + P[4] * vy + P[8] * vz + P[12], cy = P[1] * vx + P[5] * vy + P[9] * vz + P[13], cw = P[3] * vx + P[7] * vy + P[11] * vz + P[15];
+        return cw <= 0 ? null : [(cx / cw * 0.5 + 0.5) * innerWidth, (0.5 - cy / cw * 0.5) * innerHeight]; };
+      const pts = {}; m.pl.forEach((p, i) => { pts[`player ${i}${i === m.human ? ' (you)' : ''} head`] = proj(p.x, 1.8, p.z); pts[`player ${i}${i === m.human ? ' (you)' : ''} feet`] = proj(p.x, 0, p.z); });
+      pts.ball = m.ball.visible ? proj(m.ball.x, m.ball.y, m.ball.z) : null; if (!m.ball.visible) delete pts.ball;
+      const boxes = ss.map((s) => { const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const q = e.getBoundingClientRect(); return q.width ? { s, l: q.left, t: q.top, r: q.right, b: q.bottom } : null; }).filter(Boolean);
+      return { pts, boxes };
+    }, CONTROLS);
+    for (const [name, p] of Object.entries(r.pts)) {
+      if (!p) { note(`${label}: the ${name} is behind the camera`); continue; }
+      if (p[0] < 0 || p[1] < 0 || p[0] > sz.width || p[1] > sz.height) note(`${label}: the ${name} is off screen (${Math.round(p[0])},${Math.round(p[1])})`);
+      for (const q of r.boxes) if (p[0] > q.l && p[0] < q.r && p[1] > q.t && p[1] < q.b) note(`${label}: the ${name} (${Math.round(p[0])},${Math.round(p[1])}) is under ${q.s}`);
+    }
+  };
+
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.waitForFunction(() => window.__tennis, null, { timeout: 120000 });
+  const meta = await page.evaluate(() => document.querySelector('meta[name=viewport]').content);
+  if (!/viewport-fit=cover/.test(meta)) note(`viewport meta has no viewport-fit=cover: ${meta}`);
+  if (!/user-scalable=no|maximum-scale=1/.test(meta)) note(`viewport meta lets the page zoom: ${meta}`);
+  const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
+  if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
+  if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
+  await page.waitForTimeout(2000); await shot('menu');
+  const card = await boxesOf(['#menu .card']);
+  for (const a of card) if (a.l < -1 || a.r > sz.width + 1) note(`menu: the card is wider than the screen (${Math.round(a.l)} to ${Math.round(a.r)})`);
+  const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
+  if (room > 20) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(500);
+    if (!(await page.evaluate(() => document.getElementById('menu').scrollTop > 0))) note('the menu does not scroll by touch');
+    await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
+  }
+  await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();
+  await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 120000 });
+  await page.waitForTimeout(2500); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');
+  // a touch on the first shot button must start the serve toss
+  await page.evaluate(() => window.__tennis.until((m) => m.phase === 'ready' && m.sBody === m.human && m.timer > 0.6, 120 * 600));   // play on until the human serves (the sim ignores a serve key for the first half second)
+  const before = await page.evaluate(() => window.__tennis.m.phase);
+  const btn = await page.locator('#picker button').first().boundingBox();
+  if (!btn) note('no shot buttons on screen at the serve'); else { await page.touchscreen.tap(btn.x + btn.width / 2, btn.y + btn.height / 2); await page.waitForTimeout(600); }
+  const after = await page.evaluate(() => window.__tennis.m.phase);
+  if (btn && after === before && before === 'ready') note(`a tap on the first shot button did not start the toss (phase stayed ${before})`);
+  await shot('play-toss'); await overlaps('toss');
+  // into a rally: run the sim until the ball is in flight on the human's side
+  await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
+  await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally');
+  await ctx.close();
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const sz of SIZES) { console.log(sz.name); try { await run(browser, sz); } catch (e) { problems.push(`${sz.name}: tool error: ${e.message.split('\n')[0]}`); console.log('  TOOL ERROR', e.message.split('\n')[0]); } }
+  await browser.close();
+  console.log(problems.length ? `\n${problems.length} problem(s)` : '\nno problems');
+  process.exit(problems.length ? 1 : 0);
+})();
