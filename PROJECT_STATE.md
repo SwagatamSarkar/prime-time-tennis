@@ -18,6 +18,7 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 | Tool | What it does |
 | --- | --- |
 | `tools/determinism.mjs`, `tools/fingerprints.mjs` | pure node sim checks; they share `tools/lib/scripted.mjs` (a whole AI-vs-AI match with an event trace) |
+| `tools/numbers/*.mjs` | read-only measurement scripts behind the "bring numbers first" rule (a scripted human against the AI with timing error, quality by timing, flight and serve times, ball size on screen); copy `win.mjs` for a new question. Report only, not in CI |
 | `tools/balance.mjs` | point statistics for seeded matches (baseline and drift come in 1.6) |
 | `tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lookshots.cjs` | browser checks with Playwright (not a dependency; `PLAYWRIGHT` env) |
 | `tools/play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs`, `preview.js` | older developer tools (headless Chrome at a fixed path); not in CI |
