@@ -1,0 +1,3 @@
+import { run, TUNE, f } from './lib.mjs';
+for (const [nm, t] of [['base', {}], ['A', { err: 2.2, aiAgg: 5, vb: 2.6 }]]) { Object.assign(TUNE, { err: 3, aiAgg: 2.2, vb: 3 }, t); const r = run(30); const E = r.recs.filter((x) => x.error && x.reason !== 'double' && x.q != null);
+  const P = r.P; for (const [lab, fn] of [['today (stretch>.62 | Q<.34)', (x) => x.stretch > 0.62 || x.q < 0.34], ['stretch>.45 | Q<.50', (x) => x.stretch > 0.45 || x.q < 0.5], ['stretch>.35 | Q<.60', (x) => x.stretch > 0.35 || x.q < 0.6]]) console.log(nm.padEnd(5), lab.padEnd(30), 'forced', f(100 * E.filter(fn).length / P, 0) + '%', ' of errors', f(100 * E.filter(fn).length / E.length, 0) + '%'); }
