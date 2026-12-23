@@ -16,8 +16,11 @@ URL options: `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `
 - `src/view.js skyline.js figures.js stage.js` arena, city skylines, player and official models, per-frame staging
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily match and links, screens
-- `tools/` `balance.mjs` plays seeded matches and prints the stats; `play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs` drive the game or the venue preview page in headless Chrome (needs `playwright-core` and Chrome; they are developer tools, not part of the game)
+- `tools/` `determinism.mjs` and `fingerprints.mjs` check the sim (pure node); `smoke.cjs`, `mobile.cjs` and `lookshots.cjs` are the browser checks and the look-test contact sheet (see `QUICKSTART.md`); `balance.mjs` plays seeded matches and prints the stats; `play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs` drive the game or the venue preview page in headless Chrome (needs `playwright-core` and Chrome; they are developer tools, not part of the game)
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
+
+## Upgrade
+The flagship upgrade (cricket's standard: camera, phone, timing, balance, then figures, broadcast and depth) is planned in `docs/Tennis roadmap.md`; `HANDOFF.md` says where it stands.
 
 ## Scope
 Singles, doubles (one human plus an AI partner against two AI), two humans on one keyboard in singles, 3 line-call challenges a set with a broadcast review, and a four-slam Grand Slam tour with saved progress (`src/tour.js`). Keys: arrows or WASD move, J K L I O shots, X or Enter challenges; in two-player mode P1 is WASD with F G H T Y and X, P2 is the arrows with J K L I O and Enter.
