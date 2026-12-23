@@ -18,7 +18,7 @@ npm run dev                      # http://localhost:5173
 
 ## Playing
 1. Pick a venue, players and format in the menu, then **Play match** (or Watch a match, Daily match, Grand Slam tour).
-2. **Move:** arrows or WASD (touch: the stick). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call, **C** changes camera, **R** replays, **Esc** pauses.
+2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: the stick; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 3. Two players on one keyboard, doubles (you and an AI partner) and the tour are in the menu.
 
 URL parameters (for testing): `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`.
@@ -32,7 +32,7 @@ All of these run in CI (`.github/workflows/checks.yml`). The first two need no b
 | `node tools/fingerprints.mjs` | 26 hashes of venue data, ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
 | `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors). Reports only; the baseline and drift check arrive in slice 1.6 | seconds |
 | `node tools/smoke.cjs` | menu, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |
-| `node tools/mobile.cjs` | emulated phone (844x390, 932x430, 667x375, portrait): controls on screen and not overlapping, players not off screen or under the HUD, a touch on a shot button. **Reports the known layout problems until slice 1.3** | 1.5 min |
+| `node tools/mobile.cjs` | emulated phone (844x390, 932x430, 667x375, portrait): controls on screen and not overlapping, players not off screen or under the HUD, a touch on a shot button. **A gate since slice 1.3: zero findings** | 1.5 min |
 | `node tools/lookshots.cjs` | look test: one in-play frame per venue (`VENUES=`, `WEATHER=clear,rain`, `TIME=day,night`, `CAM=gameplay`, `DESK=1`, `QS="&post=0"`) tiled into one contact sheet. Judge a look change on these frames | 30 s |
 
 The browser tools need the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`, and Playwright. Playwright is not a tennis dependency: set `PLAYWRIGHT` to its folder (default: the cricket repo's copy, read-only; CI installs it with `--no-save`). Software GL is slow, so make waits generous (`SLOW=`). Do not edit files while a browser tool runs against the dev server: it reloads and breaks the run. Stop the server when done.

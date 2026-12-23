@@ -2,8 +2,7 @@
 #   test         unit tests and a production build
 #   sim          determinism and sim fingerprints (pure node, no browser)
 #   browser      smoke run: menu, a match, a serve, points, both cameras, a replay, a lost WebGL context
-#   phone        emulated-iPhone pass (layout, players clear of the HUD, a touch round). WARNINGS ONLY until slice 1.3 fixes the phone
-#                layout; then remove continue-on-error so it gates. It is left out of the deploy gate while it only warns.
+#   phone        emulated-iPhone pass (layout, players clear of the HUD, a touch round). A gate since slice 1.3 (zero findings).
 #   (balance     comes in slice 1.6, with its baseline.)
 # Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
 # Playwright is not a tennis dependency: the browser jobs install it with --no-save and point the tools at it with PLAYWRIGHT.
@@ -15,7 +14,7 @@ on:
   workflow_call:
     inputs:
       gate:
-        description: Called as the deploy gate (the warnings-only jobs are left out)
+        description: Called as the deploy gate
         type: boolean
         default: false
 permissions:
@@ -86,11 +85,9 @@ jobs:
           if-no-files-found: ignore
 
   phone:
-    name: Phone pass (emulated iPhone, warnings only until slice 1.3)
-    if: ${{ !inputs.gate }}
+    name: Phone pass (emulated iPhone)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

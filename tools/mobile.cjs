@@ -3,7 +3,7 @@
 // screen, that no two in-play controls overlap (bounding boxes), that the near player's head and feet and the far player are on screen and
 // not under a HUD box (projected with the live camera), and that a touch on a shot button reaches the game. Writes a screenshot per step.
 // It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome.
-// Until slice 1.3 (phone layout) lands, the known layout problems are REPORTED: CI runs this job with continue-on-error; 1.3 makes it a gate.
+// Since slice 1.3 (phone layout) this is a gate: any finding fails the CI phone job.
 // Needs the dev server or `npm run build && npx vite preview --port 5199`. Playwright is not a tennis dependency: set PLAYWRIGHT to its folder
 // (default: the cricket repo's copy, used read-only).
 // Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
@@ -70,9 +70,16 @@ async function run(browser, sz) {
   for (const a of card) if (a.l < -1 || a.r > sz.width + 1) note(`menu: the card is wider than the screen (${Math.round(a.l)} to ${Math.round(a.r)})`);
   const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
   if (room > 20) {
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(500);
-    if (!(await page.evaluate(() => document.getElementById('menu').scrollTop > 0))) note('the menu does not scroll by touch');
+    // structure first (no compositor involved): the menu scrolls vertically and no element from the touched one up to the menu forbids panning
+    const st = await page.evaluate(() => { const m = document.getElementById('menu'), oy = getComputedStyle(m).overflowY, ta = getComputedStyle(m).touchAction; return { oy, ta }; });
+    if (!/auto|scroll/.test(st.oy) || !/auto|pan-y|manipulation/.test(st.ta)) note(`the menu cannot scroll by touch (overflow-y ${st.oy}, touch-action ${st.ta})`);
+    // then a real drag with raw touch events through CDP (synthesizeScrollGesture did not move the menu on the CI runner's software GL)
+    const cdp = await ctx.newCDPSession(page), x = Math.round(sz.width / 2), y0 = Math.round(sz.height * 0.75);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+    for (let k = 1; k <= 12; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - k * 14 }] }); await page.waitForTimeout(30); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const scrolled = await page.waitForFunction(() => document.getElementById('menu').scrollTop > 0, null, { timeout: Math.min(SLOW, 10000) }).then(() => true, () => false);
+    if (!scrolled) note('the menu does not scroll by touch (a drag of 170 px moved it 0 px)');
     await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
   }
   await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();

@@ -10,6 +10,8 @@ import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
 import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
 import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
 import { esc } from '@prime-time/engine/core/esc.js';
+import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
+import { touchOnly } from '@prime-time/engine/core/layout.js';
 import { Match, TOSS_APEX_T } from './game.js';
 import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById, DIFFICULTY, statLine } from './roster.js';
@@ -387,6 +389,19 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 canvas.addEventListener('pointerdown', () => skipOrEnd());
+$('chp').addEventListener('pointerdown', (e) => { e.preventDefault(); if (m && m.result && m.result.call) challengeKey(m.result.call.team === m.pl[m.human]?.team ? m.human : m.humans.find((i) => m.pl[i].team === m.result.call.team)); });
+
+// the gamepad (engine core/pad.js): a pad press becomes a real key event, so it goes through the keyboard handler. A topspin/serve flat, B slice/kick,
+// X flat/slice, Y lob, right bumper drop, left bumper challenge, Start pause, Select camera; stick and D-pad move. Menu navigation by pad comes with slice 3.2.
+const PAD_BUTTONS = { 0: 'j', 1: 'l', 2: 'k', 3: 'i', 5: 'o', 4: 'x', 9: 'Escape', 8: 'c', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+let padHeld = new Set();
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const pad = [...pads].find((g) => g && g.connected);
+  if (!pad && !padHeld.size) return;
+  const next = padKeys(pad, padHeld, PAD_BUTTONS), d = padDiff(padHeld, next); padHeld = next;
+  for (const k of d.down) dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+  for (const k of d.up) dispatchEvent(new KeyboardEvent('keyup', { key: k }));
+}
 function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
@@ -395,7 +410,7 @@ $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $
 
 // the touch stick and shot buttons
 { const el = $('stick'), knob = el.firstElementChild; let id = null;
-  const move = (e) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = -(e.clientY - r.top - r.height / 2) / (r.height / 2), d = Math.hypot(x, y) || 1, k = Math.min(1, d) / d; stick.x = x * k; stick.y = y * k; knob.style.transform = `translate(${stick.x * 30}px,${-stick.y * 30}px)`; };
+  const move = (e) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = -(e.clientY - r.top - r.height / 2) / (r.height / 2), d = Math.hypot(x, y) || 1, k = Math.min(1, d) / d; stick.x = x * k; stick.y = y * k; knob.style.transform = `translate(${stick.x * 28}px,${-stick.y * 28}px)`; };
   el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); stick.on = true; move(e); });
   el.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   const up = (e) => { if (e.pointerId === id) { id = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; } };
@@ -406,7 +421,7 @@ function buildPicker() {
   const serving = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss');
   const L = serving ? [['j', 'Flat', 'flat'], ['k', 'Slice', 'slice'], ['l', 'Kick', 'kick']] : [['j', 'Topspin', 'topspin'], ['k', 'Flat', 'flat'], ['l', 'Slice', 'slice'], ['i', 'Lob', 'lob'], ['o', 'Drop', 'drop']];
   el.dataset.mode = serving ? 's' : 'r'; el.style.display = 'flex';
-  el.innerHTML = L.map(([k, t, id]) => `<button type="button" data-k="${id}"><kbd>${k.toUpperCase()}</kbd>${t}</button>`).join('');
+  el.innerHTML = L.map(([k, t, id]) => `<button type="button" data-k="${id}"><kbd>${k.toUpperCase()}</kbd>${t}</button>`).join('');   // the kbd hint is hidden by CSS on touch
   el.onpointerdown = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); sound.init(); if (el.dataset.mode === 's') pressServe(b.dataset.k); else if (humanTurn() && m.phase === 'flight') m.press(b.dataset.k, m.human); };
 }
 function renderHint() {
@@ -467,7 +482,11 @@ function toMenu() {
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('tour').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); schedulePreview(); director.cut('orbit');
 }
-function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = matchMedia('(pointer:coarse)').matches || innerWidth < 640 ? 'block' : 'none'; }
+// the phone layout: a coarse pointer (a phone or tablet, no mouse) or a narrow window; the CSS keys on body.touch
+const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
+function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') $('stick').style.display = isTouch() ? 'block' : 'none'; }
+addEventListener('resize', applyTouch); applyTouch();
+function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = isTouch() ? 'block' : 'none'; }
 const begin = (setup) => startGame(setup);
 const modeSetup = () => ({ mode: cfg.mode, partner: cfg.partner, opp2: cfg.opp2 });
 $('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), human: 0 });
@@ -557,7 +576,7 @@ function drawChallengePrompt() {
   const el = $('chp'); let show = false;
   if (m && state === 'game' && !st.cutscene && m.phase === 'result' && m.result && m.result.call) {
     const c = m.result.call, humans = m.humans.filter((i) => m.pl[i].team === c.team);
-    if (!c.used && humans.length && m.chal[c.team] > 0) { show = true; el.textContent = versus() ? `${c.team === 0 ? 'P1: press X' : 'P2: press Enter'} to challenge` : 'Press X to challenge the call'; }
+    if (!c.used && humans.length && m.chal[c.team] > 0) { show = true; el.textContent = versus() ? `${c.team === 0 ? 'P1: press X' : 'P2: press Enter'} to challenge` : (isTouch() ? 'Tap here to challenge the call' : 'Press X to challenge the call'); }
   }
   el.classList.toggle('show', show);
 }
@@ -593,6 +612,7 @@ const camCtx = () => {
 };
 
 function frame(now) {
+  pollPad();
   const raw = FIXED_DT || Math.min(0.1, (now - last) / 1000); last = now;
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {
@@ -627,6 +647,7 @@ function frame(now) {
 }
 
 // ------------------------------------------------------------ boot
+if (isTouch()) $('menuNote').textContent = 'Drag the stick to move and aim. Tap a shot button as the ball reaches you; to serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right. A gamepad works too.';
 const linked = gameFromLink(location.hash);
 if (linked) {
   if (linked.you) cfg.you = linked.you; if (linked.opp) cfg.opp = linked.opp; if (linked.venue) cfg.venue = linked.venue; if (linked.format) cfg.format = linked.format;
