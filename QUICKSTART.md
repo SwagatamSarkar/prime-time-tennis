@@ -17,11 +17,13 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a venue, players and format in the menu, then **Play match** (or Watch a match, Daily match, Grand Slam tour).
+1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in the menu, then **Play match** (or Watch a match, Daily match, Grand Slam tour).
 2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: the stick; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 3. Two players on one keyboard, doubles (you and an AI partner) and the tour are in the menu.
 
-URL parameters (for testing): `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`.
+Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
+
+URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`.
 
 ## Checks (slice 1.1)
 All of these run in CI (`.github/workflows/checks.yml`). The first two need no browser.

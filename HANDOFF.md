@@ -1,12 +1,13 @@
 # Handoff: Prime Time Tennis, flagship upgrade (fresh context)
 
-Last updated Dec 23, 2026 (after slice 1.3; the next session starts at slice 1.4, which moves the sim: bring it to Sego with numbers first). Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Tennis roadmap.md`, the outside plan `docs/Prime Time Tennis flagship upgrade plan.md`, and golf's `docs/Lessons learnt (golf).md` (in the golf repo, read only).
+Last updated Dec 23, 2026 (after slice 1.4; the next session starts at slice 1.5, which moves the sim: bring it to Sego with numbers first). Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Tennis roadmap.md`, the outside plan `docs/Prime Time Tennis flagship upgrade plan.md`, and golf's `docs/Lessons learnt (golf).md` (in the golf repo, read only).
 
 ## Where things stand
 - Slice **1.1 (check tools, CI, starter docs, engine pin v0.10.0)** is merged (PR #3, Dec 23, 2026): smoke, determinism and sim checks pass in CI; the phone job fails by design (45 layout findings) until 1.3. No gameplay change.
 - Slice **1.2 (Broadcast camera, figure cap 260 px)** is merged (PR #5, Dec 23, 2026). Three cameras now: Broadcast (still, high), Gameplay, Classic.
 - Slice **1.3 (phone layout)** is done on its branch (PR to follow: see the roadmap for the number): the phone tool reports no findings at all four sizes and the phone CI job is a gate. Details and "Not verified" in the CHANGELOG. Slide-off cancel is deferred to 1.5 (nothing to cancel until a shot has a hold); the gamepad maps in `src/main.js` (`PAD_BUTTONS`) and is untested on hardware.
-- **Next: slice 1.4 (timing you can read)**, then 1.5 and 1.6. All three change the sim: bring each to Sego with numbers before building. Judge the distant camera's hit feel with the timing aids in 1.4: it is the biggest risk, and Classic and Gameplay are the fallbacks. The phone layout leaves room for a landing marker and a timing word near the stick-free middle of the screen; re-run `tools/mobile.cjs` after any HUD change.
+- Slice **1.4 (timing you can read)** is built on its branch (PR to follow; see the roadmap): one difficulty setting (`src/level.js`), landing marker, contact ring and early/late word (`src/aids.js`). Sego decided: keep Easy's auto-swing, leave the window, merge the settings. No play changed; the hit and whiff events gained `tms`, `dlat` and `auto`. The cut-offs and numbers are in the CHANGELOG.
+- **Next: slice 1.5 (hold to add power with more risk; serve placement target)**, then 1.6 (balance, baselines, outside review). Both change the sim: bring each to Sego with numbers before building. 1.6's scripted player must follow the marker with realistic movement and timing error (1.4 only measured a perfect one) and check that Easy does not beat Champion. Still open for hand play: the human's real press error from the Broadcast camera (consider logging press offsets with the touch log), and whether the Standard marker is too brief.
 - If the phone CI job still reports "the menu does not scroll by touch", the cause was not the wait: look at `touch-action` on `.panel` and the card.
 
 ## What Sego decided

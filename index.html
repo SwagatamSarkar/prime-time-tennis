@@ -49,6 +49,10 @@
     @keyframes blink{50%{opacity:.55}}
     #wipe{position:fixed;pointer-events:none;inset:0;background:linear-gradient(100deg,#0000 30%,#ffffffc0 50%,#0000 70%);transform:translateX(-120%);opacity:0}
     #wipe.go{animation:wipe .5s ease-out}@keyframes wipe{0%{transform:translateX(-120%);opacity:1}100%{transform:translateX(120%);opacity:1}}
+    #aidc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+    #tword{position:fixed;pointer-events:none;transform:translate(-50%,-100%);font-weight:900;font-size:22px;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 8px #000c,0 0 2px #000;opacity:0;white-space:nowrap}
+    #tword.show{animation:tword 1s ease-out forwards}@keyframes tword{0%{opacity:0;transform:translate(-50%,-70%) scale(.8)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.08)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
+    body.touch #tword{font-size:17px}
     #flash{inset:0;background:#fff;opacity:0}
     #bumper{position:fixed;pointer-events:none;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,#0b122099,#0b1220d8);pointer-events:none}
     #bumper.show{opacity:1}#bumper.clear{background:linear-gradient(0deg,#0b1220e8,#0b122000 55%);justify-content:flex-end;padding-bottom:9vh;box-sizing:border-box}
@@ -130,6 +134,8 @@
   <div class="hud" id="bug"></div>
   <div class="hud" id="wp"></div>
   <div class="hud" id="pinfo"></div>
+  <canvas id="aidc"></canvas>
+  <div id="tword"></div>
   <div class="hud" id="lcall"><canvas id="lcv" width="440" height="260"></canvas></div>
   <div class="hud" id="lower"></div>
   <div class="hud" id="cap"></div>

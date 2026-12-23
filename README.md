@@ -10,7 +10,7 @@ npm run build
 
 Cameras (C cycles): Broadcast (still, high, both players), Gameplay (close behind you), Classic (the earlier TV camera).
 
-URL options: `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?difficulty=rookie|pro|champion`, `?cuts=off|short`, `?autostart=play|watch`. Share links use `#tennis=...`.
+URL options: `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?level=easy|standard|pro` (the old `?difficulty=rookie|pro|champion` still works), `?cuts=off|short`, `?autostart=play|watch`. Share links use `#tennis=...`.
 
 ## Layout
 - `src/courts.js` the four slams and the three surfaces; `roster.js` 16 players; `look.js` light and weather
