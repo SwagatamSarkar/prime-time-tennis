@@ -3,7 +3,7 @@
 #   sim          determinism and sim fingerprints (pure node, no browser)
 #   browser      smoke run: menu, a match, a serve, points, both cameras, a replay, a lost WebGL context
 #   phone        emulated-iPhone pass (layout, players clear of the HUD, a touch round). A gate since slice 1.3 (zero findings).
-#   (balance     comes in slice 1.6, with its baseline.)
+#   (balance     runs in the sim job since slice 1.6.)
 # Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
 # Playwright is not a tennis dependency: the browser jobs install it with --no-save and point the tools at it with PLAYWRIGHT.
 name: Checks
@@ -52,6 +52,8 @@ jobs:
         run: node tools/determinism.mjs
       - name: Sim fingerprints against tools/fingerprints.baseline.json
         run: node tools/fingerprints.mjs
+      - name: Balance against tools/balance.baseline.json (point statistics inside the drift band)
+        run: node tools/balance.mjs --check
 
   browser:
     name: Smoke run

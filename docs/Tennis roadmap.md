@@ -30,7 +30,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | done (Dec 23, 2026; slide-off cancel deferred to 1.5) |
 | 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | done (Dec 23, 2026; numbers brought first, display only, fingerprints unmoved) |
 | 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | done (Dec 23, 2026; numbers first in PR #10, in-between curve and 300 ms hold decided by Sego) |
-| 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | todo |
+| 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | done (Dec 23, 2026; numbers in PR #13, Sego chose the recommendation: dials A, pressure x6; needs hand play) |
 | 2.1 | Engine figure rig; serve, forehand, backhand, volley, smash, slide, reactions (build serve and forehand first, judge them, then the rest) | engine `figure/rig.js` | no | todo |
 | 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | todo |
 | 3.1 | Splash with a slow flight around a venue, skip on any tap or key, still under reduced motion | cricket home, golf `flyover.js` | no | todo |
@@ -73,6 +73,7 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 | Dec 23, 2026 | Phone CI job warns only until 1.3, then gates (the layout problems are known and reported by the tool) | Claude, to confirm |
 | Dec 23, 2026 | 1.4: keep Easy's auto-swing on groundstrokes; leave the timing window as it is until hand play on a phone gives a real press error; merge Difficulty and Assist into one setting (Easy = rookie + strong help, Standard = pro + light help, Pro = champion + none) | Sego |
 | Dec 23, 2026 | Phone CI job is a gate from 1.3 (zero findings) and also runs in the deploy gate | Claude, per the instruction for 1.3 |
+| Dec 23, 2026 | 1.6: balance dials A (`err` 2.2, `aiAgg` 5, then `vb` 3.1, `vs` 2.5, `serveErr` 4.9 re-solved after the level table moved), pressure x6 in the error model, looser forced-error rule (stretch over 0.45 or Q under 0.5), hold reward R4 (gentler risk curve plus the AI worse against pace), AI levels re-tuned; baseline `tools/balance.baseline.json` with `--check` in CI | Sego (the recommendation in `docs/Slice 1.6 numbers.md`), numbers re-solved by Claude |
 | Dec 23, 2026 | Slide-off cancel waits for 1.5: shots act on the press today, so there is nothing to cancel until hold-to-power exists | Claude, to confirm with 1.5 |
 
 ## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
