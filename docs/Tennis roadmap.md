@@ -29,7 +29,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 1.2 | Still, high broadcast camera showing both players; today's views become Classic; set the figure-size cap by eye | cricket camera, engine `camera/figuresize.js` | no | done (PR #5, Dec 23, 2026) |
 | 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | done (Dec 23, 2026; slide-off cancel deferred to 1.5) |
 | 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | done (Dec 23, 2026; numbers brought first, display only, fingerprints unmoved) |
-| 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | todo |
+| 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | done (Dec 23, 2026; numbers first in PR #10, in-between curve and 300 ms hold decided by Sego) |
 | 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | todo |
 | 2.1 | Engine figure rig; serve, forehand, backhand, volley, smash, slide, reactions (build serve and forehand first, judge them, then the rest) | engine `figure/rig.js` | no | todo |
 | 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | todo |

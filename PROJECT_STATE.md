@@ -1,6 +1,6 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout) and 1.4 (timing aids, one difficulty setting) done**. What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) done**. What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
@@ -18,7 +18,7 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 | Tool | What it does |
 | --- | --- |
 | `tools/determinism.mjs`, `tools/fingerprints.mjs` | pure node sim checks; they share `tools/lib/scripted.mjs` (a whole AI-vs-AI match with an event trace) |
-| `tools/numbers/*.mjs` | read-only measurement scripts behind the "bring numbers first" rule (a scripted human against the AI with timing error, quality by timing, flight and serve times, ball size on screen); copy `win.mjs` for a new question. Report only, not in CI |
+| `tools/numbers/*.mjs` | read-only measurement scripts behind the "bring numbers first" rule (a scripted human against the AI with timing error, quality by timing, flight and serve times, ball size on screen; for 1.5 the power curve, the serve grid, hold time and `holdplay.mjs` for the built hold); copy `win.mjs` for a new question. Report only, not in CI |
 | `tools/balance.mjs` | point statistics for seeded matches (baseline and drift come in 1.6) |
 | `tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lookshots.cjs` | browser checks with Playwright (not a dependency; `PLAYWRIGHT` env) |
 | `tools/play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs`, `preview.js` | older developer tools (headless Chrome at a fixed path); not in CI |
