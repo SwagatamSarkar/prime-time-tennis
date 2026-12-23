@@ -14,6 +14,12 @@ export const TOSS_V = 6.08;         // the toss: up at this speed from 1.2 m, so
 export const TOSS_Y0 = 1.2;
 export const TOSS_APEX_T = TOSS_V / G;
 export const SERVE_LAG = 0.10;
+// Slice 1.5: hold to add power. A shot key or button is held and the swing starts on RELEASE; the hold (up to HOLD_MAX seconds) adds power, and more power
+// costs accuracy for the human only. Numbers: docs/Slice 1.5 numbers.md (the in-between curve between its A and D).
+export const HOLD_MAX = 0.30;
+export const HOLD_POWER = 0.45;          // power added by a full hold, on top of the stick's 0.55 + 0.25 * up/down
+export const POWER_TAP = 0.55;           // the power of a tap with the stick at rest
+export const riskErr = (p) => (0.85 + 0.65 * p * p) / (0.85 + 0.65 * POWER_TAP * POWER_TAP);   // 1 for a plain tap, about 1.4 at full power
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
 export const TUNE = { err: 3.0, serveErr: 5.6, aiAgg: 2.2, run: 0.85, slack: 0.5, vb: 3.0, vs: 2.4, react: 0.15, second: 3.2 };
@@ -152,15 +158,34 @@ export class Match {
   // human inputs --------------------------------------------------
   /** A stroke button (topspin, flat, slice, lob, drop). During the toss it does nothing: use `serveKey`. */
   press(kind, who = this.human) {
-    if (!KINDS[kind] || !this.isHuman(who)) return false;
-    const pl = this.pl[who]; if (!pl || this.phase !== 'flight' || pl.swing) return false;
+    const pl = this.takeBall(kind, who); if (!pl) return false;
+    return this.startSwing(pl, kind, true);
+  }
+  /** Hold a shot key: charge power; the swing starts at `release`. Same conditions as `press`. */
+  hold(kind, who = this.human) {
+    const pl = this.takeBall(kind, who); if (!pl || pl.charge) return false;
+    pl.charge = { kind, t: 0 }; return true;
+  }
+  /** The key or button came up: swing now with the power held so far. */
+  release(who = this.human) {
+    const pl = this.pl[who]; if (!pl || !pl.charge) return false;
+    const c = pl.charge; pl.charge = null;
+    if (this.phase !== 'flight' || pl.swing) return false;
+    return this.startSwing(pl, c.kind, true, null, Math.min(1, c.t / HOLD_MAX));
+  }
+  /** The finger slid off the button, or the window lost focus: no shot. */
+  cancelHold(who = this.human) { const pl = this.pl[who]; if (!pl || !pl.charge) return false; pl.charge = null; return true; }
+  /** The human body that may take the incoming ball now (doubles: the partner gives it up if close), or null. */
+  takeBall(kind, who) {
+    if (!KINDS[kind] || !this.isHuman(who)) return null;
+    const pl = this.pl[who]; if (!pl || this.phase !== 'flight' || pl.swing) return null;
     const h = this.hitter[pl.team];
     if (this.doubles && this.ball.lastHitter !== pl.team && h !== null && h !== pl.idx) {      // the ball was given to the partner: take it only if it is close and the partner has not started
       const o = this.pl[h];
-      if (o.swing || !o.plan || Math.hypot(o.plan.dest[0] - pl.x, o.plan.dest[1] - pl.z) > 2.6) return false;
+      if (o.swing || !o.plan || Math.hypot(o.plan.dest[0] - pl.x, o.plan.dest[1] - pl.z) > 2.6) return null;
       o.plan = null; this.hitter[pl.team] = pl.idx; this.planFor(pl);
     }
-    return this.startSwing(pl, kind, true);
+    return pl;
   }
   /** The serve button: starts the toss, and then hits the ball. `type` is 'flat' | 'slice' | 'kick'. */
   serveKey(type, who = this.human) {
@@ -185,7 +210,7 @@ export class Match {
   // ------------------------------------------------------------ the step
   step() {
     const dt = STEP; this.t += dt;
-    for (const p of this.pl) this.movePlayer(p, dt);
+    for (const p of this.pl) { this.movePlayer(p, dt); if (p.charge) { if (this.phase !== 'flight' || this.ball.dead || p.swing) p.charge = null; else p.charge.t += dt; } }
     if (this.doubles) this.separate();
     switch (this.phase) {
       case 'ready': this.stepReady(dt); break;
@@ -242,14 +267,14 @@ export class Match {
     // where to aim: the diagonal service box, wide / body / T for the AI; the aim key for the human
     const sxs = sv.end * (this.court === 'deuce' ? 1 : -1), boxCx = -sxs * COURT.halfW / 2;
     let aim;
-    if (this.isHuman(sv.idx)) aim = clamp(this.inputs[sv.idx].aimX * this.view * 1.0, -1, 1);                  // input is in screen terms; sv.end converts to world x
+    if (this.isHuman(sv.idx)) aim = this.humanServeAim(sv);
     else { const r = rand(); aim = r < 0.38 ? -sxs * 1 : r < 0.74 ? sxs * 1 : 0.1 * (rand() - 0.5); aim *= 0.92; if (rcv.r.ret > 0.85 && rand() < 0.3) aim = clamp(aim * -1, -1, 1); }
     // aim: -1/+1 are the two edges of the box (x)
     const tx0 = boxCx + aim * (COURT.halfW / 2 - 0.35);
-    const depth = (second ? 0.9 : 0.55) + (this.isHuman(sv.idx) ? 0.25 * (1 - clamp(this.inputs[sv.idx].aimY, -1, 1)) : 0.15 * rand());
+    const depth = this.isHuman(sv.idx) ? this.humanServeDepth(sv, second) : (second ? 0.9 : 0.55) + 0.15 * rand();
     const tz = -sv.end * (COURT.serviceZ - depth);
     const skill = sv.r.serve, focus = 1 - (1 - sv.r.focus) * this.pressure * 0.5;
-    const sig = (0.20 + 0.85 * (1 - q)) * (1.18 - 0.62 * skill * focus) * S.err * (second ? (TUNE.second ?? 0.7) : TUNE.serveErr) * (1 + (this.diff && !sv.human ? -this.diff.skill * 0.9 : 0));
+    const sig = this.serveSig(sv, S, q, second);
     const tx = tx0 + gauss() * sig * 0.9, tzz = tz + gauss() * sig * 1.1;
     const marginN = S.margin * (second ? 1.0 : 1) + gauss() * 0.09 * (0.5 + (1 - skill)) * (second ? 0.5 : 1) - (this.isHuman(sv.idx) ? 0 : 0);
     const cap = (35 + 31 * skill) * S.power * (0.82 + 0.18 * q) * (second ? 0.84 : 1);
@@ -269,6 +294,24 @@ export class Match {
     if (!sv.human) { const net = sv.style.volley >= 0.5 && this.serveNo === 1 && rand() < 0.55; sv.netMode = net; sv.home = [sv.x * 0.4, sv.end * (net ? 3.8 : COURT.halfL + 0.8)]; }
     this.assignIncoming(rcv.team, rcv.idx);
     if (this.doubles) this.formation(sv, true);
+  }
+  /** The stick's aim for a human serve: -1 to +1 across the service box (input is in screen terms; `view` converts to world x). */
+  humanServeAim(sv) { return clamp(this.inputs[sv.idx].aimX * this.view * 1.0, -1, 1); }
+  /** Metres short of the service line for a human serve (the depth stick: up is deeper). */
+  humanServeDepth(sv, second) { return (second ? 0.9 : 0.55) + 0.25 * (1 - clamp(this.inputs[sv.idx].aimY, -1, 1)); }
+  /** The spread (m) of a serve's landing before the 0.9 and 1.1 factors for across and depth. */
+  serveSig(sv, S, q, second) {
+    const skill = sv.r.serve, focus = 1 - (1 - sv.r.focus) * this.pressure * 0.5;
+    return (0.20 + 0.85 * (1 - q)) * (1.18 - 0.62 * skill * focus) * S.err * (second ? (TUNE.second ?? 0.7) : TUNE.serveErr) * (1 + (this.diff && !sv.human ? -this.diff.skill * 0.9 : 0));
+  }
+  /** Display only (no random draw): where the human server's stick is aiming and how far a serve scatters around it: { x, z, sx, sz } in metres, or null. */
+  serveTarget(who = this.human) {
+    if (who < 0 || !this.isHuman(who) || this.sBody !== who || (this.phase !== 'ready' && this.phase !== 'toss')) return null;
+    const sv = this.pl[who], second = this.serveNo === 2, S = SERVES[(this.toss && SERVES[this.toss.type] ? this.toss.type : 'flat')] || SERVES.flat;
+    const sxs = sv.end * (this.court === 'deuce' ? 1 : -1), boxCx = -sxs * COURT.halfW / 2;
+    const x = boxCx + this.humanServeAim(sv) * (COURT.halfW / 2 - 0.35), z = -sv.end * (COURT.serviceZ - this.humanServeDepth(sv, second));
+    const sig = this.serveSig(sv, S, 1, second);
+    return { x, z, sx: sig * 0.9, sz: sig * 1.1 };
   }
   launchFail(pl, why) { void why; const b = this.ball; b.vx = 0; b.vy = 2; b.vz = -pl.end * 6; b.serve = false; this.phase = 'flight'; this.tFlight = 0; }
 
@@ -312,11 +355,11 @@ export class Match {
   }
 
   /** The player starts a swing now (the AI or a key). Decides the stroke side from where the ball will be. */
-  startSwing(pl, kind, human = false, forced = null) {
+  startSwing(pl, kind, human = false, forced = null, hold = 0) {
     if (pl.swing) return false;
     const [bx, bz] = this.ballAhead(LAG), lat = (bx - pl.x) * pl.end * pl.hand;
     const side = forced || (lat >= -0.05 ? 'fh' : 'bh');
-    const inp = this.inputs[pl.idx]; pl.swing = { t: 0, kind, side, done: false, human, aim: { x: inp.aimX, y: inp.aimY }, serve: false, bz, auto: forced !== null };
+    const inp = this.inputs[pl.idx]; pl.swing = { t: 0, kind, side, done: false, human, aim: { x: inp.aimX, y: inp.aimY }, serve: false, bz, auto: forced !== null, hold };
     pl.anim = { mode: side, p: 0.25, side, kind };
     return true;
   }
@@ -366,7 +409,7 @@ export class Match {
     const K = KINDS[kind] || KINDS.topspin;
     const baseX = ax === 0 ? -0.22 * this.ball.x : ax * 3.35 * (this.halfX / COURT.halfW);
     const depth = kind === 'drop' ? K.depth : K.depth * (1 + 0.12 * ay) - (kind === 'volley' ? 0.4 : 0);
-    return { kind, x: baseX, depth, power: clamp(0.55 + 0.25 * ay, 0.2, 1), risk: 0.5 };
+    return { kind, x: baseX, depth, power: clamp(POWER_TAP + 0.25 * ay + HOLD_POWER * (sw.hold || 0), 0.2, 1), risk: 0.5, hold: sw.hold || 0 };
   }
 
   /** The strike itself: error from quality, skill and nerve, then the launch. */
@@ -374,7 +417,7 @@ export class Match {
     const b = this.ball, K = KINDS[plan.kind] || KINDS.topspin, opp = this.pl[1 - pl.team];
     const rating = side === 'fh' ? pl.r.fh : pl.r.bh, skill = plan.kind === 'volley' || plan.kind === 'smash' ? pl.r.vol * 0.55 + rating * 0.45 : rating;
     const nerve = 1 + (1 - pl.r.focus) * this.pressure * 0.35;
-    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * nerve * TUNE.err;
+    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * nerve * TUNE.err * (pl.human ? riskErr(clamp(plan.power ?? 0.6, 0.15, 1)) : 1);
     const power = clamp(plan.power ?? 0.6, 0.15, 1);
     const tx = clamp(plan.x, -this.halfX + 0.3, this.halfX - 0.3) + gauss() * sig * 1.05;
     const dep = clamp(plan.depth * (0.9 + 0.1 * Q), 1.5, COURT.halfL - 0.35) + gauss() * sig * 1.35 - (1 - Q) * 0.9;
@@ -388,7 +431,7 @@ export class Match {
     this.launch(pl, shot, { kind: plan.kind, q: Q, from });
     this.cur = { hitter: pl.team, stretch, q: Q, kind: plan.kind };
     this.stats[pl.team].shots++; this.rally++;
-    this.emit('hit', { player: pl.idx, team: pl.team, kind: plan.kind, serve: false, q: Q, speed: shot.speed, x: from.x, y: from.y, z: from.z, side, tms: pl.swing.tm.tms, dlat: pl.swing.tm.dlat, auto: pl.swing.auto });
+    this.emit('hit', { player: pl.idx, team: pl.team, kind: plan.kind, serve: false, q: Q, speed: shot.speed, x: from.x, y: from.y, z: from.z, side, tms: pl.swing.tm.tms, dlat: pl.swing.tm.dlat, auto: pl.swing.auto, ...(pl.human ? { hold: plan.hold || 0, power: Math.round(plan.power * 100) / 100 } : {}) });
     // the other player gets the ball coming
     this.assignIncoming(1 - pl.team);
     // the hitter recovers (or comes in)
@@ -510,7 +553,7 @@ export class Match {
     // the pose before the swing: racket back as the ball comes
     if (incoming && !pl.swing) {
       const until = pl.plan.t - this.tFlight;
-      if (until < 0.5 && until > -0.2) { pl.prep = clamp(1 - until / 0.5, 0, 1); pl.anim = { mode: pl.plan.volley ? 'volley' : pl.plan.y > 2 ? 'smash' : pl.plan.side, p: 0.25 * pl.prep, side: pl.plan.side, kind: '' }; pl.prepActive = true; }
+      if (until < 0.5 && until > -0.2) { pl.prep = clamp(1 - until / 0.5, 0, 1); pl.anim = { mode: pl.plan.volley ? 'volley' : pl.plan.y > 2 ? 'smash' : pl.plan.side, p: 0.25 * pl.prep + (pl.charge ? 0.12 * Math.min(1, pl.charge.t / HOLD_MAX) : 0), side: pl.plan.side, kind: '' }; pl.prepActive = true; }
       else if (pl.prepActive) { pl.prepActive = false; pl.prep = 0; pl.anim = { mode: 'ready', p: 0, side: 'fh', kind: '' }; }
     } else if (pl.prepActive && !pl.swing) { pl.prepActive = false; pl.prep = 0; pl.anim = { mode: 'ready', p: 0, side: 'fh', kind: '' }; }
     if (pl.human && !(this.assist === 'easy' && incoming)) { this.humanMove(pl, incoming); return; }
@@ -519,8 +562,10 @@ export class Match {
       if (pl.react <= 0) pl.target = pl.plan.dest;
       else pl.target = null;
       if (pl.react <= 0 && !pl.swing && this.tFlight >= pl.plan.t - LAG && this.tFlight < pl.plan.t + 0.25 && !b.dead) {
-        const k = pl.human ? 'topspin' : (pl.plan.y > 2.0 ? 'smash' : pl.plan.volley ? 'volley' : 'topspin');
-        this.startSwing(pl, k, pl.human, pl.plan.side);
+        const c = pl.human ? pl.charge : null;                                           // Easy: the sim swings at the best moment with the power charged so far
+        const k = c ? c.kind : pl.human ? 'topspin' : (pl.plan.y > 2.0 ? 'smash' : pl.plan.volley ? 'volley' : 'topspin');
+        if (c) pl.charge = null;
+        this.startSwing(pl, k, pl.human, pl.plan.side, c ? Math.min(1, c.t / HOLD_MAX) : 0);
       }
     } else if (!pl.human) pl.target = pl.home;
     if (pl.human) this.humanMove(pl, incoming);

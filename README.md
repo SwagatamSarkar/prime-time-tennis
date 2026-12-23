@@ -8,6 +8,8 @@ npm test
 npm run build
 ```
 
+Hitting: tap a shot key, or hold it up to 0.3 s for more power (more risk) and let go to swing; on a phone, slide off the button to cancel. Serving: tap to toss, tap again at the top; Easy and Standard show your serve target.
+
 Cameras (C cycles): Broadcast (still, high, both players), Gameplay (close behind you), Classic (the earlier TV camera).
 
 URL options: `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?level=easy|standard|pro` (the old `?difficulty=rookie|pro|champion` still works), `?cuts=off|short`, `?autostart=play|watch`. Share links use `#tennis=...`.

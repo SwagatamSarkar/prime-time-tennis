@@ -1,6 +1,7 @@
 // One difficulty choice sets both the opponent and the aids (slice 1.4; before it, "Difficulty" and "Assist" were two menu settings).
 // Pure (no DOM, no three.js, no randomness): the menu, the share link and the timing readout use it, and it is tested.
 //
+//   serve target (slice 1.5): easy a dot where the stick aims, standard the dot and the ellipse a serve scatters in, pro none (the stick still aims).
 //   level      opponent (sim difficulty)   help moving (sim assist)   landing marker      contact ring
 //   easy       rookie                      strong                     full flight         shown
 //   standard   pro                         light                      brief, after hit    shown
@@ -8,9 +9,9 @@
 //
 // The early/late/spacing word is shown on every level. Easy also keeps the sim's auto-swing on groundstrokes (Sego, Dec 23, 2026).
 export const LEVELS = Object.freeze({
-  easy: { id: 'easy', label: 'Easy', difficulty: 'rookie', assist: 'easy', marker: 'full', ring: true, short: 'marker, ring, helping hand, gentler opponent', note: 'A helping hand: the ball is marked where it will land, a ring shows the moment to swing, and the opponent makes more errors.' },
-  standard: { id: 'standard', label: 'Standard', difficulty: 'pro', assist: 'standard', marker: 'brief', ring: true, short: 'brief marker, ring, even match', note: 'An even match. A short landing mark after the opponent hits and a ring for the moment to swing.' },
-  pro: { id: 'pro', label: 'Pro', difficulty: 'champion', assist: 'pro', marker: 'none', ring: false, short: 'no aids, full-strength opponent', note: 'No marker, no ring, no help moving, and the opponent plays to its full rating.' },
+  easy: { id: 'easy', label: 'Easy', difficulty: 'rookie', assist: 'easy', marker: 'full', ring: true, serveTarget: 'dot', short: 'marker, ring, helping hand, gentler opponent', note: 'A helping hand: the ball is marked where it will land, a ring shows the moment to swing, your serve target is shown, and the opponent makes more errors.' },
+  standard: { id: 'standard', label: 'Standard', difficulty: 'pro', assist: 'standard', marker: 'brief', ring: true, serveTarget: 'scatter', short: 'brief marker, ring, even match', note: 'An even match. A short landing mark after the opponent hits, a ring for the moment to swing, and your serve target with its scatter.' },
+  pro: { id: 'pro', label: 'Pro', difficulty: 'champion', assist: 'pro', marker: 'none', ring: false, serveTarget: 'none', short: 'no aids, full-strength opponent', note: 'No marker, no ring, no help moving, and the opponent plays to its full rating.' },
 });
 export const LEVEL_IDS = Object.keys(LEVELS);
 export const DEFAULT_LEVEL = 'standard';

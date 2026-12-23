@@ -12,7 +12,7 @@ import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/came
 import { esc } from '@prime-time/engine/core/esc.js';
 import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
 import { touchOnly } from '@prime-time/engine/core/layout.js';
-import { Match, TOSS_APEX_T } from './game.js';
+import { Match, TOSS_APEX_T, HOLD_MAX } from './game.js';
 import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDifficulty } from './level.js';
 import { Aids } from './aids.js';
 import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
@@ -395,14 +395,16 @@ addEventListener('keydown', (e) => {
   if (bd) {
     if (skippable()) { skipOrEnd(); return; }
     if (bd.challenge) challengeKey(bd.who);
-    else if (canServe(bd.who)) { if (bd.serve) pressServe(bd.serve, bd.who); } else if (humanTurn() && m.phase === 'flight') m.press(bd.shot, bd.who);
+    else if (canServe(bd.who)) { if (bd.serve) pressServe(bd.serve, bd.who); } else if (humanTurn() && m.phase === 'flight') m.hold(bd.shot, bd.who);
   } else if (k === ' ') { if (skippable()) skipOrEnd(); }
   else if (k === 'c') cycleCamera();
   else if (k === 'r') { if (rplay) endReplay(); else startReplay(); }
   else if (k === 'm') { sound.init(); bMute(); }
   else if (k === 'escape' || k === 'p') togglePause();
 });
-addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+// Hold to add power (slice 1.5): a shot key down charges, the key up swings (a plain tap swings when you let go). Losing focus drops the shot.
+addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); const bd = bindOf(k); if (bd && bd.shot && m && humanTurn()) m.release(bd.who); });
+addEventListener('blur', () => { if (m) for (const i of m.humans) m.cancelHold(i); });
 canvas.addEventListener('pointerdown', () => skipOrEnd());
 $('chp').addEventListener('pointerdown', (e) => { e.preventDefault(); if (m && m.result && m.result.call) challengeKey(m.result.call.team === m.pl[m.human]?.team ? m.human : m.humans.find((i) => m.pl[i].team === m.result.call.team)); });
 
@@ -431,28 +433,34 @@ $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $
   const up = (e) => { if (e.pointerId === id) { id = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; } };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
 
+const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
   const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus()) { el.style.display = 'none'; return; }
   const serving = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss');
   const L = serving ? [['j', 'Flat', 'flat'], ['k', 'Slice', 'slice'], ['l', 'Kick', 'kick']] : [['j', 'Topspin', 'topspin'], ['k', 'Flat', 'flat'], ['l', 'Slice', 'slice'], ['i', 'Lob', 'lob'], ['o', 'Drop', 'drop']];
   el.dataset.mode = serving ? 's' : 'r'; el.style.display = 'flex';
   el.innerHTML = L.map(([k, t, id]) => `<button type="button" data-k="${id}"><kbd>${k.toUpperCase()}</kbd>${t}</button>`).join('');   // the kbd hint is hidden by CSS on touch
-  el.onpointerdown = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); sound.init(); if (el.dataset.mode === 's') pressServe(b.dataset.k); else if (humanTurn() && m.phase === 'flight') m.press(b.dataset.k, m.human); };
+  el.onpointerdown = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); sound.init(); if (el.dataset.mode === 's') pressServe(b.dataset.k); else if (humanTurn() && m.phase === 'flight' && m.hold(b.dataset.k, m.human)) held.set(e.pointerId, b); };
+  // release over the same button swings; sliding off it (or a cancelled touch) drops the shot
+  const end = (e) => { const b = held.get(e.pointerId); if (!b) return; held.delete(e.pointerId); if (!m || !humanTurn()) return; const at = document.elementFromPoint(e.clientX, e.clientY); if (e.type === 'pointerup' && at && at.closest('[data-k]') === b) m.release(m.human); else m.cancelHold(m.human); };
+  el.onpointerup = end; el.onpointercancel = end;
 }
 function renderHint() {
   if (!m) return; let t = '';
   if (m.human < 0) t = 'Sit back and watch. C changes the camera, R replays the last point.';
   else if (versus()) t = 'Two players. P1: WASD to move and aim; F topspin, G flat, H slice, T lob, Y drop; X challenges. P2: arrow keys; J K L I O the same; Enter challenges. Serve: your first shot key tosses, press again at the top.';
   else if (m.sBody === m.human) t = 'Serve: press J (flat), K (slice) or L (kick) to toss, then press again as the ball reaches the top. Hold a direction to aim.' + (m.doubles ? ' You are the gold ring.' : '');
-  else t = 'Move with the arrow keys or WASD, hold a direction to aim, and hit with J topspin, K flat, L slice, I lob, O drop. Press just before the ball arrives. X challenges a line call.' + (m.doubles ? ' You are the gold ring; your partner covers the rest.' : '');
+  else t = 'Move with the arrow keys or WASD, hold a direction to aim, and hit with J topspin, K flat, L slice, I lob, O drop. Hit as the ball arrives: tap, or hold a moment first for more power (more risk), and let go to swing. X challenges a line call.' + (m.doubles ? ' You are the gold ring; your partner covers the rest.' : '');
   $('hint').textContent = t;
 }
 
 // ------------------------------------------------------------ the serve meter
 function drawMeter() {
   const meter = $('meter'), on = humanTurn() && m.phase === 'toss' && m.toss && m.toss.human;
-  meter.style.display = on ? 'block' : 'none';
+  const ch = humanTurn() && m.phase === 'flight' && m.pl[m.human] && m.pl[m.human].charge;      // the hold meter (the serve meter's bar, without its mark)
+  meter.style.display = on || ch ? 'block' : 'none'; meter.classList.toggle('hold', !!ch && !on);
   if (on) meter.firstElementChild.style.width = `${Math.min(100, (m.toss.t / (TOSS_APEX_T * 1.25)) * 100)}%`;
+  else if (ch) meter.firstElementChild.style.width = `${Math.min(100, (ch.t / HOLD_MAX) * 100)}%`;
   const pk = $('picker'); if (m && m.human >= 0) { const s = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss'); if ((pk.dataset.mode === 's') !== s && m.phase !== 'between' && m.phase !== 'over') buildPicker(); }
 }
 
@@ -656,13 +664,13 @@ function frame(now) {
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
-  { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
+  { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.tgt.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
 // ------------------------------------------------------------ boot
-if (isTouch()) $('menuNote').textContent = 'Drag the stick to move and aim. Tap a shot button as the ball reaches you; to serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right. A gamepad works too.';
+if (isTouch()) $('menuNote').textContent = 'Drag the stick to move and aim. Tap a shot button as the ball reaches you (hold it a moment for more power, more risk; slide off to cancel); to serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right. A gamepad works too.';
 const linked = gameFromLink(location.hash);
 if (linked) {
   if (linked.you) cfg.you = linked.you; if (linked.opp) cfg.opp = linked.opp; if (linked.venue) cfg.venue = linked.venue; if (linked.format) cfg.format = linked.format;
