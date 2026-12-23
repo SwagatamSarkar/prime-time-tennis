@@ -1,0 +1,34 @@
+// The Broadcast camera: the must-see box (both players with room behind the baselines, the net, a racket reaching up) fits the safe frame at
+// every screen shape, from a tall phone to an ultra-wide desktop, and the lens never goes silly.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { broadcastFrame, SEE, MARGIN } from '../src/broadcastcam.js';
+
+// project a world point with the solved frame (independent of the solver's own maths): returns [x, y] in -1..1 screen units, or null behind the camera
+function project(f, aspect, p) {
+  const fwd = [f.look[0] - f.pos[0], f.look[1] - f.pos[1], f.look[2] - f.pos[2]], l = Math.hypot(...fwd); fwd.forEach((v, i) => { fwd[i] = v / l; });
+  const h = Math.hypot(fwd[1], fwd[2]), up = [0, -fwd[2] / h, fwd[1] / h];   // yaw is 0: right is +x, up lies in the plane of forward and y
+  const r = [p[0] - f.pos[0], p[1] - f.pos[1], p[2] - f.pos[2]], z = r[0] * fwd[0] + r[1] * fwd[1] + r[2] * fwd[2];
+  if (z <= 0) return null;
+  const T = Math.tan(f.hfov * Math.PI / 360) / aspect;   // tan of half the vertical field of view
+  return [r[0] / z / (T * aspect), (r[1] * up[1] + r[2] * up[2]) / z / T];
+}
+
+test('the must-see box fits the safe frame at every screen shape', () => {
+  for (const aspect of [0.46, 0.56, 0.75, 1, 1.33, 1.6, 1.78, 2.16, 2.4]) {
+    const f = broadcastFrame(aspect);
+    for (const sx of [-1, 1]) for (const z of [SEE.nearZ, SEE.farZ, 0]) for (const y of [0, SEE.top]) {
+      const s = project(f, aspect, [sx * SEE.halfX, y, z]);
+      assert.ok(s, `aspect ${aspect}: point behind the camera`);
+      const tol = 0.02;
+      assert.ok(Math.abs(s[0]) <= 1 - 2 * MARGIN.side + tol, `aspect ${aspect}: x ${s[0].toFixed(2)} outside the side margin`);
+      assert.ok(s[1] <= 1 - 2 * MARGIN.top + tol && s[1] >= -(1 - 2 * MARGIN.bottom) - tol, `aspect ${aspect}: y ${s[1].toFixed(2)} outside the top and bottom margins`);
+    }
+  }
+});
+
+test('the lens stays sane and the camera is still', () => {
+  for (const aspect of [0.46, 1, 1.78, 2.4]) { const f = broadcastFrame(aspect); assert.ok(f.hfov > 10 && f.hfov < 75, `hfov ${f.hfov} at ${aspect}`); assert.ok(f.pitch > 15 && f.pitch < 45); }
+  const a = broadcastFrame(1.78), b = broadcastFrame(1.78); assert.deepEqual(a, b);
+  assert.deepEqual(broadcastFrame(0.5).pos, broadcastFrame(2.2).pos, 'the camera stands in the same place for every screen; only the lens changes');
+});

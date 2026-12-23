@@ -26,7 +26,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | Slice | Work | Borrow from | Moves the sim? | Status |
 | --- | --- | --- | --- | --- |
 | 1.1 | Check tools (smoke, determinism, fingerprints, phone, look sheet), CI, starter docs, engine pin to v0.10.0 | golf `tools/`, `HANDOFF.md` | no | done (PR #3, Dec 23, 2026) |
-| 1.2 | Still, high broadcast camera showing both players; today's views become Classic; set the figure-size cap by eye | cricket camera, engine `camera/figuresize.js` | no | todo |
+| 1.2 | Still, high broadcast camera showing both players; today's views become Classic; set the figure-size cap by eye | cricket camera, engine `camera/figuresize.js` | no | PR open |
 | 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | todo |
 | 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | todo |
 | 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | todo |
@@ -66,12 +66,16 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 | Dec 23, 2026 | Tennis is the next build; golf frozen at v0.21.0 (bug fixes only) | Sego |
 | Dec 23, 2026 | Scope: full parity with cricket, phone and laptop equally, CC0 assets allowed; follow the outside plan's four releases | Sego |
 | Dec 23, 2026 | Start with slice 1.1 (no gameplay change); engine pin moves from v0.9.0 to v0.10.0 | Sego / Claude |
+| Dec 23, 2026 | Golfer's face is fixed in the engine at the start of R2, before slice 2.1 | Sego |
+| Dec 23, 2026 | Each sim change (1.4 to 1.6, 4.2) is brought to Sego with numbers before it is built | Sego |
+| Dec 23, 2026 | Figure-size cap 260 px (1080p) for in-play shots; cutscene close-ups exempt until 3.3 and 3.6 | Claude, set by eye on frames in 1.2 |
+| Dec 23, 2026 | Three cameras: Broadcast (new default), Gameplay, Classic (the earlier broadcast) | Claude, per the outside plan |
 | Dec 23, 2026 | Phone CI job warns only until 1.3, then gates (the layout problems are known and reported by the tool) | Claude, to confirm |
 
 ## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
-1. **Golfer's face (engine `figure/rig.js`).** Fixing it is an engine change, a new tag and a pin bump here, and it changes tennis's figures. Default: do it at the start of R2, before 2.1, so tennis does not build strokes on a face that is about to change. Do it earlier?
-2. **Figure-size cap.** Set by eye in 1.2 on frames from the new broadcast camera; the Classic shots over twice cricket's size (`isoServe`, `umpire`, `isoA`, `isoB`) stay allowed or are retired then. Default: cap new Broadcast shots only, report Classic.
-3. **Sim changes (1.4 to 1.6).** Each one is asked before it is built, with the numbers; nothing in rules or scoring changes without a yes.
+1. ~~Golfer's face~~ decided Dec 23, 2026: at the start of R2, before 2.1 (see Decisions).
+2. ~~Figure-size cap~~ set in 1.2 (260 px); the over-cap close-ups are exempt in the test, with reasons, until 3.3 and 3.6.
+3. ~~Sim changes~~ decided Dec 23, 2026: each is brought with numbers first (see Decisions).
 4. **Cricket extraction (engine phase 2) and golf's season code into the engine.** Not needed for tennis; default: leave open, revisit after R2.
 5. **Golf hand play.** Still owed by Sego; golf stays frozen meanwhile.
 6. **Independent review.** Default: at the end of R1, before the R2 gate.

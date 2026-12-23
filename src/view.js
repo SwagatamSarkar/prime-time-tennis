@@ -349,8 +349,11 @@ function buildVideoBoards(venue) {
   };
   draw(null);
   const mat = new THREE.MeshBasicMaterial({ map: tex }), grp = new THREE.Group(), t0 = tierGeom(0);
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * 192 / 1024), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(14.5, 2.95, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); }
-  return { group: grp, draw };
+  const sides = [];
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * 192 / 1024), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(14.5, 2.95, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
+  /** A camera behind a board would see only its dark back: hide that board while the camera is on its far side. */
+  const faceCamera = (cam) => { for (const k of sides) { const hide = !!cam && cam.position.z * k.s > k.s * k.z; for (const o of k.objs) o.visible = !hide; } };
+  return { group: grp, draw, faceCamera };
 }
 
 // ------------------------------------------------------------ everything together
@@ -374,7 +377,7 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
     group: grp, look, crowd, fx, roof, rain, board: vb, sky,
     step(now, mood, wave, dt = 0.016, cam = null) {
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
-      sky.update(now); fx.step(dt, cam); if (roof) roof.step(dt);
+      sky.update(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
     },
     dispose() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
   };

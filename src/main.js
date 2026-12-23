@@ -19,7 +19,7 @@ import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look
 import { buildArena } from './view.js';
 import { Stage } from './stage.js';
 import { Broadcast, say, teamData } from './broadcast.js';
-import { Director, chooseShot, humanEnd } from './director.js';
+import { Director, chooseShot, humanEnd, serveShot, playShot, CAMERAS, CAMERA_LABEL } from './director.js';
 import { SoundFX } from './audio.js';
 import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
 import { canChange } from './states.js';
@@ -107,7 +107,7 @@ const chip = (p) => `<i style="background:${hex(p.look.kit)}"></i>`;
 
 function introScene() {
   const a = nm(0), b = nm(1);
-  if (cfg.cuts === 'off') { director.cut('serve'); m.begin(); return; }
+  if (cfg.cuts === 'off') { director.cut(serveCam()); m.begin(); return; }
   const D = dur(10.5);
   director.cut('flyover', { dur: dur(8) });
   sound.sting('open'); sound.setPressure(0.2);
@@ -119,7 +119,7 @@ function introScene() {
       { at: dur(5.2), fn: () => { director.cut('orbit'); bc.bumper(`<h2>${esc(m.sc.f.label)} · ${esc(matchRound)}</h2><div class="vs"><span>${chip(a)}${esc(a.name)}</span><span>v</span><span>${chip(b)}${esc(b.name)}</span></div>`, 0, ''); } },
       { at: dur(7.2), fn: () => { bc.hideBumper(); director.cut('isoA'); bc.playerCard(a, `No. ${a.rank}`, dur(1900)); } },
       { at: dur(8.6), fn: () => { director.cut('isoB'); bc.playerCard(b, `No. ${b.rank}`, dur(1900)); } },
-      { at: dur(9.9), fn: () => { director.cut('serve'); sound.cheer(0.5); sound.quiet(); } },
+      { at: dur(9.9), fn: () => { director.cut(serveCam()); sound.cheer(0.5); sound.quiet(); } },
     ],
     onEnd: () => { bc.hideBumper(); bc.hideLower(); m.begin(); },
   });
@@ -131,7 +131,7 @@ function breakScene(e) {
   if (cfg.cuts === 'off') { m.resume(); return; }
   sound.sting('close');
   const games = m.sc.sets.length ? m.sc.sets[m.sc.sets.length - 1] : m.sc.games;
-  director.cut('tv');
+  director.cut(playShot(st.camera));
   scene_({
     block: true, dur: dur(set ? 6.6 : 5.0),
     steps: [
@@ -140,7 +140,7 @@ function breakScene(e) {
       { at: dur(2.8), fn: () => { director.cut('bench', { who: 1 }); if (set) bc.bumper(bc.statCard(m, 'Match stats so far'), 0, ''); } },
       { at: dur(set ? 4.8 : 3.9), fn: () => { director.cut(roofCue() ? 'orbit' : 'crowd', { side: 1, z: 2 }); bc.hideBumper(); } },
     ],
-    onEnd: () => { bc.hideBumper(); $('wipe').className = 'go'; m.resume(); director.cut('serve'); setTimeout(() => { $('wipe').className = ''; }, 520); refreshBug(); },
+    onEnd: () => { bc.hideBumper(); $('wipe').className = 'go'; m.resume(); director.cut(serveCam()); setTimeout(() => { $('wipe').className = ''; }, 520); refreshBug(); },
   });
 }
 const roofCue = () => false;
@@ -204,7 +204,7 @@ async function startGame(setup) {
   buildScene(v, you.id, opp.id, seed, wx, tm);
   sound.rain(wx === 'rain' ? (roofShutFor(v, wx) ? 0.35 : 1) : 0); thunderAt = wx === 'rain' && tm === 'night' ? 8 + Math.random() * 20 : 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); stage.stopCeremony(); rec.reset(); nodes = collectNodes(stage.roots);
-  st.camera = cfg.camera; st.lock = false; scenes = []; rplay = null; paused = false; lastPoint = null; rallyN = 0;
+  if (!CAMERAS.includes(cfg.camera)) cfg.camera = 'broadcast'; st.camera = cfg.camera; st.lock = false; scenes = []; rplay = null; paused = false; lastPoint = null; rallyN = 0;
   matchRound = setup.tour ? setup.tour.roundName : setup.kind === 'daily' ? 'Final' : ['Final', 'Semi-final', 'Quarter-final'][(seed >>> 3) % 3];
   acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); $('chp').classList.remove('show'); pendingAfter = null; bc.setSpeech(cfg.speech === 'on');
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
@@ -259,7 +259,7 @@ function onEvent(e) {
     default: break;
   }
 }
-const serveCam = () => (st.camera === 'gameplay' ? (m.human >= 0 && m.sBody === m.human ? 'serveHigh' : 'gameplay') : 'serve');
+const serveCam = () => serveShot(m, st.camera);
 
 function onFault(e) {
   sound.lineCall('fault'); sound.groan && sound.groan(0.3);
@@ -300,7 +300,7 @@ function onPoint(e) {
   void human; void serverWon;
   fx.trigger({ shake: big ? 0.2 : 0.08, shakeDur: 0.2 });
   // a reaction shot of the player who won it, then back to the serve
-  if (!st.cutscene && cfg.cuts !== 'off' && m.phase !== 'over') {
+  if (!st.cutscene && cfg.cuts !== 'off' && m.phase !== 'over' && st.camera === 'classic') {   // the other cameras stay where they are: no close-up that leaves the court
     scene_({ block: false, dur: dur(2.2), steps: [{ at: dur(0.7), fn: () => { if (!st.lock && m.phase === 'result' && !st.cutscene) director.cut(win === 0 ? 'isoA' : 'isoB'); } }] });
   }
   if (cfg.cuts !== 'off' && (e.reason === 'ace' || e.reason === 'winner' || e.reason === 'passed' || e.shots >= 12) && (e.shots >= 6 || e.reason === 'ace' && e.kmh > 205)) autoReplayAt = 1.7;
@@ -387,7 +387,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 canvas.addEventListener('pointerdown', () => skipOrEnd());
-function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? (st.camera === 'gameplay' ? 'gameplay' : 'tv') : serveCam()); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (high behind the baseline)' : 'gameplay (close behind you)'}`, 1800); }
+function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
@@ -439,7 +439,7 @@ function renderMenu() {
     opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty),
     opt('assist', 'Assist', [['easy', 'Easy: a helping hand'], ['standard', 'Standard'], ['pro', 'Pro: no help']], cfg.assist),
     opt('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
-    opt('camera', 'Camera', [['broadcast', 'Broadcast (high behind)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('camera', 'Camera', [['broadcast', 'Broadcast (still, high, both players)'], ['gameplay', 'Gameplay (close behind you)'], ['classic', 'Classic (the earlier TV camera)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
@@ -540,7 +540,7 @@ function onChallenge(e) {
 function challengeVerdict(e) {
   const who = nm(e.team), over = e.calledIn !== e.truthIn, D = dur(6.2);
   director.cut('challengeCam', { at: [e.x, e.z] });
-  const done = () => { bc.hideBumper(); bc.hideLineCall(); m.resolveReview(); refreshBug(); if (!st.lock) director.cut(over ? 'tv' : serveCam()); };
+  const done = () => { bc.hideBumper(); bc.hideLineCall(); m.resolveReview(); refreshBug(); if (!st.lock) director.cut(over ? playShot(st.camera) : serveCam()); };
   if (cfg.cuts === 'off') { done(); return; }
   scene_({
     block: true, skippable: false, dur: D,
@@ -589,7 +589,7 @@ function updateInput() {
 
 const camCtx = () => {
   const b = rplay ? stage.ball.group.position : m ? m.ball : { x: 0, y: 0, z: 0 };
-  return { ball: { x: b.x, y: b.y, z: b.z }, flip: m ? humanEnd(m) : 1, srv: m ? m.pl[m.server].end : 1, m, pl: m ? m.pl : [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] };
+  return { aspect: innerWidth / innerHeight, ball: { x: b.x, y: b.y, z: b.z }, flip: m ? humanEnd(m) : 1, srv: m ? m.pl[m.server].end : 1, m, pl: m ? m.pl : [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] };
 };
 
 function frame(now) {
