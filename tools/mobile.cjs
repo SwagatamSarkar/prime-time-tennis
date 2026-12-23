@@ -3,7 +3,7 @@
 // screen, that no two in-play controls overlap (bounding boxes), that the near player's head and feet and the far player are on screen and
 // not under a HUD box (projected with the live camera), and that a touch on a shot button reaches the game. Writes a screenshot per step.
 // It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome.
-// Until slice 1.3 (phone layout) lands, the known layout problems are REPORTED: CI runs this job with continue-on-error; 1.3 makes it a gate.
+// Since slice 1.3 (phone layout) this is a gate: any finding fails the CI phone job.
 // Needs the dev server or `npm run build && npx vite preview --port 5199`. Playwright is not a tennis dependency: set PLAYWRIGHT to its folder
 // (default: the cricket repo's copy, used read-only).
 // Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
@@ -71,8 +71,10 @@ async function run(browser, sz) {
   const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
   if (room > 20) {
     const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(500);
-    if (!(await page.evaluate(() => document.getElementById('menu').scrollTop > 0))) note('the menu does not scroll by touch');
+    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' });
+    // software GL on a CI runner can take seconds to run the scroll, so wait for it (up to SLOW) rather than a fixed half second
+    const scrolled = await page.waitForFunction(() => document.getElementById('menu').scrollTop > 0, null, { timeout: SLOW }).then(() => true, () => false);
+    if (!scrolled) note('the menu does not scroll by touch');
     await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
   }
   await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();

@@ -27,7 +27,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | --- | --- | --- | --- | --- |
 | 1.1 | Check tools (smoke, determinism, fingerprints, phone, look sheet), CI, starter docs, engine pin to v0.10.0 | golf `tools/`, `HANDOFF.md` | no | done (PR #3, Dec 23, 2026) |
 | 1.2 | Still, high broadcast camera showing both players; today's views become Classic; set the figure-size cap by eye | cricket camera, engine `camera/figuresize.js` | no | done (PR #5, Dec 23, 2026) |
-| 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | todo |
+| 1.3 | Phone layout: compact score bug, thumb stick and shot buttons, no keyboard hints on touch, slide-off cancel, gamepad; flip the phone CI job to a gate | golf phone work, engine `core/pad.js` | no | done (Dec 23, 2026; slide-off cancel deferred to 1.5) |
 | 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | todo |
 | 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | todo |
 | 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | todo |
@@ -71,6 +71,8 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 | Dec 23, 2026 | Figure-size cap 260 px (1080p) for in-play shots; cutscene close-ups exempt until 3.3 and 3.6 | Claude, set by eye on frames in 1.2 |
 | Dec 23, 2026 | Three cameras: Broadcast (new default), Gameplay, Classic (the earlier broadcast) | Claude, per the outside plan |
 | Dec 23, 2026 | Phone CI job warns only until 1.3, then gates (the layout problems are known and reported by the tool) | Claude, to confirm |
+| Dec 23, 2026 | Phone CI job is a gate from 1.3 (zero findings) and also runs in the deploy gate | Claude, per the instruction for 1.3 |
+| Dec 23, 2026 | Slide-off cancel waits for 1.5: shots act on the press today, so there is nothing to cancel until hold-to-power exists | Claude, to confirm with 1.5 |
 
 ## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
 1. ~~Golfer's face~~ decided Dec 23, 2026: at the start of R2, before 2.1 (see Decisions).
