@@ -22,10 +22,10 @@ function toIncoming(m, n = 60) {
   return false;
 }
 
-test('the risk curve: 1 for a plain tap, rising with power, about 1.4 at full', () => {
+test('the risk curve: 1 for a plain tap, rising with power, about 1.2 at full (slice 1.6)', () => {
   assert.ok(Math.abs(riskErr(POWER_TAP) - 1) < 1e-9);
   let last = 0; for (let p = 0.2; p <= 1.0001; p += 0.1) { const r = riskErr(p); assert.ok(r > last); last = r; }
-  assert.ok(riskErr(1) > 1.38 && riskErr(1) < 1.48, String(riskErr(1)));
+  assert.ok(riskErr(1) > 1.15 && riskErr(1) < 1.27, String(riskErr(1)));
   assert.equal(HOLD_MAX, 0.30);
 });
 test('hold charges, release swings with the power held, a hold past the limit caps', () => {

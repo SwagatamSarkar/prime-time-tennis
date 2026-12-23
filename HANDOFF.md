@@ -1,12 +1,15 @@
 # Handoff: Prime Time Tennis, flagship upgrade (fresh context)
 
-Last updated Dec 23, 2026 (after slice 1.5; the next session prepares the slice 1.6 numbers and stops: 1.6 moves the sim). Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Tennis roadmap.md`, the outside plan `docs/Prime Time Tennis flagship upgrade plan.md`, and golf's `docs/Lessons learnt (golf).md` (in the golf repo, read only).
+Last updated Dec 23, 2026 (after slice 1.6, balance; the R1 release work is next). Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Tennis roadmap.md`, the outside plan `docs/Prime Time Tennis flagship upgrade plan.md`, and golf's `docs/Lessons learnt (golf).md` (in the golf repo, read only).
 
 ## Where things stand
 - **R1 so far:** slices 1.1 (check tools, CI, PR #3), 1.2 (Broadcast camera, PR #5), 1.3 (phone layout, gamepad, phone CI gate, PR #7), 1.4 (timing aids, one difficulty setting, PR #8) and 1.5 (hold to add power, serve target; numbers in PR #10, build in the 1.5 PR) are merged. 1.5 changed the sim for the human's shots only (risk on power); the fingerprints and determinism are unchanged because they run no human. Tests 52, fingerprints 26 of 26.
 - **The next session's job is to PREPARE THE NUMBERS FOR SLICE 1.6 (balance), not to build it**: pressure causes errors, then record baselines (`balance.baseline.json`), the outside review and the hand-play list. Bring numbers first and ask Sego (sim change). Read `CHANGELOG.md` (the 1.5 entry) first, especially its finding that at the decided curve a hold does not pay for a scripted player (a middle hold ties a tap, a full hold costs 3 to 4 points on Pro and Standard): 1.6 must decide whether to re-tune `riskErr` or give the hold a reward (lower net margin, pace the AI struggles with). `tools/numbers/holdplay.mjs` checks the built hold; `power.mjs`, `serve.mjs`, `hold.mjs` and `docs/Slice 1.5 numbers.md` hold the measurements.
 
-## 1.6 numbers are prepared (Dec 23, 2026): waiting for Sego's decisions
+## Slice 1.6 is built (Dec 23, 2026); what is left of R1
+Sego chose the recommendation. Built: dials, pressure x6, forced rule, hold reward R4, re-tuned levels, `tools/balance.baseline.json` and the `--check` CI step; read `CHANGELOG.md` (the 1.6 entry, its Not verified list). Left for R1: the outside review, the hand-play list (a set on a real phone; the hold's feel; whether 5.6 to 6.3 shots a point is fun; Easy against a Champion), README parity and the v0.9.0 release. Open numbers: winners and forced just under target, Pro level's own mix, Easy aids against Champion for a good player.
+
+## (history) the 1.6 numbers were prepared first (Dec 23, 2026)
 `docs/Slice 1.6 numbers.md` has the table, recommendation (dials A: `err` 2.2, `aiAgg` 5, `vb` 2.6; pressure link about x6; looser forced rule; hold reward R4; re-tune levels), the decisions Sego must make and what was not measured. Scripts: `tools/numbers/bal/`. No sim code changed. **Do not build 1.6 until Sego decides.** The original brief follows.
 
 ## Preparing the 1.6 numbers (brief, done)

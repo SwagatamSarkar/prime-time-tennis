@@ -1,0 +1,47 @@
+{
+ "melbourne/pro": {
+  "first": 67.3,
+  "aces": 6.4,
+  "df": 2.1,
+  "win": 24,
+  "ue": 50.2,
+  "forced": 17.4,
+  "spp": 6.26
+ },
+ "paris/pro": {
+  "first": 67.1,
+  "aces": 6.6,
+  "df": 2.8,
+  "win": 24.9,
+  "ue": 52.2,
+  "forced": 13.6,
+  "spp": 5.73
+ },
+ "london/pro": {
+  "first": 66.7,
+  "aces": 10.7,
+  "df": 2.4,
+  "win": 24.5,
+  "ue": 47,
+  "forced": 15.6,
+  "spp": 5.62
+ },
+ "melbourne/rookie": {
+  "first": 64.5,
+  "aces": 7.1,
+  "df": 2.1,
+  "win": 25,
+  "ue": 49.5,
+  "forced": 16.3,
+  "spp": 5.36
+ },
+ "melbourne/champion": {
+  "first": 72.5,
+  "aces": 5.4,
+  "df": 1.6,
+  "win": 16.3,
+  "ue": 58.8,
+  "forced": 18,
+  "spp": 7.75
+ }
+}

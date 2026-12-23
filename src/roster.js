@@ -82,10 +82,11 @@ export function ratingsOn(p, surface) {
   return { serve: c(r.serve * (0.6 + 0.4 * f)), fh: c(r.fh * (0.5 + 0.5 * f)), bh: c(r.bh * (0.5 + 0.5 * f)), ret: c(r.ret * (0.5 + 0.5 * f)), vol: c(r.vol * (0.6 + 0.4 * f)), spd: c(r.spd * (0.8 + 0.2 * f)), focus: c(r.focus) };
 }
 
+// Slice 1.6: re-tuned with the new balance so the scripted human (good profile) wins about 61 (casual) / 48 / 32% of points on Easy / Standard / Pro (docs/Slice 1.6 numbers.md).
 export const DIFFICULTY = {
-  rookie:   { label: 'Rookie',   skill: -0.16, speed: -0.10, note: 'Forgiving. The AI makes more errors.' },
-  pro:      { label: 'Pro',      skill: 0.0,   speed: 0.0,   note: 'Even match.' },
-  champion: { label: 'Champion', skill: 0.10,  speed: 0.06,  note: 'The AI plays to its full rating and then some.' },
+  rookie:   { label: 'Rookie',   skill: -0.10, speed: -0.06, note: 'Forgiving. The AI makes more errors.' },
+  pro:      { label: 'Pro',      skill: -0.05, speed: -0.03, note: 'Even match.' },
+  champion: { label: 'Champion', skill: 0.05,  speed: -0.03, note: 'The AI plays to its full rating and then some.' },
 };
 
 /** A believable stat line from ratings (invented, stable for a player). */

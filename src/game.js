@@ -19,10 +19,16 @@ export const SERVE_LAG = 0.10;
 export const HOLD_MAX = 0.30;
 export const HOLD_POWER = 0.45;          // power added by a full hold, on top of the stick's 0.55 + 0.25 * up/down
 export const POWER_TAP = 0.55;           // the power of a tap with the stick at rest
-export const riskErr = (p) => (0.85 + 0.65 * p * p) / (0.85 + 0.65 * POWER_TAP * POWER_TAP);   // 1 for a plain tap, about 1.4 at full power
+// Slice 1.6: a gentler curve than 1.5's, so a full hold costs accuracy but a well-timed one pays (docs/Slice 1.6 numbers.md, option R4).
+export const riskErr = (p) => (0.9 + 0.3 * p * p) / (0.9 + 0.3 * POWER_TAP * POWER_TAP);   // 1 for a plain tap, about 1.2 at full power
+/** The AI is worse against pace: its error grows by up to PACE_ERR as the ball it meets goes from 24 to 54 m/s. */
+export const PACE_ERR = 0.4;
+export const paceErr = (speed) => 1 + PACE_ERR * clamp(((speed || 25) - 24) / 30, 0, 1);
+/** Slice 1.6: pressure counts for more in the error model (break point 0.65 -> 3.9). Display (crowd, graphics) still reads the plain leverage. */
+export const PRESSURE_GAIN = 6;
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
-export const TUNE = { err: 3.0, serveErr: 5.6, aiAgg: 2.2, run: 0.85, slack: 0.5, vb: 3.0, vs: 2.4, react: 0.15, second: 3.2 };
+export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -95,7 +101,7 @@ export class Match {
   get court() { return R.courtSide(this.sc); }
   get names() { return this.pl.map((p) => p.data.name); }
   get done() { return this.sc.winner !== null; }
-  get pressure() { return R.leverage(this.sc); }
+  get pressure() { return R.leverage(this.sc) * PRESSURE_GAIN; }
   /** A player is human, in the sense of the keys. */
   isHuman(i) { return this.humans.includes(i); }
   /** Which end the camera looks from (the first human's end): screen-terms keys are turned into court terms with this. */
@@ -273,7 +279,7 @@ export class Match {
     const tx0 = boxCx + aim * (COURT.halfW / 2 - 0.35);
     const depth = this.isHuman(sv.idx) ? this.humanServeDepth(sv, second) : (second ? 0.9 : 0.55) + 0.15 * rand();
     const tz = -sv.end * (COURT.serviceZ - depth);
-    const skill = sv.r.serve, focus = 1 - (1 - sv.r.focus) * this.pressure * 0.5;
+    const skill = sv.r.serve, focus = Math.max(0.05, 1 - (1 - sv.r.focus) * this.pressure * 0.5);
     const sig = this.serveSig(sv, S, q, second);
     const tx = tx0 + gauss() * sig * 0.9, tzz = tz + gauss() * sig * 1.1;
     const marginN = S.margin * (second ? 1.0 : 1) + gauss() * 0.09 * (0.5 + (1 - skill)) * (second ? 0.5 : 1) - (this.isHuman(sv.idx) ? 0 : 0);
@@ -301,7 +307,7 @@ export class Match {
   humanServeDepth(sv, second) { return (second ? 0.9 : 0.55) + 0.25 * (1 - clamp(this.inputs[sv.idx].aimY, -1, 1)); }
   /** The spread (m) of a serve's landing before the 0.9 and 1.1 factors for across and depth. */
   serveSig(sv, S, q, second) {
-    const skill = sv.r.serve, focus = 1 - (1 - sv.r.focus) * this.pressure * 0.5;
+    const skill = sv.r.serve, focus = Math.max(0.05, 1 - (1 - sv.r.focus) * this.pressure * 0.5);
     return (0.20 + 0.85 * (1 - q)) * (1.18 - 0.62 * skill * focus) * S.err * (second ? (TUNE.second ?? 0.7) : TUNE.serveErr) * (1 + (this.diff && !sv.human ? -this.diff.skill * 0.9 : 0));
   }
   /** Display only (no random draw): where the human server's stick is aiming and how far a serve scatters around it: { x, z, sx, sz } in metres, or null. */
@@ -417,7 +423,7 @@ export class Match {
     const b = this.ball, K = KINDS[plan.kind] || KINDS.topspin, opp = this.pl[1 - pl.team];
     const rating = side === 'fh' ? pl.r.fh : pl.r.bh, skill = plan.kind === 'volley' || plan.kind === 'smash' ? pl.r.vol * 0.55 + rating * 0.45 : rating;
     const nerve = 1 + (1 - pl.r.focus) * this.pressure * 0.35;
-    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * nerve * TUNE.err * (pl.human ? riskErr(clamp(plan.power ?? 0.6, 0.15, 1)) : 1);
+    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * nerve * TUNE.err * (pl.human ? riskErr(clamp(plan.power ?? 0.6, 0.15, 1)) : paceErr(b.speed));
     const power = clamp(plan.power ?? 0.6, 0.15, 1);
     const tx = clamp(plan.x, -this.halfX + 0.3, this.halfX - 0.3) + gauss() * sig * 1.05;
     const dep = clamp(plan.depth * (0.9 + 0.1 * Q), 1.5, COURT.halfL - 0.35) + gauss() * sig * 1.35 - (1 - Q) * 0.9;
@@ -690,7 +696,7 @@ export class Match {
     // classify an error: forced if the player was stretched or the ball was quick
     let label = reason;
     if (info.error) {
-      const hitter = loser, c = this.cur && this.cur.hitter === hitter ? this.cur : null, forced = c ? (c.stretch > 0.62 || c.q < 0.34) : false;
+      const hitter = loser, c = this.cur && this.cur.hitter === hitter ? this.cur : null, forced = c ? (c.stretch > 0.45 || c.q < 0.5) : false;   // 1.6: was stretch > 0.62 or Q < 0.34
       if (forced) { ss[hitter].forced++; label = reason + '-forced'; } else { ss[hitter].ue++; label = reason + '-ue'; }
     } else if (reason === 'winner') ss[winner].winners++;
     ss[winner].ptsWon++;

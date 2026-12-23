@@ -115,6 +115,9 @@ In scratch (the error scale of `strike` rescaled around the built call; the sim 
 - **Serve statistics that must stay put:** first serve in 66 +-3%, aces 3.9 to about 5.5%, double faults near 2%, serve speeds unchanged (serve physics is not touched).
 - CI: add the balance check to the `sim` job after the baseline exists (matches are 0.2 s, so 24 per cell is a few seconds).
 
+## What was built (Dec 23, 2026)
+Sego chose the recommendation. See the CHANGELOG's 1.6 entry for the built numbers; they differ from this note in three ways: the level table was re-tuned, so `vb` 3.1, `vs` 2.5 and `serveErr` 4.9 replaced A's `vb` 2.6; Champion's speed was lowered; and the built hold ladder is steeper than R4's emulation (Standard good 48 / 57 / 66).
+
 ## Recommendation
 1. **Dials: A** (`err` 2.2, `aiAgg` 5, `vb` 2.6): unforced 52, winners 30, forced 11, aces 5.4, first serve 66, 7.1 shots per point.
 2. **Pressure:** build a link of about x6 on `nerve` and the serve's `focus` (break point 12.8, set and match point 13.9 error per shot, from 11.7), and say it on the break-point graphic. It costs nothing overall and makes the points that matter a little more likely to break.

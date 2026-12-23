@@ -7,6 +7,8 @@ export const { venueById } = await import(R + '/src/courts.js');
 export const { playerById, PLAYERS } = await import(R + '/src/roster.js');
 export const RU = await import(R + '/src/rules.js');
 export const { Match, TUNE } = G;
+export const { DIFFICULTY } = await import(R + '/src/roster.js');
+if (process.env.DIFFS) for (const [k, v] of Object.entries(JSON.parse(process.env.DIFFS))) Object.assign(DIFFICULTY[k], v);   // e.g. DIFFS='{"pro":{"skill":-0.05}}'
 if (process.env.TUNE) Object.assign(TUNE, JSON.parse(process.env.TUNE));
 // run n AI-vs-AI matches; `rec` gets one record per point
 export function run(n, o = {}) {
