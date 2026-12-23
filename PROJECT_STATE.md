@@ -1,6 +1,6 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera) and 1.3 (phone layout) done**. What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout) and 1.4 (timing aids, one difficulty setting) done**. What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
@@ -11,8 +11,8 @@
 4. Ask Sego before changing the sim's rules or scoring in any way: it moves the fingerprints.
 
 ## Architecture
-Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`.
-View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `figures.js` (private figure model, to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `audio.js`.
+Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`, `level.js` (the one difficulty setting, the timing word, the landing point).
+View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `figures.js` (private figure model, to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
 Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `core/pad.js`, `body.touch` phone layout in `index.html`, screens, cutscenes, quality tiers; debug hook `window.__tennis` with `m`, `state`, `camera`, `until(fn)`, `step(n)`), `index.html` (HUD and menu).
 
 | Tool | What it does |

@@ -13,8 +13,10 @@ import { esc } from '@prime-time/engine/core/esc.js';
 import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
 import { touchOnly } from '@prime-time/engine/core/layout.js';
 import { Match, TOSS_APEX_T } from './game.js';
+import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDifficulty } from './level.js';
+import { Aids } from './aids.js';
 import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
-import { PLAYERS, playerById, DIFFICULTY, statLine } from './roster.js';
+import { PLAYERS, playerById, statLine } from './roster.js';
 import { FORMATS } from './rules.js';
 import * as R from './rules.js';
 import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look.js';
@@ -48,15 +50,22 @@ const bc = new Broadcast($);
 const director = new Director();
 const fx = new FxClock();
 const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });
+const aids = new Aids(scene, document.getElementById('aidc'), document.getElementById('tword'));
 const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', difficulty: 'pro', assist: 'standard', mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
+// Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
+if (!LEVEL_IDS.includes(cfg.level) || 'difficulty' in cfg || 'assist' in cfg) { cfg.level = 'difficulty' in cfg || 'assist' in cfg ? levelFromLegacy(cfg.difficulty, cfg.assist) : DEFAULT_LEVEL; delete cfg.difficulty; delete cfg.assist; }
+let level = levelOf(cfg.level);   // the level of the match being played (a shared link can set its own)
 const saveCfg = () => { try { localStorage.setItem('tennis-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
 for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null) cfg[k] = k === 'volume' ? Number(v) : v; }
+if (params.get('difficulty') && !params.get('level')) cfg.level = levelFromDifficulty(params.get('difficulty')) || cfg.level;   // the old URL option (rookie, pro, champion)
+if (!LEVEL_IDS.includes(cfg.level)) cfg.level = DEFAULT_LEVEL;
+level = levelOf(cfg.level);
 const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!playerById(cfg.opp) || cfg.opp === cfg.you) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; if (!venueById(cfg.venue)) cfg.venue = DEFAULTS.venue; if (!FORMATS[cfg.format]) cfg.format = 'set';
   if (!['singles', 'doubles', 'versus'].includes(cfg.mode)) cfg.mode = 'singles';
   const pool = PLAYERS.filter((p) => p.draw === playerById(cfg.you).draw).map((p) => p.id), taken = [cfg.you, cfg.opp];
@@ -150,7 +159,7 @@ const roofCue = () => false;
 // ------------------------------------------------------------ the end: trophy ceremony
 function overScene(winner) {
   const w = nm(winner), l = nm(1 - winner);
-  const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, you: cfg.you, opp: cfg.opp, venue: venue.id, format: m.sc.f.id, time, weather, difficulty: cfg.difficulty });
+  const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, you: cfg.you, opp: cfg.opp, venue: venue.id, format: m.sc.f.id, time, weather, difficulty: level.difficulty });
   const final = m.sc.sets.map((x) => `<td class="${x[winner] > x[1 - winner] ? 'w' : ''}">${x[winner]}</td>`).join(''), finalL = m.sc.sets.map((x) => `<td>${x[1 - winner]}</td>`).join('');
   sound.sting('close'); sound.cheer(1); sound.fanfare(); mood.hit(winner === 0 ? 'bigA' : 'bigB');
   bc.banner(`${w.short} wins`, 'big', 3200); fx.trigger({ flash: 0.35 });
@@ -194,6 +203,7 @@ const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: 
 // ------------------------------------------------------------ starting a match
 async function startGame(setup) {
   sound.init(); sound.setVolume(cfg.volume);
+  level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear();
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
@@ -202,7 +212,7 @@ async function startGame(setup) {
   const fmt = setup.format || cfg.format, mode = setup.mode || 'singles', human = setup.human ?? 0;
   const partner = mode === 'doubles' ? playerById(setup.partner || cfg.partner) : null, opp2 = mode === 'doubles' ? playerById(setup.opp2 || cfg.opp2) : null;
   game = { ...setup, seed, venue: v.id, you: you.id, opp: opp.id, format: fmt, time: tm, weather: wx, human, mode, partner: partner && partner.id, opp2: opp2 && opp2.id };
-  m = new Match({ venue: v, players: [you, opp], partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: setup.difficulty || cfg.difficulty, assist: cfg.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
+  m = new Match({ venue: v, players: [you, opp], partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: level.difficulty, assist: level.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
   buildScene(v, you.id, opp.id, seed, wx, tm);
   sound.rain(wx === 'rain' ? (roofShutFor(v, wx) ? 0.35 : 1) : 0); thunderAt = wx === 'rain' && tm === 'night' ? 8 + Math.random() * 20 : 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); stage.stopCeremony(); rec.reset(); nodes = collectNodes(stage.roots);
@@ -218,6 +228,11 @@ async function startGame(setup) {
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
 const bugCtx = () => ({ short: venue.short, round: matchRound });
+// the early/late word after the human's own swing (not when the sim swung for them on Easy, not in two-player or a replay)
+function onSwing(e, whiff) {
+  if (!m || m.human < 0 || versus() || rplay || e.player !== m.human || e.auto || st.cutscene) return;
+  const pl = m.pl[m.human]; aids.showWord(e, camera, { x: pl.x, y: 2.3, z: pl.z }, whiff);
+}
 function refreshBug() {
   bc.bug(m, bugCtx());
   const cells = R.pointCells(m.sc), sets = m.sc.sets, showN = Math.min(m.sc.f.setsToWin * 2 - 1, sets.length + 1);
@@ -240,7 +255,7 @@ function onEvent(e) {
     case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; break;
     case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
     case 'hit':
-      rallyN++; sound.hit(e.q, e.speed, false); lastHitT = rec.t; rec.recording && (flags |= 0);
+      rallyN++; sound.hit(e.q, e.speed, false); onSwing(e, false); lastHitT = rec.t; rec.recording && (flags |= 0);
       if (rallyN === 9) { mood.hit('tense'); bc.caption('A long one. The crowd is leaning in.', 2400); }
       break;
     case 'bounce': sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
@@ -248,7 +263,7 @@ function onEvent(e) {
     case 'let': bc.banner('LET', '', 1100); sound.net(true); break;
     case 'net': sound.net(false); break;
     case 'cord': sound.net(true); break;
-    case 'whiff': sound.hit(0.1, 8); break;
+    case 'whiff': sound.hit(0.1, 8); onSwing(e, true); break;
     case 'fault': onFault(e); break;
     case 'point': onPoint(e); break;
     case 'score': refreshBug(); break;
@@ -451,8 +466,7 @@ function renderMenu() {
     opt('venue', 'Grand slam', VENUES.map((v) => [v.id, `${v.tournament} — ${v.city} (${v.surface})`]), cfg.venue),
     opt('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), opt('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
     ...(cfg.mode === 'doubles' ? [opt('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), opt('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : []),
-    opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty),
-    opt('assist', 'Assist', [['easy', 'Easy: a helping hand'], ['standard', 'Standard'], ['pro', 'Pro: no help']], cfg.assist),
+    opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('level', 'Difficulty', LEVEL_IDS.map((k) => [k, `${LEVELS[k].label}: ${LEVELS[k].short}`]), cfg.level),
     opt('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
     opt('camera', 'Camera', [['broadcast', 'Broadcast (still, high, both players)'], ['gameplay', 'Gameplay (close behind you)'], ['classic', 'Classic (the earlier TV camera)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
@@ -478,7 +492,7 @@ function buildPreview() {
   buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
 }
 function toMenu() {
-  go('menu'); m = null; scenes = []; rplay = null; st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  aids.clear(); go('menu'); m = null; scenes = []; rplay = null; st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('tour').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); schedulePreview(); director.cut('orbit');
 }
@@ -642,6 +656,7 @@ function frame(now) {
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
+  { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -655,7 +670,7 @@ if (linked) {
   $('play').textContent = 'Play shared match'; $('play').onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
 }
 window.__tennis = {
-  get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
+  aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },

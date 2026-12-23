@@ -316,7 +316,7 @@ export class Match {
     if (pl.swing) return false;
     const [bx, bz] = this.ballAhead(LAG), lat = (bx - pl.x) * pl.end * pl.hand;
     const side = forced || (lat >= -0.05 ? 'fh' : 'bh');
-    const inp = this.inputs[pl.idx]; pl.swing = { t: 0, kind, side, done: false, human, aim: { x: inp.aimX, y: inp.aimY }, serve: false, bz };
+    const inp = this.inputs[pl.idx]; pl.swing = { t: 0, kind, side, done: false, human, aim: { x: inp.aimX, y: inp.aimY }, serve: false, bz, auto: forced !== null };
     pl.anim = { mode: side, p: 0.25, side, kind };
     return true;
   }
@@ -335,6 +335,8 @@ export class Match {
     const side = rel >= -0.05 ? 'fh' : 'bh';
     const ideal = side === 'fh' ? 0.85 : -0.68;
     const dLat = rel - ideal, dFr = fr - 0.3, dist = Math.hypot(dLat, dFr * 0.8);
+    // for the timing readout (display only, no randomness): + = the ball was still short of the ideal contact point (early), - = it had gone past (late)
+    sw.tm = { tms: Math.round(dFr / Math.max(4, Math.abs(b.vz)) * 1000), dlat: Math.round(dLat * 100) / 100 };
     const bonus = pl.human ? (this.assist === 'easy' ? 0.45 : this.assist === 'standard' ? 0.2 : 0) : 0;
     const reachMax = 1.45 + bonus + (side === 'fh' ? 0.15 : -0.05);
     const y = b.y;
@@ -345,7 +347,7 @@ export class Match {
     else if (volley && (kind === 'topspin' || kind === 'flat' || kind === 'slice')) kind = pl.style.volley > 0 || Math.abs(pl.z) < 6 ? 'volley' : kind;
     const reachable = mine && bouncesMine <= 1 && dist <= reachMax && y > 0.1 && y < (kind === 'smash' ? 3.2 : 2.3) && !(b.serve && b.bounces === 0);
     sw.hitKind = kind; pl.anim.side = side; pl.anim.mode = kind === 'smash' ? 'smash' : kind === 'volley' ? 'volley' : side;
-    if (!reachable) { this.emit('whiff', { player: pl.idx, dist, mine }); return; }
+    if (!reachable) { this.emit('whiff', { player: pl.idx, dist, mine, tms: sw.tm.tms, dlat: sw.tm.dlat }); return; }
     // quality: spacing, height, running, and how hard the ball came
     const qSpace = clamp(1 - dist / (reachMax + 0.15), 0, 1), qH = clamp(1 - Math.max(0, Math.abs(y - 0.95) - 0.28) / 1.05, 0.1, 1);
     const moveFrac = clamp(Math.hypot(pl.vx, pl.vz) / pl.vmax, 0, 1), inSp = b.speed || 25;
@@ -381,12 +383,12 @@ export class Match {
     const sMax = (K.sMax ?? (26 + 26 * pl.r.fh * 0.5 + 26 * rating * 0.5)) * (0.78 + 0.22 * Q) * (0.7 + 0.3 * power + 0.1);
     const from = { x: b.x, y: Math.max(b.y, 0.12), z: b.z };
     const shot = solveShot(from, { x: tx, z: tz }, { topRpm: K.top * (0.8 + 0.2 * Q), sideRpm: 0, margin, thetaMin: K.thetaMin ?? -10, thetaMax: K.thetaMax ?? 56, sMax, sMin: 6 });
-    if (!shot) { this.emit('whiff', { player: pl.idx, dist, mine: true }); return; }
+    if (!shot) { this.emit('whiff', { player: pl.idx, dist, mine: true, tms: pl.swing.tm.tms, dlat: pl.swing.tm.dlat }); return; }
     const stretch = clamp(dist / 1.4, 0, 1);
     this.launch(pl, shot, { kind: plan.kind, q: Q, from });
     this.cur = { hitter: pl.team, stretch, q: Q, kind: plan.kind };
     this.stats[pl.team].shots++; this.rally++;
-    this.emit('hit', { player: pl.idx, team: pl.team, kind: plan.kind, serve: false, q: Q, speed: shot.speed, x: from.x, y: from.y, z: from.z, side });
+    this.emit('hit', { player: pl.idx, team: pl.team, kind: plan.kind, serve: false, q: Q, speed: shot.speed, x: from.x, y: from.y, z: from.z, side, tms: pl.swing.tm.tms, dlat: pl.swing.tm.dlat, auto: pl.swing.auto });
     // the other player gets the ball coming
     this.assignIncoming(1 - pl.team);
     // the hitter recovers (or comes in)
