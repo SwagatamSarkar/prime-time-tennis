@@ -50,7 +50,7 @@ const problems = [];
   await frames(8); await shot('points');
 
   step('both cameras');
-  for (const cam of ['broadcast', 'gameplay']) {
+  for (const cam of ['broadcast', 'gameplay', 'classic']) {
     await page.evaluate((c) => { if (window.__tennis.cfg.camera !== c) document.getElementById('bCam').click(); }, cam);
     await page.waitForTimeout(800); await frames(8); await shot('cam-' + cam);
     const got = await page.evaluate(() => window.__tennis.cfg.camera);

@@ -4,8 +4,9 @@ Last updated Dec 23, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART
 
 ## Where things stand
 - Slice **1.1 (check tools, CI, starter docs, engine pin v0.10.0)** is merged (PR #3, Dec 23, 2026): smoke, determinism and sim checks pass in CI; the phone job fails by design (45 layout findings) until 1.3. No gameplay change.
-- **Next: slice 1.2**, the still, high broadcast camera that shows both players (today's views become Classic), and the figure-size cap chosen by eye on frames from `tools/lookshots.cjs`. Prototype camera and timing aids together later (1.4): a distant camera is the biggest risk.
-- The phone tool (`tools/mobile.cjs`) already reports the layout problems 1.3 must fix: picker overlaps the tools bar, hint overlaps the stick, players off screen or under the score bug, portrait picker partly off screen so a tap lands on the Menu bar, no `overscroll-behavior` or `touch-action: none`. The CI phone job warns only until 1.3 makes it a gate; it also reports that the menu does not scroll by touch on phone sizes in CI (not seen locally: check in 1.3).
+- Slice **1.2 (Broadcast camera, figure cap 260 px)** is built on `feat/1.2-broadcast-camera` (see the roadmap for whether the PR is merged). Three cameras now: Broadcast (still, high), Gameplay, Classic.
+- **Next: slice 1.3**, the phone layout (see below). Then 1.4 to 1.6 change the sim: bring each to Sego with numbers before building. Judge the distant camera's hit feel with the timing aids in 1.4: it is the biggest risk, and Classic and Gameplay are the fallbacks.
+- The phone tool (`tools/mobile.cjs`) already reports the layout problems 1.3 must fix (34 left after 1.2 stopped players going off screen): picker overlaps the tools bar, hint overlaps the stick, players under the score bug or hint, portrait picker partly off screen so a tap lands on the Menu bar, no `overscroll-behavior` or `touch-action: none`. The CI phone job warns only until 1.3 makes it a gate; it also reports that the menu does not scroll by touch on phone sizes in CI (not seen locally: check in 1.3).
 
 ## What Sego decided
 - Tennis is next; golf is frozen at v0.21.0. Full parity with cricket, phone and laptop equally, CC0 assets allowed. Four releases (R1 to R4), gates between them (roadmap).
