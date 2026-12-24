@@ -116,6 +116,36 @@ async function run(browser, sz) {
   // into a rally: run the sim until the ball is in flight on the human's side
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
   await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally');
+  // the replay (slice 3.3): a tap on Replay opens it; its bar, tag and chart card are on screen and clear of the score and the tools; each
+  // button is a real touch target, a tap on Point restarts it in that mode, a tap on Chart shows the card, a tap on Skip is back in the match
+  await page.waitForTimeout(800);
+  await page.locator('#bRep').tap();
+  const inReplay = await page.waitForFunction(() => window.__tennis.state === 'replay', null, { timeout: 5000 }).then(() => true, () => false);
+  if (!inReplay) note('a tap on Replay did not open the replay');
+  else {
+    await page.waitForTimeout(600);
+    const RC = ['#rctl', '#rtag', '#tools', '#bug'];
+    const rbox = async (label, list) => {
+      const bs = (await boxesOf(list)).filter(Boolean);
+      for (const a of bs) if (a.l < -1 || a.t < -1 || a.r > sz.width + 1 || a.b > sz.height + 1) note(`${label}: ${a.s} is outside the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (w > 2 && h > 2) note(`${label}: ${a.s} overlaps ${b.s} by ${Math.round(w)}x${Math.round(h)}`); }
+      return bs;
+    };
+    await shot('replay-open'); await rbox('replay', RC);
+    const small = await page.evaluate(() => [...document.querySelectorAll('#rctl button')].map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, r.width, r.height]; }));
+    for (const [t, w, h] of small) if (w < 40 || h < 40) note(`replay: the ${t} button is small (${Math.round(w)}x${Math.round(h)})`);
+    // the picker and the stick are hidden while it plays (their space is the replay bar's)
+    for (const id of ['#picker', '#stick']) if (await page.evaluate((i) => getComputedStyle(document.querySelector(i)).visibility, id) !== 'hidden') note(`replay: ${id} is still showing`);
+    await page.locator('#rctl [data-r="chart"]').tap(); await page.waitForTimeout(500);
+    if (await page.evaluate(() => !document.getElementById('rchart').classList.contains('show'))) note('a tap on Chart did not show the chart card');
+    await shot('replay-chart'); await rbox('replay chart', [...RC, '#rchart']);
+    await page.locator('#rctl [data-r="point"]').tap(); await page.waitForTimeout(500);
+    const md = await page.evaluate(() => ({ mode: window.__tennis.rpPrefs.mode, state: window.__tennis.state }));
+    if (md.mode !== 'point' || md.state !== 'replay') note(`a tap on Point left the replay at mode ${md.mode}, state ${md.state}`);
+    await page.locator('#rctl [data-r="skip"]').tap(); await page.waitForTimeout(500);
+    const back = await page.evaluate(() => ({ state: window.__tennis.state, bar: getComputedStyle(document.getElementById('rctl')).display }));
+    if (back.state !== 'game' || back.bar !== 'none') note(`a tap on Skip left the state at ${back.state} and the bar ${back.bar}`);
+  }
   await ctx.close();
 }
 

@@ -6,11 +6,16 @@
 
 The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation. The screenshots are from the game as it stands after the second stage, the splash and the menu; the menu is the home screen (Dec 24, 2026).
 
-![Splash: the title builds over a slow flight round the Melbourne Open at dusk](docs/screenshots/splash.jpg)
-
-![Home screen: Quick match, setup, tour, daily, watch, settings and help over the live venue](docs/screenshots/menu.jpg)
-
-![Gameplay camera on grass at London, with the worn baseline and the score bug](docs/screenshots/gameplay-london.jpg)
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/splash.jpg" alt="Splash: the title builds over a slow flight round the Melbourne Open at dusk"></td>
+<td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: Quick match, setup, tour, daily, watch, settings and help over the live venue"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Gameplay camera on grass at London, with the worn baseline and the score bug"></td>
+<td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Gameplay camera on clay at the Paris Open, with the serve speed tag and the score bug"></td>
+</tr>
+</table>
 
 ## Highlights
 

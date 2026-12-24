@@ -75,7 +75,7 @@ export class Broadcast {
   }
   bumper(html, ms = 2600, cls = '') { const el = this.$('bumper'); el.className = 'show ' + cls; el.innerHTML = html; clearTimeout(this._bt); if (ms > 0) this._bt = setTimeout(() => this.hideBumper(), ms); }
   hideBumper() { this.$('bumper').className = ''; }
-  replayTag(on, text = 'REPLAY') { const el = this.$('rtag'); el.textContent = text; el.className = on ? 'show' : ''; this.$('wipe').className = 'go'; setTimeout(() => { this.$('wipe').className = ''; }, 520); }
+  replayTag(on, text = 'REPLAY') { const el = this.$('rtag'); el.textContent = text; el.className = on ? 'show' : ''; if (!this.calm) { this.$('wipe').className = 'go'; setTimeout(() => { this.$('wipe').className = ''; }, 520); } }
 
   // ------------------------------------------------------------ the line-call graphic (a close look at where the ball landed)
   /** Draw the mark on a zoomed court corner. `info` = { x, z, kind: 'out'|'in'|'fault', mm, line } */

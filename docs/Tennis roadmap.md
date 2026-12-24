@@ -37,7 +37,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | done Dec 24, 2026 (sun shadows on standard, dusk light, wear, crowd, CC0 grass and clay grain; skies and skylines stay procedural) |
 | 3.1 | Splash with a slow flight around a venue, skip on any tap or key, still under reduced motion | cricket home, golf `flyover.js` | no | done Dec 24, 2026 (Melbourne at dusk, 16 s ping-pong flight, any tap or key skips, reduced motion slows it to 0.35 speed; `src/splash.js`) |
 | 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | done Dec 24, 2026 (Home, Setup, Settings, Help; Quick match, picture venue cards, keyboard and gamepad focus; `src/menuscreens.js`) |
-| 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | todo |
+| 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | done Dec 24, 2026 (trace, bounce rings, rally chart, overhead angle, Shot or Point and speed chooser, reduced motion, phone bar) |
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | todo |
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | todo |
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | todo |
