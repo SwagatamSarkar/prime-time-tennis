@@ -96,7 +96,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
   arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
-  look = arena.look; stage = new Stage(scene, v); applyLook();
+  look = arena.look; stage = new Stage(scene, v, tier); applyLook();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
     bigA: { a: 1, b: -0.7, neutral: 0.9, hold: 4 }, bigB: { a: -0.7, b: 1, neutral: 0.9, hold: 4 },

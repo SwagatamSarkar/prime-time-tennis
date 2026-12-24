@@ -25,23 +25,27 @@ const racketGeo = (() => {
 const racketM = new THREE.MeshBasicMaterial({ color: 0x1b1b20 });
 const stringM = new THREE.MeshBasicMaterial({ color: 0xe8ecf0, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
 const gripM = new THREE.MeshLambertMaterial({ color: 0xf0f0f0 });
-function buildRacket() {
-  const g = new THREE.Group();
+function buildRacket() { return new THREE.Group(); }
+/** The racket's four meshes are added on first use, so an official or a ball kid carries an empty group, not five nodes. */
+function fillRacket(g) {
+  if (g.children.length) return;
   g.add(new THREE.Mesh(racketGeo.grip, gripM), new THREE.Mesh(racketGeo.throat, racketM), new THREE.Mesh(racketGeo.frame, racketM), new THREE.Mesh(racketGeo.strings, stringM));
-  g.matrixAutoUpdate = true;
-  return g;
 }
+const skirtGeo = new THREE.CylinderGeometry(0.17, 0.26, 0.26, 14, 1, true).translate(0, -0.1, 0);
+/** The skirt is on the hips only while it is worn (one node less on everyone else). */
+function setSkirt(f, on) { f.skirt.visible = on; if (on && !f.skirt.parent) f.rig.hips.add(f.skirt); else if (!on && f.skirt.parent) f.skirt.parent.remove(f.skirt); }
 
 /**
  * Build one figure into `scene` (the stage group). The look comes later from `dress` or `uniform`.
+ * `lod` is the rig's level of detail (0 full, 1 lite, 2 minimal: see the engine's `setLod`); `Stage` picks it by role and quality tier.
  * Returns the rig's own return value plus: `racket`, `skirt`, `phase`, `kind`, `x`, `z`, `show(on)`.
  */
-export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true } = {}, scene = new THREE.Scene()) {
+export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true, lod = 0 } = {}, scene = new THREE.Scene()) {
   const rig = createFigure(scene, { skin: SKIN[skin % SKIN.length], shirt: 0xffffff, pants: 0xffffff, shoes: 0xf2f2f2, hair: 0x222222, trim: 0xffffff });
-  rig.setKit({ height: scale });
-  const rk = buildRacket(); rig.root.add(rk); rk.visible = racket;
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.26, 0.26, 14, 1, true).translate(0, -0.1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-  skirt.visible = false; rig.hips.add(skirt);
+  rig.setKit({ height: scale }); rig.setLod(lod);
+  const rk = buildRacket(); rig.root.add(rk); rk.visible = racket; if (racket) fillRacket(rk);
+  const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+  skirt.visible = false; // added to the hips by setSkirt
   return {
     rig, root: rig.root, head: rig.head, torso: rig.torso, racket: rk, skirt, show: (on) => rig.setVisible(on),
     woman, hasRacket: racket, phase: Math.random() * 6, x: 0, z: 0, kind: 'idle', lefty: false, baseScale: scale, px: null, pz: null, vs: 0,
@@ -61,15 +65,15 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
     hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts',
   });
   f.rig.setMirror(left); f.lefty = left;
-  f.skirt.visible = skirtOn; f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
-  f.woman = woman; f.baseScale = look.scale ?? 1; f.hasRacket = true; f.racket.visible = true;
+  setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
+  f.woman = woman; f.baseScale = look.scale ?? 1; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */
 export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false }) {
   // the rig's cap is drawn in the shirt colour, so an official's cap matches the top
   f.rig.setKit({ shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : 'long' });
-  f.hasRacket = racket; f.racket.visible = racket; f.skirt.visible = skirt; if (skirt) f.skirt.material.color.set(bottom);
+  f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) f.skirt.material.color.set(bottom);
 }
 
 // ------------------------------------------------------------------ the pose channels
