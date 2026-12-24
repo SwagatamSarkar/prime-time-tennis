@@ -72,23 +72,36 @@ async function run(browser, sz) {
   await page.touchscreen.tap(Math.round(sz.width / 2), Math.round(sz.height / 2));
   await page.waitForTimeout(700);
   if ((await page.evaluate(() => window.__tennis.state)) !== 'menu') note('a tap did not skip the splash');
-  await page.waitForTimeout(1300); await shot('menu');
-  const card = await boxesOf(['#menu .card']);
-  for (const a of card) if (a.l < -1 || a.r > sz.width + 1) note(`menu: the card is wider than the screen (${Math.round(a.l)} to ${Math.round(a.r)})`);
-  const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
-  if (room > 20) {
-    // structure first (no compositor involved): the menu scrolls vertically and no element from the touched one up to the menu forbids panning
-    const st = await page.evaluate(() => { const m = document.getElementById('menu'), oy = getComputedStyle(m).overflowY, ta = getComputedStyle(m).touchAction; return { oy, ta }; });
-    if (!/auto|scroll/.test(st.oy) || !/auto|pan-y|manipulation/.test(st.ta)) note(`the menu cannot scroll by touch (overflow-y ${st.oy}, touch-action ${st.ta})`);
-    // then a real drag with raw touch events through CDP (synthesizeScrollGesture did not move the menu on the CI runner's software GL)
-    const cdp = await ctx.newCDPSession(page), x = Math.round(sz.width / 2), y0 = Math.round(sz.height * 0.75);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
-    for (let k = 1; k <= 12; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - k * 14 }] }); await page.waitForTimeout(30); }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const scrolled = await page.waitForFunction(() => document.getElementById('menu').scrollTop > 0, null, { timeout: Math.min(SLOW, 10000) }).then(() => true, () => false);
-    if (!scrolled) note('the menu does not scroll by touch (a drag of 170 px moved it 0 px)');
-    await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
+  await page.waitForTimeout(1300);
+  // every menu screen (slice 3.2): the card fits the width, tap targets are at least 40 px, and a tall screen scrolls by touch
+  const screens = [['home', null], ['setup', '#goSetup'], ['settings', '#goSettings'], ['help', '#goHelp']];
+  for (const [scr, open] of screens) {
+    if (open) { await page.locator(open).tap(); await page.waitForTimeout(500); }
+    await shot('menu-' + scr);
+    const card = await boxesOf(['#menu .card']);
+    for (const a of card) if (a.l < -1 || a.r > sz.width + 1) note(`menu ${scr}: the card is wider than the screen (${Math.round(a.l)} to ${Math.round(a.r)})`);
+    const small = await page.evaluate((id) => [...document.querySelectorAll(`#s-${id} button, #s-${id} select`)].filter((e) => e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20) || e.id, r.width, r.height]; }).filter(([, w, h]) => h < 40 || w < 40), scr);
+    for (const [t, w, h] of small) note(`menu ${scr}: the "${t}" control is small (${Math.round(w)}x${Math.round(h)})`);
+    const wide = await page.evaluate(() => document.getElementById('menu').scrollWidth - document.getElementById('menu').clientWidth);
+    if (wide > 2) note(`menu ${scr}: scrolls sideways by ${wide}px`);
+    if (scr === 'setup') {
+      const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
+      if (room > 20) {
+        const st = await page.evaluate(() => { const m = document.getElementById('menu'); return { oy: getComputedStyle(m).overflowY, ta: getComputedStyle(m).touchAction }; });
+        if (!/auto|scroll/.test(st.oy) || !/auto|pan-y|manipulation/.test(st.ta)) note(`the menu cannot scroll by touch (overflow-y ${st.oy}, touch-action ${st.ta})`);
+        // a real drag with raw touch events through CDP (synthesizeScrollGesture did not move the menu on the CI runner's software GL)
+        const cdp = await ctx.newCDPSession(page), x = Math.round(sz.width / 2), y0 = Math.round(sz.height * 0.6);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x, y: y0 }] });
+        for (let k = 1; k <= 12; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - k * 14 }] }); await page.waitForTimeout(30); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const scrolled = await page.waitForFunction(() => document.getElementById('menu').scrollTop > 0, null, { timeout: Math.min(SLOW, 10000) }).then(() => true, () => false);
+        if (!scrolled) note('the setup screen does not scroll by touch (a drag of 170 px moved it 0 px)');
+        await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
+      }
+    }
+    if (open) { await page.locator(`#s-${scr} .back`).tap(); await page.waitForTimeout(300); }
   }
+  await page.locator('#goSetup').tap(); await page.waitForTimeout(400);
   await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();
   await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 120000 });
   await page.waitForTimeout(2500); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');

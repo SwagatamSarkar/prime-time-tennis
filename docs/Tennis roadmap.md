@@ -36,7 +36,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 2.1e | Compare with cricket's players (read-only) and port what makes them look better into the engine rig (hands, face, kit art, shading); engine release then pin bump | cricket `players/humanoid.js` (read only), engine `figure/rig.js` | no | done (Dec 24, 2026; engine v0.15.0; the rig was already ahead of cricket's, so the gaps were light, kit art and hands; see `docs/Slice 2.1e cricket comparison.md`) |
 | 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | done Dec 24, 2026 (sun shadows on standard, dusk light, wear, crowd, CC0 grass and clay grain; skies and skylines stay procedural) |
 | 3.1 | Splash with a slow flight around a venue, skip on any tap or key, still under reduced motion | cricket home, golf `flyover.js` | no | done Dec 24, 2026 (Melbourne at dusk, 16 s ping-pong flight, any tap or key skips, reduced motion slows it to 0.35 speed; `src/splash.js`) |
-| 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | todo |
+| 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | done Dec 24, 2026 (Home, Setup, Settings, Help; Quick match, picture venue cards, keyboard and gamepad focus; `src/menuscreens.js`) |
 | 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | todo |
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | todo |
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | todo |
@@ -80,6 +80,7 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 | Dec 24, 2026 | Low-node tier: a level of detail per figure in the engine (`setLod`, v0.13.0); players full (lite on the low tier), officials and ball kids lite (minimal on the low tier) | Claude, measured in 2.1c |
 | Dec 24, 2026 | Sego, after hand play on desktop: players look poor up close; wants hints during play on Easy; asks when the splash and the menu redo come. Order recommended: 2.1d (close-ups), Easy hints (a view-only slice, see HANDOFF), 2.2 venues, then R3 (3.1 splash, 3.2 menu stay in R3 unless Sego pulls them forward). Sego also said Claude may merge PRs on its own once CI is green | Sego / Claude |
 | Dec 24, 2026 | 3.1 splash built to the recommendations (fixed Melbourne dusk, 16 s ping-pong flight, any tap or key skips, slower flight under reduced motion, once per page load); README cut to splash plus one gameplay frame, menu shot after 3.2 | Sego ("your recommendations") / Claude |
+| Dec 24, 2026 | 3.2 menu built to the recommendations (four screens, Quick match with Easy for a first-timer, painted venue cards without the map fly-down, help as a screen and in pause) | Sego ("your recommendations") / Claude |
 | Dec 23, 2026 | Slide-off cancel waits for 1.5: shots act on the press today, so there is nothing to cancel until hold-to-power exists | Claude, to confirm with 1.5 |
 
 ## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
