@@ -55,7 +55,7 @@ Tools that exist: `tools/balance.mjs` (AI vs AI point statistics), `tools/number
 
 ## Later in R1 and open items
 - **1.6 (balance):** pressure causes errors, then record baselines (`balance.baseline.json`), the outside review, the hand-play list. Its scripted player must follow the marker with realistic movement and timing error (1.4 only measured a perfect one) and check that Easy does not beat Champion. Targets are in the roadmap.
-- **README parity** with golf's: done Dec 24, 2026 (PR #19). It has **no screenshots on purpose** (the look changes in R2): add them when the look settles. The version line reads v0.8.0 until the release. **Repo About section** was applied Dec 23, 2026 (description, Pages site, ten topics).
+- **README parity** with golf's: done Dec 24, 2026 (PR #19). Screenshots added Dec 24, 2026 (`docs/screenshots/`, from `lookshots.cjs`); add the splash and the menu after R3's 3.1 and 3.2. The version line reads v0.8.0 until the release. **Repo About section** was applied Dec 23, 2026 (description, Pages site, ten topics).
 - **R2:** the golfer's face (engine v0.11.0), then slice 2.1, 2.1b and 2.1c are done; next 2.1d and 2.2 (see NOW above).
 - **Hand play still owed by Sego:** a set on a real phone (marker, ring, word, thumb reach, safe-area insets, frame rate, the portrait serve glide), Easy's new feel, grass, the gamepad, and the human's real press error from the Broadcast camera (consider logging press offsets with the engine touch log).
 - The phone CI job is a gate and runs in the deploy gate. Any HUD change must keep `tools/mobile.cjs` at zero findings.

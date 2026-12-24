@@ -4,7 +4,14 @@
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues on hard, clay and grass, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation; screenshots are left out until the figures and the look settle (`docs/Tennis roadmap.md`).
+The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation. The screenshots below are from the game as it stands after the second stage's figures and venues (Dec 24, 2026); the menu and splash are not shown because both are being redone.
+
+![Broadcast camera at the Melbourne Open (hard court, day)](docs/screenshots/broadcast-melbourne.jpg)
+
+| | |
+|---|---|
+| ![Gameplay camera on clay at the Paris Open](docs/screenshots/gameplay-paris.jpg) | ![Gameplay camera on grass at London, with the worn baseline](docs/screenshots/gameplay-london.jpg) |
+| ![The New York night session under the lights](docs/screenshots/night-newyork.jpg) | ![A phone in landscape: score bug, stick and shot buttons, London at dusk](docs/screenshots/phone-london-dusk.jpg) |
 
 ## Highlights
 
