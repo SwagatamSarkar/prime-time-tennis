@@ -14,8 +14,9 @@ import { esc } from '@prime-time/engine/core/esc.js';
 import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
 import { touchOnly } from '@prime-time/engine/core/layout.js';
 import { Match, TOSS_APEX_T, HOLD_MAX } from './game.js';
-import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDifficulty } from './level.js';
+import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDifficulty, landingPoint } from './level.js';
 import { Aids } from './aids.js';
+import { HintCoach, HINTS, normalizeHints } from './hints.js';
 import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById, statLine } from './roster.js';
 import { FORMATS } from './rules.js';
@@ -56,12 +57,13 @@ const bc = new Broadcast($);
 const director = new Director();
 const fx = new FxClock();
 const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });
+const coach = new HintCoach({ get: () => { try { return JSON.parse(localStorage.getItem('tennis-hints') || '{}'); } catch { return {}; } }, set: (o) => { try { localStorage.setItem('tennis-hints', JSON.stringify(o)); } catch { /* storage may be off */ } } });
 const aids = new Aids(scene, document.getElementById('aidc'), document.getElementById('tword'));
 const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, hints: 'on' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -209,7 +211,7 @@ const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: 
 // ------------------------------------------------------------ starting a match
 async function startGame(setup) {
   sound.init(); sound.setVolume(cfg.volume);
-  level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear();
+  level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear(); coach.newMatch();
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
@@ -261,7 +263,7 @@ function onEvent(e) {
     case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; break;
     case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
     case 'hit':
-      rallyN++; sound.hit(e.q, e.speed, false); onSwing(e, false); lastHitT = rec.t; rec.recording && (flags |= 0);
+      rallyN++; sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
       if (rallyN === 9) { mood.hit('tense'); bc.caption('A long one. The crowd is leaning in.', 2400); }
       break;
     case 'bounce': sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
@@ -460,6 +462,18 @@ function renderHint() {
   $('hint').textContent = t;
 }
 
+// ------------------------------------------------------------ Easy hints (slice: hints; view only, nothing here touches the sim)
+function tickCoach(dt) {
+  const el = $('coach'), on = level.id === 'easy' && normalizeHints(cfg.hints) === 'on' && state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused;
+  let c = { on: false };
+  if (on) {
+    const me = m.pl[m.human], lp = landingPoint(m), net = m.pl.some((p) => p.team !== me.team && Math.abs(p.z) < 5);
+    c = { on: true, touch: document.body.classList.contains('touch'), serving: m.sBody === m.human && m.phase === 'ready', coming: !!lp, dist: lp ? Math.hypot(lp.x - me.x, lp.z - me.z) : null, oppNet: net };
+  }
+  const id = coach.tick(c, dt);
+  if (id) { el.textContent = HINTS[id].text(c.touch); el.className = 'hud show'; } else if (el.className !== 'hud') el.className = 'hud';
+}
+
 // ------------------------------------------------------------ the serve meter
 function drawMeter() {
   const meter = $('meter'), on = humanTurn() && m.phase === 'toss' && m.toss && m.toss.human;
@@ -483,6 +497,7 @@ function renderMenu() {
     opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('level', 'Difficulty', LEVEL_IDS.map((k) => [k, `${LEVELS[k].label}: ${LEVELS[k].short}`]), cfg.level),
     opt('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
     opt('camera', 'Camera', [['broadcast', 'Broadcast (still, high, both players)'], ['gameplay', 'Gameplay (close behind you)'], ['classic', 'Classic (the earlier TV camera)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('hints', 'Hints (Easy only)', [['on', 'On: a short tip now and then'], ['off', 'Hints off']], cfg.hints),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
@@ -672,6 +687,7 @@ function frame(now) {
   else if (weather !== 'rain') $('flash').style.opacity = 0;
   { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.tgt.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
   if (rim.visible) { rim.target.position.set(0, 1, 0); rim.position.set(-camera.position.x, 0, -camera.position.z).setLength(30).setY(14); } // behind the court as the camera sees it
+  tickCoach(raw);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

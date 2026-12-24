@@ -1,5 +1,13 @@
 # Changelog
 
+## Easy hints during play (view only)
+Sim untouched (fingerprints 26 of 26; tests 65). `src/hints.js` (pure, tested in `test/hints.test.js`) decides; `main.js` `tickCoach` feeds it facts the sim already shows (a ball coming, the distance to the landing marker, an opponent at the net, the human's hits and holds) and shows one line in `#coach`.
+- **Which hints (Sego chose "your recommendations", Dec 24, 2026):** serve (toss, then tap again at the top; shown at the first serve of a match), move to the gold marker (when the ball is coming and the marker is more than 3 m away), lob (an opponent is within 5 m of the net after your first two shots), hold for power (after six shots with no hold), aim (after ten shots). Text differs for touch and keys.
+- **Not nagging:** Easy only; one at a time, 4.5 s on screen; at least 14 s between hints; at most 6 a match; each hint stops for good after its lifetime count (serve 3, move 3, lob 3, power 2, aim 2; saved in `tennis-hints`).
+- **Setting:** "Hints (Easy only)": On or Hints off (`cfg.hints`, saved in `tennis-cfg`). Standard and Pro never show hints.
+- Phone gate (`tools/mobile.cjs`) and smoke clean; seen on a desktop Easy frame.
+- **Not verified:** that the thresholds feel right in play (3 m, 6 and 10 shots, 14 s); the line on a real phone in portrait; two-player and doubles (hints are off in versus; doubles uses the same facts, unchecked); that a first-timer finds it enough (Sego found Easy a little hard on a first play, Dec 24, 2026: not changed, it is a sim question and waits for more play).
+
 ## Slice 2.1e: cricket's players compared, and the gaps closed (engine v0.15.0)
 Look only; sim untouched (fingerprints 26 of 26, tests 61). Comparison and frames: `docs/Slice 2.1e cricket comparison.md`, `docs/figures-2.1e-compare.jpg`. Finding: the engine rig is already ahead of cricket's copy; cricket looks better because of its light (tone mapping, warm rim light, sun shadows), saturated kit art, gloves and a farther camera.
 - **Light (tennis `main.js`):** Khronos neutral tone mapping and a soft warm rim light that sits behind the court as the camera sees it. `?rim=0` and `?tone=0` switch them off for comparing. This changes the colour of the whole scene a little (the court rolls off at the bright end): look at it on the four venues.
