@@ -15,6 +15,9 @@ The v0.9.0 release (end of the first stage of the flagship upgrade) is in prepar
 <td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Gameplay camera on grass at London, with the worn baseline and the score bug"></td>
 <td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Gameplay camera on clay at the Paris Open, with the serve speed tag and the score bug"></td>
 </tr>
+<tr>
+<td colspan="2" align="center"><img width="50%" src="docs/screenshots/replay-paris.jpg" alt="Replay from above at the Paris Open: the ball trace, the bounce rings and the rally chart"></td>
+</tr>
 </table>
 
 ## Highlights

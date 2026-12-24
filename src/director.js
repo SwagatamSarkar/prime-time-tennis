@@ -73,8 +73,10 @@ export const SHOTS = {
   replaySide: (c) => ({ pos: [-9.2, 2.2, c.ball.z * 0.55], look: [0, 1.0, c.ball.z * 0.9], hfov: 44, ease: [3, 5, 2], noFlip: true }),
   replayHigh: (c) => SHOTS.tv(c),
   // straight down on the court for the end of the point, with the trace and the bounce marks in view; the long side runs up the screen
-  replayTop: (c) => ({ pos: [0, 35, 1.2], look: [0, 0, 0], hfov: c.aspect < 1 ? 70 : 46, noFlip: true }),
+  replayTop: (c) => ({ pos: [0, 32, 1.2], look: [0, 0, 0], hfov: topFov(c.aspect || 16 / 9), noFlip: true }),
 };
+/** The lens for the overhead replay camera 32 m up: the whole court (27 m long with its margin, 15 m wide) fits whatever the screen's shape. */
+const topFov = (aspect) => 2 * Math.atan(Math.max(0.42 * aspect, 7.5 / 32)) * 180 / Math.PI;
 function iso(c, i) { const p = c.pl[i]; return { pos: [p.x * 0.5 + 1.8, 1.7, p.z - p.end * 9], look: [p.x, 1.38, p.z], hfov: 19, ease: [4, 6, 2], noFlip: true }; }
 
 export class Director {
