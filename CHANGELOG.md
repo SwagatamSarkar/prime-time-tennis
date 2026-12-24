@@ -1,5 +1,18 @@
 # Changelog
 
+## Slice 3.3: the replay director (ball trace, bounce marks, rally chart, overhead angle, chooser)
+View only; sim untouched (fingerprints 26 of 26, tests 86). Sego chose trace, placement marks, chart, reduced motion, an overhead angle, a replay chooser, the phone pass and a README screenshot (Dec 24, 2026).
+- **Trace and marks:** a dotted trace follows the ball as the replay plays (beads along the recorded path, the last shot bright, earlier ones thinner and dimmer) and a ring drops where each shot bounced: yellow for the first player, blue for the second, red when it was out. One instanced mesh each (`src/replayfx.js`). Fed by `PointLog` (`src/pointlog.js`, pure) from the events and frames the replay recorder already sees.
+- **Rally chart:** a top-down court card with the swings, the numbered bounces and the route between them, plus "N shots, top X km/h" and how the point ended (`src/replaychart.js`, one SVG string; your end is at the bottom). It shows when the camera goes overhead, and is held for 4 s at the end of the replay. The Chart button shows or hides it.
+- **Camera:** side, then high after the swing (as before), then a new straight-down `replayTop` after the last bounce (in the figure-size test as an in-play shot).
+- **Chooser (bottom bar):** Shot (the last shot, as before) or Point (the whole point from the serve, as far back as the 900-frame recorder holds); half or quarter speed; Chart; Skip. Keys 1 to 4 and Space; a tap on the picture still skips. The picker, stick and hints are hidden while a replay plays and their room is the bar's. **Pace changed:** slow motion is now only from 1 s before the final swing to 0.9 s after (the lead-in used to be slow too); it is in `src/replaymode.js` (pure).
+- **Line-call review** replays are unchanged in look except for the trace; no bar, no chart.
+- **Reduced motion** (`prefers-reduced-motion` or `?reduce=1`): the trace and marks are drawn whole from the first frame, no wipe between angles, no blinking tag, no fading chart card. The slow-motion replay itself still plays; it can be skipped.
+- **Phone:** the bar sits at the bottom centre, the card top right next to the tools column; `mobile.cjs` now taps Replay, checks the bar, tag, tools and card are on screen and do not overlap, that each button is 40 px or more, and that Chart, Point and Skip do what they say (zero findings).
+- **README:** the four screenshots are now 800 px wide JPEGs in a two-by-two table, and a Paris clay gameplay shot was added.
+- **Tools:** `tools/replayshots.cjs` (side, high, overhead with chart, whole-point quarter speed; checks it ends by itself; `DESK=1`, `PHONE=portrait`, `REDUCE=1`).
+- **Not verified:** how the motion looks in real time (judged on frames, software GL); frame rate on a phone; the portrait phone and reduced-motion frames beyond the gate; a replay of a point longer than the recorder holds (it starts where the ring starts); a doubles point (the chart draws four players' swings in two colours); sound during the replay; keys 1 to 4 on a keyboard in two-player mode; the overhead angle on the other three venues.
+
 ## Slice 3.2: the menu (screens, quick start, picture venue cards, help, keyboard and gamepad)
 View only; sim untouched (fingerprints 26 of 26, determinism clean, tests 78). Sego chose "your recommendations" (Dec 24, 2026).
 - **Screens:** the one tall card of 14 dropdowns is now Home, Setup, Settings and Help (`src/menuscreens.js`, pure, `test/menuscreens.test.js`; the DOM is in `main.js`). Home: Quick match (gold; shows "FER v HOL · Melbourne · Easy"), Match setup, Grand Slam tour, Daily match, Watch a match, Settings, How to play. Over the same live venue flight as before. A shared link adds a "Play shared match" tile on top.

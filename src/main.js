@@ -10,6 +10,10 @@ import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figur
 import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
 import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
 import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
+import { PointLog, chartOf } from './pointlog.js';
+import { createReplayFx } from './replayfx.js';
+import { chartSvg, chartLine } from './replaychart.js';
+import { LEAD, planOf, advance, shotFor } from './replaymode.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
 import { touchOnly } from '@prime-time/engine/core/layout.js';
@@ -61,12 +65,14 @@ if (sunShadows) {
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
 }
 // Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
+const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a replay (hidden otherwise)
 const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
 const fx = new FxClock();
-const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });
+const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });   // only its start is used now: the pace is in replaymode.js
+const plog = new PointLog(), rpPrefs = { mode: 'shot', speed: 'half', chart: true }, CHART_HOLD = 4;
 const coach = new HintCoach({ get: () => { try { return JSON.parse(localStorage.getItem('tennis-hints') || '{}'); } catch { return {}; } }, set: (o) => { try { localStorage.setItem('tennis-hints', JSON.stringify(o)); } catch { /* storage may be off */ } } });
 const aids = new Aids(scene, document.getElementById('aidc'), document.getElementById('tword'));
 const rec = new BallRecorder((size) => new FrameRing(900, size));
@@ -98,7 +104,7 @@ let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, wa
 const st = { camera: 'broadcast', cutscene: false, lock: false };
 let pendingAfter = null, scenes = [], rplay = null, recEnd = -1, flags = 0, simAdvanced = 0, autoReplayAt = -1, previewTimer = 0, lastHitT = -1, rallyN = 0, lastPoint = null, matchRound = 'Final';
 const keys = new Set(), stick = { x: 0, y: 0, on: false };
-const go = (next) => { if (state !== next && !canChange(state, next)) console.warn('tennis: state change not in the table', state, next); state = next; };
+const go = (next) => { if (state !== next && !canChange(state, next)) console.warn('tennis: state change not in the table', state, next); state = next; document.body.classList.toggle('replaying', next === 'replay'); };
 
 // ------------------------------------------------------------ the arena and the light
 function applyLook() {
@@ -270,20 +276,20 @@ function onEvent(e) {
       if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); bc.caption(say(k), 2600); mood.hit('tense'); sound.chime(); } }
       if (!st.cutscene) { sound.quiet(); const call = R.umpireCall(m.sc, [0, 1].map((i) => nm(i).short)); bc.caption(call.charAt(0).toUpperCase() + call.slice(1), 2200); }
       break;
-    case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; break;
+    case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; plog.reset(); break;
     case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
     case 'hit':
-      rallyN++; sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
+      rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
       if (rallyN === 9) { mood.hit('tense'); bc.caption('A long one. The crowd is leaning in.', 2400); }
       break;
-    case 'bounce': sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
+    case 'bounce': plog.bounce(rec.t + simAdvanced, e); sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
     case 'serve-in': break;
     case 'let': bc.banner('LET', '', 1100); sound.net(true); break;
     case 'net': sound.net(false); break;
     case 'cord': sound.net(true); break;
     case 'whiff': sound.hit(0.1, 8); onSwing(e, true); break;
-    case 'fault': onFault(e); break;
-    case 'point': onPoint(e); break;
+    case 'fault': plog.fault(rec.t + simAdvanced, e); onFault(e); break;
+    case 'point': plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
     case 'score': refreshBug(); break;
     case 'game': onGame(e); break;
     case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); sound.cheer(0.8); sound.clap(5, 0.8); goodFor(e.winner, true); break;
@@ -349,28 +355,63 @@ function markReplayFlags(lead = 2.6) {
   for (let i = 0; i < ring.length; i++) ring.flags[ring.slot(i)] = 0;
   if (start >= 0) ring.flags[ring.slot(start)] |= 1; if (hit >= 0) ring.flags[ring.slot(hit)] |= 2;
 }
-function startReplay(lead = 2.6, after = null) {
+function startReplay(lead = null, after = null) {
   if (state !== 'game' || rplay || st.cutscene || !m) return false;
   if (rec.recording) { rec.end(); recEnd = -1; }
   const ring = rec.cur; if (!ring || ring.length < 3) return false;
-  markReplayFlags(lead); nodes = collectNodes(stage.roots);
+  const review = !!after;   // the line-call review: short, no chooser, no chart
+  markReplayFlags(lead ?? (review ? 1.1 : LEAD[rpPrefs.mode])); nodes = collectNodes(stage.roots);
   const saved = new Float32Array(frameSize(nodes)); capture(nodes, saved);
-  rplay = { ring, t: timing.replayStart(ring), tmp: new Float32Array(ring.size), saved, hitAt: null, after };
+  const t0 = timing.replayStart(ring);
+  rplay = { ring, t: t0, t0, tmp: new Float32Array(ring.size), saved, hitAt: null, after, review, plan: planOf(rpPrefs), hold: null, chart: review ? null : chartOf(plog) };
   for (let i = 0; i < ring.length; i++) if (ring.flag(i) & 2) { rplay.hitAt = ring.time(i); break; }
   go('replay'); bc.replayTag(true); sound.sting('open'); director.cut('replaySide'); bc.hideServeTag();
+  if (rplay.chart) $('rchart').innerHTML = `<h4>RALLY CHART</h4>${chartSvg(rplay.chart, { flip: humanEnd(m) })}<p><b>${esc(rplay.chart.label || 'Point')}</b>${esc(chartLine(rplay.chart))}</p>`;
+  showChart(false); syncCtl(); replayFx.draw(plog, reduceMotion ? Infinity : t0, { from: t0, still: reduceMotion });
   return true;
 }
+const chartShown = () => $('rchart').classList.contains('show');
+function showChart(on) { $('rchart').classList.toggle('show', !!on && !!rplay && !!rplay.chart); syncCtl(); }
+function syncCtl() {
+  $('rctl').classList.toggle('on', !!rplay && !rplay.review);
+  for (const b of $('rctl').querySelectorAll('[data-r]')) {
+    const k = b.dataset.r; if (k === 'skip') continue;
+    b.setAttribute('aria-pressed', String(k === 'chart' ? chartShown() : k === rpPrefs.mode || k === rpPrefs.speed));
+  }
+}
 function stepReplay(raw) {
-  const r = rplay; r.t = timing.advance(r.ring, r.t, raw);
+  const r = rplay, end = r.ring.time(r.ring.length - 1);
+  if (r.hold !== null) { r.hold += raw; if (r.hold > CHART_HOLD) endReplay(); return; }
+  r.t = advance(r.plan, r.t, raw, r.hitAt, end);
   const b = bracket(r.ring, r.t); if (b) { blend(r.tmp, r.ring.frame(b.a), r.ring.frame(b.b), b.u); apply(nodes, r.tmp); }
-  if (r.hitAt !== null && r.t > r.hitAt + 0.5 && director.name === 'replaySide') { director.cut('replayHigh'); bc.replayTag(true); }
-  if (r.t >= r.ring.time(r.ring.length - 1) - 1e-3) endReplay();
+  if (!r.review) {
+    const want = shotFor(r.t, r.hitAt, plog.lastMarkT);
+    if (want !== director.name) { director.cut(want); bc.replayTag(true); }
+    if (want === 'replayTop' && rpPrefs.chart && !chartShown()) showChart(true);
+  }
+  replayFx.draw(plog, reduceMotion ? Infinity : r.t, { from: r.t0, still: reduceMotion });
+  if (r.t >= end - 1e-3) {
+    if (r.review || !rpPrefs.chart || !r.chart) { endReplay(); return; }
+    r.hold = 0; if (director.name !== 'replayTop' && plog.marks.length) director.cut('replayTop'); showChart(true);   // the last look: from above, with the chart
+  }
 }
 function endReplay() {
-  if (!rplay) return; apply(nodes, rplay.saved); const after = rplay.after; rplay = null; bc.replayTag(false);
-  $('rtag').className = ''; go(m.done ? 'over' : 'game'); director.cut(m.done ? 'podium' : serveCam());
+  if (!rplay) return; apply(nodes, rplay.saved); const after = rplay.after; rplay = null; bc.replayTag(false); replayFx.hide(); showChart(false);
+  $('rtag').className = ''; go(m.done ? 'over' : 'game'); director.cut(m.done ? 'podium' : serveCam()); syncCtl();
   if (after) after();
 }
+/** A replay control (the buttons and the keys 1 to 4): what to replay, how slow, the chart, skip. */
+function replayCtl(k) {
+  if (!rplay || rplay.review) return;
+  if (k === 'skip') { endReplay(); return; }
+  if (k === 'chart') { rpPrefs.chart = !chartShown(); showChart(rpPrefs.chart); return; }
+  if (k === 'half' || k === 'quarter') { rpPrefs.speed = k; rplay.plan = planOf(rpPrefs); syncCtl(); return; }
+  if ((k === 'shot' || k === 'point') && k !== rpPrefs.mode) {
+    rpPrefs.mode = k; const r = rplay; apply(nodes, r.saved); rplay = null; replayFx.hide(); showChart(false); go(m.done ? 'over' : 'game');
+    if (!startReplay()) { bc.replayTag(false); director.cut(serveCam()); syncCtl(); }
+  }
+}
+$('rctl').addEventListener('click', (e) => { const b = e.target.closest('button[data-r]'); if (b) { e.stopPropagation(); replayCtl(b.dataset.r); } });
 
 // ------------------------------------------------------------ input
 const humanTurn = () => state === 'game' && m && m.human >= 0 && !st.cutscene && !paused;
@@ -417,6 +458,7 @@ addEventListener('keydown', (e) => {
     if (bd.challenge) challengeKey(bd.who);
     else if (canServe(bd.who)) { if (bd.serve) pressServe(bd.serve, bd.who); } else if (humanTurn() && m.phase === 'flight') m.hold(bd.shot, bd.who);
   } else if (k === ' ') { if (skippable()) skipOrEnd(); }
+  else if (state === 'replay' && k >= '1' && k <= '4') replayCtl(['shot', 'point', rpPrefs.speed === 'half' ? 'quarter' : 'half', 'chart'][+k - 1]);
   else if (k === 'c') cycleCamera();
   else if (k === 'r') { if (rplay) endReplay(); else startReplay(); }
   else if (k === 'm') { sound.init(); bMute(); }
@@ -587,7 +629,7 @@ function buildPreview() {
   buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
 }
 function toMenu() {
-  aids.clear(); go('menu'); m = null; scenes = []; rplay = null; st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  aids.clear(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview(); director.cut('orbit');
 }
@@ -595,6 +637,7 @@ function toMenu() {
 const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
 // ------------------------------------------------------------ the splash (slice 3.1): shown once per page load, over a slow flight round one venue
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('reduce') === '1';
+document.body.classList.toggle('calm', reduceMotion); bc.calm = reduceMotion;   // no wipe, no blinking tag, no fading chart
 const SPLASH = { venue: 'melbourne', time: 'dusk', weather: 'clear' };   // fixed, so the opening is the same every time
 function startSplash() {
   const sp = $('splash'), v = venueById(SPLASH.venue);
@@ -756,7 +799,7 @@ function frame(now) {
       stage.holdSim = false;
       stage.update(m, st.cutscene && m.phase === 'between' ? raw : f.dt, arena);
       if (!st.cutscene && state === 'game') { st.aspect = innerWidth / innerHeight; chooseShot(director, m, st); }
-      if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) capture(nodes, slot); flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
+      if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) { capture(nodes, slot); plog.sample(rec.t, m.ball); } flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
       if (autoReplayAt > 0 && state === 'game' && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; startReplay(); } }
       else if (autoReplayAt > 0 && m.phase !== 'result') autoReplayAt = -1;
     } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, 0, arena); if (rplay) apply(nodes, rplay.tmp); }
@@ -791,7 +834,7 @@ if (linked) {
 }
 window.__tennis = {
   aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
-  lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay,
+  lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },
 };

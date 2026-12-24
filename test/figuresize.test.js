@@ -12,12 +12,12 @@ const fs = await import('@prime-time/engine/camera/figuresize.js').catch(() => n
 const CAP = 260;               // px at 1080p: twice cricket's Broadcast figure (130 px). Chosen by eye in slice 1.2 on lookshots frames: the near player is
                                // 160 px on the Broadcast camera, 200 on Gameplay, and the figures still read as people, not as a close-up.
 // In-play shots: every one must be at or under CAP. Everything else is a cutscene, a replay angle or a Classic close-up: exempt, and printed.
-const PLAY = new Set(['broadcast', 'broadcastServe', 'gameplay', 'tv', 'replayHigh']);
+const PLAY = new Set(['broadcast', 'broadcastServe', 'gameplay', 'tv', 'replayHigh', 'replayTop']);
 const EXEMPT = {
   serve: 'Classic low serve shot', serveHigh: 'Gameplay camera serve view, pre-existing and close; revisit with the Gameplay camera', side: 'unused sideline shot', sideLow: 'unused sideline shot',
   overhead: 'unused top-down shot', challengeCam: 'line-call review close-up (retire or cap in 3.3)', lineCam: 'line close-up', isoA: 'player card and Classic reaction (3.6)', isoB: 'player card and Classic reaction (3.6)',
   isoServe: 'unused close-up', umpire: 'unused close-up', net: 'unused net-cord shot', crowd: 'crowd shot (no player)', crowdEnd: 'crowd shot (no player)', bench: 'changeover scene (3.6)',
-  orbit: 'establishing sweep', splash: 'splash flight (3.1, no players)', flyover: 'opening fly-over', city: 'skyline pan', exterior: 'stadium exterior', podium: 'trophy scene (3.6)', replaySide: 'replay angle (3.3)',
+  orbit: 'establishing sweep', splash: 'splash flight (3.1, no players)', flyover: 'opening fly-over', city: 'skyline pan', exterior: 'stadium exterior', podium: 'trophy scene (3.6)', replaySide: 'replay side angle (3.3: low and close by design, the trace and the ball are the subject)',
 };
 const TWICE = 2 * 130;         // twice cricket's main-view size (upper end), used only to mark the table
 const PLAYER_M = 1.85;

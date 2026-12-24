@@ -48,7 +48,7 @@
     #banner.show{opacity:1;transform:none}
     #banner span{display:inline-block;font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;padding:2px 28px;background:linear-gradient(90deg,#0000,#0b1220e8 20%,#0b1220e8 80%,#0000);text-shadow:0 3px 10px #000a}
     #banner.good span{color:var(--gold)}#banner.bad span{color:#ff8a78}#banner.big span{color:#fff;background:linear-gradient(90deg,#0000,#1f5a2ee8 20%,#1f5a2ee8 80%,#0000)}
-    #rtag{position:fixed;pointer-events:none;right:18px;bottom:18px;font-weight:900;letter-spacing:.2em;background:#b0182e;padding:4px 12px;border-radius:4px;opacity:0}#rtag.show{opacity:1;animation:blink 1.2s infinite}
+    #rtag{position:fixed;pointer-events:none;left:50%;transform:translateX(-50%);top:16px;font-weight:900;letter-spacing:.2em;background:#b0182e;padding:4px 12px;border-radius:4px;opacity:0}#rtag.show{opacity:1;animation:blink 1.2s infinite}
     @keyframes blink{50%{opacity:.55}}
     #wipe{position:fixed;pointer-events:none;inset:0;background:linear-gradient(100deg,#0000 30%,#ffffffc0 50%,#0000 70%);transform:translateX(-120%);opacity:0}
     #wipe.go{animation:wipe .5s ease-out}@keyframes wipe{0%{transform:translateX(-120%);opacity:1}100%{transform:translateX(120%);opacity:1}}
@@ -173,6 +173,28 @@
     body.touch #chp{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;padding:10px 18px}
     body.touch #rtag{right:auto;left:50%;transform:translateX(-50%);bottom:16px}
     body.touch #skip{bottom:auto;top:max(8px,env(safe-area-inset-top));right:80px}
+    body.replaying #picker,body.replaying #stick,body.replaying #hint,body.replaying #wp{visibility:hidden!important}
+    body.calm #rtag.show{animation:none}
+    #rctl{left:12px;right:12px;bottom:16px;display:none;gap:8px;pointer-events:none;align-items:center;flex-wrap:wrap;justify-content:center}#rctl>*{pointer-events:auto}
+    body.replaying #rctl.on{display:flex}
+    #rctl .seg{display:flex;border:1px solid #fff4;border-radius:6px;overflow:hidden;background:#0a101acc}
+    #rctl button{padding:8px 12px;font-size:13px;min-height:36px;min-width:44px;border:0;border-radius:0;background:transparent;color:#fff;font-weight:700}
+    #rctl button[aria-pressed=true]{background:var(--gold);color:#1e2400}
+    #rctl>button{border:1px solid #fff4;border-radius:6px;background:#0a101acc}
+    #rchart{right:14px;top:50%;transform:translateY(-50%);width:176px;background:var(--glass);border-radius:8px;padding:8px 10px 10px;box-shadow:0 4px 18px #0008;opacity:0;visibility:hidden;transition:opacity .25s;pointer-events:none}
+    #rchart.show{opacity:1;visibility:visible}
+    body.calm #rchart{transition:none}
+    #rchart h4{margin:0 0 6px;font-size:11px;letter-spacing:.18em;color:var(--dim)}
+    #rchart svg{display:block;width:100%;height:auto;max-height:calc(100vh - 190px)}
+    #rchart .cb{fill:#1f5f8a}#rchart .cc{fill:#2c78a8}#rchart .l{stroke:#fff;stroke-width:.09}#rchart .net{stroke:#fff;stroke-width:.2;stroke-dasharray:.3 .25}
+    #rchart .rt{stroke-width:.14;stroke-linecap:round;opacity:.75}#rchart .hs{stroke:#0008;stroke-width:.08}#rchart .mk{stroke:#0009;stroke-width:.1}#rchart .nn{font:700 .9px system-ui,sans-serif;fill:#10161f;text-anchor:middle}
+    #rchart p{margin:7px 0 0;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}#rchart p b{display:block;font-size:14px}
+    body.touch #rctl{bottom:max(10px,env(safe-area-inset-bottom))}
+    body.touch #rctl{gap:5px}
+    body.touch #rctl button{min-height:44px;min-width:44px;padding:0 9px}
+    body.touch #rtag{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 56px)}
+    body.touch #rchart{right:calc(max(10px,env(safe-area-inset-right)) + 68px);top:max(8px,env(safe-area-inset-top));transform:none;width:min(150px,28vw)}
+    body.touch #rchart svg{max-height:calc(100vh - 200px)}
     @media (max-width:640px){#bug{min-width:240px}#wp{display:none}#hint{display:none}#lower{bottom:96px}#lower b{font-size:16px}#lcall{width:150px}}
   </style>
 </head>
@@ -193,6 +215,8 @@
   <div class="hud" id="meter"><i></i><u></u></div>
   <div class="hud" id="picker"></div>
   <div class="hud" id="wipe"></div>
+  <div class="hud" id="rchart" aria-live="polite"></div>
+  <div class="hud" id="rctl" role="group" aria-label="Replay controls"><div class="seg" role="group" aria-label="What to replay"><button type="button" data-r="shot" aria-pressed="true" title="The last shot (1)">Shot</button><button type="button" data-r="point" aria-pressed="false" title="The whole point (2)">Point</button></div><div class="seg" role="group" aria-label="Slow motion"><button type="button" data-r="half" aria-pressed="true" title="Half speed (3)">½×</button><button type="button" data-r="quarter" aria-pressed="false" title="Quarter speed (3)">¼×</button></div><button type="button" data-r="chart" aria-pressed="true" title="The rally chart (4)">Chart</button><button type="button" data-r="skip" title="Back to the match (Space)">Skip</button></div>
   <div class="hud" id="flash"></div>
   <div class="hud" id="bumper"></div>
   <div class="hud" id="chp"></div>

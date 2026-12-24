@@ -1,12 +1,12 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.15.0; R2 done; R3 slices 3.1 splash and 3.2 menu done Dec 24, 2026, 3.3 replay director next, see CHANGELOG). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). **R2 (looks the part) is under way: slice 2.1 (engine figure rig), 2.1b (strokes tuned) and 2.1c (low-node tier, moves seen in motion) and 2.1d (figures up close) and 2.1e (cricket compared: light, kit marks, fingers) done; Easy hints (with a "Hints off" setting) are built, then 2.2 venues.** What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.15.0; R2 done; R3 slices 3.1 splash, 3.2 menu and 3.3 replay done Dec 24, 2026, 3.3 replay director done (see CHANGELOG), 3.4 commentary next). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). **R2 (looks the part) is under way: slice 2.1 (engine figure rig), 2.1b (strokes tuned) and 2.1c (low-node tier, moves seen in motion) and 2.1d (figures up close) and 2.1e (cricket compared: light, kit marks, fingers) done; Easy hints (with a "Hints off" setting) are built, then 2.2 venues.** What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md`, the top of `CHANGELOG.md`, and the roadmap.
-2. `npm install --allow-git=all && npm test` (78 pass).
+2. `npm install --allow-git=all && npm test` (86 pass).
 3. Skim `src/main.js` (browser side), `src/game.js` (the pure sim) and the module you will change.
 4. Ask Sego before changing the sim's rules or scoring in any way: it moves the fingerprints.
 
