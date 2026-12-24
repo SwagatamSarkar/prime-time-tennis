@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { COURT } from './courts.js';
 import { CHAIR } from './view.js';
 import { broadcastFrame, SEE_SERVE, PORTRAIT } from './broadcastcam.js';
+import { splashPose } from './splash.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vfovFor = (hfovDeg, aspect) => 2 * Math.atan(Math.tan(hfovDeg * Math.PI / 360) / Math.max(0.3, aspect)) * 180 / Math.PI;
@@ -60,6 +61,8 @@ export const SHOTS = {
     const T = o.dur || 8, u = ease(t / T), v = ease(clamp((t - 0.5) / (T - 0.5), 0, 1));
     return { pos: [lerp(-95, 0, v), lerp(80, 15.5, u), lerp(150, 36, v)], look: [lerp(0, 0, u), lerp(30, 0.4, u), lerp(-50, -3, u)], hfov: lerp(62, 27, u), noFlip: true };
   },
+  // the splash: a slow flight round the venue (ping-pong, so it never stops); `o.reduce` slows it, `o.aspect` widens it for a phone held upright
+  splash: (c, t, o) => splashPose(t, { reduce: !!o.reduce, aspect: o.aspect }),
   // the city: a slow pan across the skyline from the top of the stadium
   city: (c, t, o) => { const a = (o.a0 ?? -0.8) + t * (o.rate ?? 0.07); return { pos: [0, 58, 30], look: [Math.sin(a) * 400, 66, -Math.cos(a) * 400], hfov: 46, noFlip: true }; },
   // the stadium from above and outside, a slow arc

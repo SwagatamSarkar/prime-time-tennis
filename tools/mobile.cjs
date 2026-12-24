@@ -65,7 +65,14 @@ async function run(browser, sz) {
   const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
   if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
   if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
-  await page.waitForTimeout(2000); await shot('menu');
+  // the splash (slice 3.1): the title, tagline and prompt fit the screen, a tap skips it, and the menu is there after
+  await page.waitForTimeout(2500); await shot('splash');
+  if ((await page.evaluate(() => window.__tennis.state)) !== 'splash') note('the page did not open on the splash');
+  for (const a of await boxesOf(['#spTitle', '#spTag', '#spPrompt'])) if (a.l < -1 || a.t < -1 || a.r > sz.width + 1 || a.b > sz.height + 1) note(`splash: ${a.s} is outside the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
+  await page.touchscreen.tap(Math.round(sz.width / 2), Math.round(sz.height / 2));
+  await page.waitForTimeout(700);
+  if ((await page.evaluate(() => window.__tennis.state)) !== 'menu') note('a tap did not skip the splash');
+  await page.waitForTimeout(1300); await shot('menu');
   const card = await boxesOf(['#menu .card']);
   for (const a of card) if (a.l < -1 || a.r > sz.width + 1) note(`menu: the card is wider than the screen (${Math.round(a.l)} to ${Math.round(a.r)})`);
   const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
