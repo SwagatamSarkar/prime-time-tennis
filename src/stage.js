@@ -1,7 +1,8 @@
 // The people and the ball on court, placed from the match each frame. The match decides everything; the stage only draws it: two players,
-// the umpire in the chair, line judges, ball kids and the ball (with its shadow, trail and bounce puffs). Poses come from figures.js.
+// the umpire in the chair, line judges, ball kids and the ball (with its shadow, trail and bounce puffs). Figures and poses come from rigfigures.js (the engine's figure rig).
 import * as THREE from 'three';
-import { buildFigure, dress, uniform, pose, buildBall } from './figures.js';
+import { buildBall } from './ball.js';
+import { buildFigure, dress, uniform, pose } from './rigfigures.js';
 import { COURT } from './courts.js';
 import { CHAIR, BENCH } from './view.js';
 
@@ -38,17 +39,17 @@ export class Stage {
   constructor(scene, venue) {
     this.venue = venue; this.group = new THREE.Group(); scene.add(this.group);
     const kit = KITS[venue.id] || KITS.melbourne;
-    this.players = [0, 1, 2, 3].map(() => { const f = buildFigure({}); this.group.add(f.root); f.shadow = this._shadow(); return f; });
-    this.ump = buildFigure({ skin: 1 }); uniform(this.ump, { top: kit.ump[0], bottom: kit.ump[1], skin: 1, hair: 0x2a2018 }); this.group.add(this.ump.root);
+    this.players = [0, 1, 2, 3].map(() => { const f = buildFigure({}, this.group); f.shadow = this._shadow(); return f; });
+    this.ump = buildFigure({ skin: 1 }, this.group); uniform(this.ump, { top: kit.ump[0], bottom: kit.ump[1], skin: 1, hair: 0x2a2018 });
     this.ump.root.position.set(CHAIR.x - 0.05, CHAIR.seatY + 0.08, CHAIR.z); this.ump.root.rotation.y = -Math.PI / 2;
     this.judges = JUDGES.map(([x, z], i) => {
-      const f = buildFigure({ skin: (i * 2 + 1) % 5 }); uniform(f, { top: kit.judge[0], bottom: kit.judge[1], skin: (i * 2 + 1) % 5, hair: i % 3 ? 0x2a2018 : 0x6a5a48, cap: i % 2 ? kit.judge[1] : null });
-      f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z); f.callT = 0; const c = chairMesh(0x1d2430); c.position.set(x, 0, z); c.rotation.y = f.root.rotation.y; this.group.add(c, f.root);
+      const f = buildFigure({ skin: (i * 2 + 1) % 5 }, this.group); uniform(f, { top: kit.judge[0], bottom: kit.judge[1], skin: (i * 2 + 1) % 5, hair: i % 3 ? 0x2a2018 : 0x6a5a48, cap: i % 2 ? kit.judge[1] : null });
+      f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z); f.callT = 0; const c = chairMesh(0x1d2430); c.position.set(x, 0, z); c.rotation.y = f.root.rotation.y; this.group.add(c);
       f.root.position.y = -0.03; return f;
     });
     this.kids = KIDS.map(([x, z], i) => {
-      const f = buildFigure({ skin: (i + 2) % 5, scale: 0.8 }); uniform(f, { top: kit.kid[0], bottom: kit.kid[1], skin: (i + 2) % 5, hair: 0x2a2018, cap: kit.kid[1] });
-      f.phase = i * 1.7; f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z) * 0.5 + (z > 0 ? Math.PI : 0); f.base = f.root.rotation.y; f.mode = i % 3 === 0 ? 'stand' : 'crouch'; f.wait = 2 + i; this.group.add(f.root); return f;
+      const f = buildFigure({ skin: (i + 2) % 5, scale: 0.8 }, this.group); uniform(f, { top: kit.kid[0], bottom: kit.kid[1], skin: (i + 2) % 5, hair: 0x2a2018, cap: kit.kid[1] });
+      f.phase = i * 1.7; f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z) * 0.5 + (z > 0 ? Math.PI : 0); f.base = f.root.rotation.y; f.mode = i % 3 === 0 ? 'stand' : 'crouch'; f.wait = 2 + i; return f;
     });
     this.marks = [0, 1].map((i) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 28), new THREE.MeshBasicMaterial({ color: i ? 0x4cc3ff : 0xffd23a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.visible = false; this.group.add(r); return r; });
     this.ball = buildBall(); this.group.add(this.ball.group);
@@ -82,8 +83,8 @@ export class Stage {
 
   /** Dress the two players for this venue. */
   dressAll(m) {
-    this.players.forEach((f, i) => { const on = i < m.pl.length; f.root.visible = on; f.shadow.visible = on; });
-    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman }); f.root.scale.set(look.scale * (p.hand < 0 ? -1 : 1), look.scale, look.scale); f.baseScale = look.scale; f.lefty = p.hand < 0; f.px = null; });
+    this.players.forEach((f, i) => { const on = i < m.pl.length; f.show(on); f.shadow.visible = on; });
+    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman, left: p.hand < 0 }); f.px = null; });
     this.players.forEach((f, i) => { if (m.pl[i]) { f.x = m.pl[i].x; f.z = m.pl[i].z; } });
   }
 

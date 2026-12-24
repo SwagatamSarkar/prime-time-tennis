@@ -6,6 +6,7 @@ import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js'
 import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { FxClock } from '@prime-time/engine/render/fxclock.js';
+import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
 import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
 import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
 import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
@@ -38,6 +39,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
+setCharacterDetail(tier !== 'low'); setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the low tier skips the fine face; reduced motion stills the springs
 renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
 const guard = createGlGuard(canvas, { onRestored() { /* the arena is rebuilt on the next match */ } });
 

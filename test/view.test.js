@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
 const { buildArena, tierGeom, tiersFor, STAND, BX, BZ } = await import('../src/view.js');
-const { buildFigure, dress, pose, uniform } = await import('../src/figures.js');
+const THREE = await import('three');
+const { buildFigure, dress, pose, uniform } = await import('../src/rigfigures.js');
 const { VENUES } = await import('../src/courts.js');
 const { PLAYERS } = await import('../src/roster.js');
 
@@ -22,11 +23,22 @@ test('stands clear the sponsor boards and each tier sits above the last', () => 
 });
 
 test('figures pose every mode with finite rotations', () => {
-  const f = buildFigure({ skin: 1 }); dress(f, PLAYERS[0].look, { whites: false }); const w = buildFigure({ skin: 2, woman: true }); dress(w, PLAYERS[8].look, { woman: true, whites: true });
+  const sc = new THREE.Scene(); const f = buildFigure({ skin: 1 }, sc); dress(f, PLAYERS[0].look, { whites: false }); const w = buildFigure({ skin: 2, woman: true }, sc); dress(w, PLAYERS[8].look, { woman: true, whites: true });
   const modes = ['idle', 'ready', 'run', 'shuffle', 'walk', 'stroke', 'serve', 'smash', 'volley', 'celebrate', 'dejected', 'sit', 'sitTowel', 'point', 'crouch', 'stand', 'throw', 'bow', 'wave', 'trophy'];
   for (const fig of [f, w]) for (const m of modes) for (const p of [0, 0.3, 0.5, 0.8, 1.1]) for (const side of ['fh', 'bh']) {
     pose(fig, m, { p, v: 5, side, kind: 'topspin', t: 1 });
-    fig.root.traverse((o) => { for (const k of ['x', 'y', 'z']) assert.ok(Number.isFinite(o.rotation[k]) && Number.isFinite(o.position[k]), `${m} ${p}`); });
+    sc.updateMatrixWorld(true); sc.traverse((o) => assert.ok(o.matrixWorld.elements.every(Number.isFinite), `${m} ${p}`));
   }
   uniform(f, { top: 0xffffff, bottom: 0x203040, cap: 0x203040 });
+});
+
+test('rig figures: the racket hand reaches serve and forehand contact; a figure is a bounded number of nodes', () => {
+  const sc = new THREE.Scene(), f = buildFigure({ skin: 1 }, sc); dress(f, PLAYERS[0].look, { whites: false });
+  let nodes = 0; sc.traverse(() => nodes++);
+  assert.ok(nodes < 140, `nodes ${nodes}`);
+  for (const [mode, p, side] of [['serve', 0.62, 'fh'], ['stroke', 0.42, 'fh'], ['stroke', 0.42, 'bh']]) {
+    for (let i = 0; i < 40; i++) pose(f, mode, { p, side, dt: 1 / 60 });
+    sc.updateMatrixWorld(true);
+    assert.ok(f.reach < 0.08, `${mode} ${side} hand short of target by ${f.reach}`);
+  }
 });

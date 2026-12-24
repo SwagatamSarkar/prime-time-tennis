@@ -84,7 +84,7 @@ npm run build
 ## Code map (`src/`)
 - `courts.js`: the four slams and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
 - `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links.
-- `view.js`, `skyline.js`, `figures.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
+- `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound.
 - `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
