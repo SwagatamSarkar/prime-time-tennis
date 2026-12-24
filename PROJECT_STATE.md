@@ -1,6 +1,6 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.15.0). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). **R2 (looks the part) is under way: slice 2.1 (engine figure rig), 2.1b (strokes tuned) and 2.1c (low-node tier, moves seen in motion) and 2.1d (figures up close) and 2.1e (cricket compared: light, kit marks, fingers) done; Easy hints (with a "Hints off" setting) are built, then 2.2 venues.** What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.15.0; R2 slice 2.2 venues done Dec 24, 2026, see CHANGELOG). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). **R2 (looks the part) is under way: slice 2.1 (engine figure rig), 2.1b (strokes tuned) and 2.1c (low-node tier, moves seen in motion) and 2.1d (figures up close) and 2.1e (cricket compared: light, kit marks, fingers) done; Easy hints (with a "Hints off" setting) are built, then 2.2 venues.** What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
@@ -29,7 +29,7 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 ## Rules that bind the work
 - A visual change must not move the fingerprints. If `tools/fingerprints.mjs` reports a change you did not mean, you changed play. Change the sim first, record baselines after, looks last.
 - Import the engine by package name; engine changes go in the engine repo, then a tag, then a pin bump here. Never push a `file:` dependency.
-- Third-party assets only if CC0 and listed in the asset manifest and `public/assets/CREDITS.md` (rule 3 in `CLAUDE.md` changes in slice 2.2, with the manifest and a test). Until then everything is drawn in code.
+- Third-party assets only if CC0 and listed in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md` (rule 3 in `CLAUDE.md`, `test/assets.test.js`); since slice 2.2 two grain textures ship (167 KB). Everything else is drawn in code.
 - Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Never touch the cricket repo; golf is frozen (bug fixes only).
 
 ## Not verified (carried forward)

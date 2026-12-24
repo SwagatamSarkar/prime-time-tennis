@@ -4,7 +4,7 @@ A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinne
 ## Hard rules
 1. Import the engine by package name; never copy engine files in. If the engine needs a change, make it in the engine repo, tag a release, then bump the pin here.
 2. Sims are pure (no three.js, no DOM), fixed-step and seeded through the engine's `core/rng.js`: the same seed and inputs give the same match.
-3. No third-party assets yet: everything is drawn or synthesised in code. (Slice 2.2 changes this to CC0 only, with an asset manifest, a test and `public/assets/CREDITS.md`.)
+3. Third-party assets are CC0 only, and each file in `public/` has a row in `ASSET_MANIFEST.md` (source, licence, user) and a credit in `public/assets/CREDITS.md` (`test/assets.test.js` fails otherwise). Licence checked on the source's own page. Keep them small (a few hundred KB in all). Everything else is drawn or synthesised in code.
 4. localStorage keys are prefixed `tennis-`.
 5. `base: './'` in `vite.config.js`; the build is published to GitHub Pages from `dist/`.
 6. Generic names and no real logos for clubs, venues and players.
