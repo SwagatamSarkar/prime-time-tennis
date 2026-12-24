@@ -67,6 +67,7 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 | Dec 23, 2026 | Scope: full parity with cricket, phone and laptop equally, CC0 assets allowed; follow the outside plan's four releases | Sego |
 | Dec 23, 2026 | Start with slice 1.1 (no gameplay change); engine pin moves from v0.9.0 to v0.10.0 | Sego / Claude |
 | Dec 23, 2026 | Golfer's face is fixed in the engine at the start of R2, before slice 2.1 | Sego |
+| Dec 24, 2026 | R2 starts before the R1 leftovers: the outside review, Sego's hand play and the v0.9.0 release are checked together after R2 | Sego |
 | Dec 23, 2026 | Each sim change (1.4 to 1.6, 4.2) is brought to Sego with numbers before it is built | Sego |
 | Dec 23, 2026 | Figure-size cap 260 px (1080p) for in-play shots; cutscene close-ups exempt until 3.3 and 3.6 | Claude, set by eye on frames in 1.2 |
 | Dec 23, 2026 | Three cameras: Broadcast (new default), Gameplay, Classic (the earlier broadcast) | Claude, per the outside plan |
