@@ -31,7 +31,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 1.4 | Timing you can read: landing marker, contact ring, early/late/spacing word, per the aids table below | cricket `mistime.js`, `shotguide.js` | **yes: ask first** | done (Dec 23, 2026; numbers brought first, display only, fingerprints unmoved) |
 | 1.5 | Hold to add power (more risk); serve placement target | new | **yes: ask first** | done (Dec 23, 2026; numbers first in PR #10, in-between curve and 300 ms hold decided by Sego) |
 | 1.6 | Balance: pressure causes errors; then record baselines (`balance.baseline.json`); outside review; hand-play list | golf `balance.mjs` | **yes: ask first** | done (Dec 23, 2026; numbers in PR #13, Sego chose the recommendation: dials A, pressure x6; needs hand play) |
-| 2.1 | Engine figure rig; serve, forehand, backhand, volley, smash, slide, reactions (build serve and forehand first, judge them, then the rest) | engine `figure/rig.js` | no | todo |
+| 2.1 | Engine figure rig; serve, forehand, backhand, volley, smash, slide, reactions (build serve and forehand first, judge them, then the rest) | engine `figure/rig.js` | no | in progress: serve and forehand done, rest first pass |
 | 2.2 | Venues: crowd, court wear, shadows, skies, skylines; CC0 textures (rule 3 changes, asset manifest and test added) | cricket stadium, engine `scenery/` | no | todo |
 | 3.1 | Splash with a slow flight around a venue, skip on any tap or key, still under reduced motion | cricket home, golf `flyover.js` | no | todo |
 | 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | todo |

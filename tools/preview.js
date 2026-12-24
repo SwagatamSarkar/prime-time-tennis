@@ -1,7 +1,8 @@
 // A development page: builds a venue and some figures and lets a script move the camera and pose them (used for the headless screenshots).
 import * as THREE from 'three';
 import { buildArena } from '../src/view.js';
-import { buildFigure, dress, pose, buildBall, uniform } from '../src/figures.js';
+import { buildFigure, dress, pose, uniform } from '../src/rigfigures.js';
+import { buildBall } from '../src/ball.js';
 import { venueById, COURT } from '../src/courts.js';
 import { PLAYERS } from '../src/roster.js';
 import { lookFor } from '../src/look.js';
@@ -19,10 +20,10 @@ window.__venue = (id, { time, weather = 'clear', shut } = {}) => {
   if (arena) { scene.remove(arena.group); arena.dispose(); }
   const v = venueById(id); arena = buildArena(v, { tier: 'standard', time: time || v.time, weather, aId: 'moretti', bId: 'ferrer', homeId: null, seed: 5, roofShut: shut });
   look = arena.look; scene.add(arena.group); setLook();
-  for (const f of figs) scene.remove(f.root); figs.length = 0;
+  for (const f of figs) f.rig.dispose(); figs.length = 0;
   const a = PLAYERS.find((p) => p.id === (q.get('a') || 'moretti')), b = PLAYERS.find((p) => p.id === (q.get('b') || 'vasquez'));
-  for (const [p, z, rot] of [[a, 12, Math.PI], [b, -12, 0]]) { const f = buildFigure({ skin: p.look.skin, scale: p.look.scale, woman: p.draw === 'women' }); dress(f, p.look, { whites: v.whites, woman: p.draw === 'women' }); f.root.position.set(0, 0, z); f.root.rotation.y = rot; scene.add(f.root); figs.push(f); pose(f, 'ready', {}); }
-  const ump = buildFigure({ skin: 1 }); uniform(ump, { top: 0xffffff, bottom: 0x203040, cap: null }); ump.root.position.set(CHAIR.x, CHAIR.seatY + 0.1, CHAIR.z); ump.root.rotation.y = -Math.PI / 2; scene.add(ump.root); pose(ump, 'sit', {}); figs.push(ump);
+  for (const [p, z, rot] of [[a, 12, Math.PI], [b, -12, 0]]) { const f = buildFigure({ skin: p.look.skin, scale: p.look.scale, woman: p.draw === 'women' }, scene); dress(f, p.look, { whites: v.whites, woman: p.draw === 'women' }); f.root.position.set(0, 0, z); f.root.rotation.y = rot; figs.push(f); pose(f, 'ready', {}); }
+  const ump = buildFigure({ skin: 1 }, scene); uniform(ump, { top: 0xffffff, bottom: 0x203040, cap: null }); ump.root.position.set(CHAIR.x, CHAIR.seatY + 0.1, CHAIR.z); ump.root.rotation.y = -Math.PI / 2; pose(ump, 'sit', {}); figs.push(ump);
   return true;
 };
 window.__pose = (i, mode, opts = {}) => { pose(figs[i], mode, opts); };

@@ -12,7 +12,7 @@
 
 ## Architecture
 Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`, `level.js` (the one difficulty setting, the timing word, the landing point).
-View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `figures.js` (private figure model, to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
+View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `rigfigures.js` (figures on the engine rig; the ball is `ball.js`; to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
 Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `core/pad.js`, `body.touch` phone layout in `index.html`, screens, cutscenes, quality tiers; debug hook `window.__tennis` with `m`, `state`, `camera`, `until(fn)`, `step(n)`), `index.html` (HUD and menu).
 
 | Tool | What it does |
