@@ -23,7 +23,7 @@ export const CHAIR = { x: NET_HALF + 1.1, z: 0, seatY: 2.15 };                 /
 export const BENCH = [[-(BX - 1.5), -3.6], [-(BX - 1.5), 3.6]];               // the players' chairs, facing +x
 export const ROOF_Y = 38;
 
-const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058 };
+const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058, palmsprings: 0xb8a37c, montecarlo: 0xa89c88, tokyo: 0x3c4048, halle: 0x6a8a52 };
 const SPONSORS = [['NOVAFLEX', '#e8322b'], ['AEROLINE', '#2f6fd8'], ['KITE BANK', '#10a58a'], ['ORBITAL', '#f2b705'], ['SOLIS ENERGY', '#ff7a1a'], ['PRIMEWATCH', '#8a4fd8'], ['ALTO MOTORS', '#d8d8de'], ['FJORD TEA', '#2fb25a']];
 
 // ------------------------------------------------------------ the court canvas
@@ -59,10 +59,10 @@ export function paintCourt(venue, px = 12, wet = false) {
       g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.06), 0.45); rect(-COURT.halfWD, -COURT.halfL, COURT.halfWD, COURT.halfL);
     }
     // the tournament's name on the surround behind each baseline (the near copy faces the camera at the far end of the court)
-    g.save(); g.font = `800 ${Math.round(1.55 * px)}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
-    const name = venue.tournament.toUpperCase();
+    const name = venue.tournament.toUpperCase(); g.font = `800 ${Math.round(1.55 * px)}px "Helvetica Neue",Arial,sans-serif`; const fitPx = Math.min(Math.round(1.55 * px), Math.floor(1.55 * px * 15 * px / Math.max(1, ((g.measureText(name) || {}).width || 1))));   // a long name shrinks to fit
+    g.save(); g.font = `800 ${fitPx}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
     g.translate(X(0), Z(-(COURT.halfL + 3.1))); g.fillText(name, 0, 0); g.restore();
-    g.save(); g.font = `800 ${Math.round(1.55 * px)}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
+    g.save(); g.font = `800 ${fitPx}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
     g.translate(X(0), Z(COURT.halfL + 3.1)); g.rotate(Math.PI); g.fillText(name, 0, 0); g.restore();
   }
   // Slice 2.2, wear by surface: where players really stand and slide. Painted under the lines, a few hundred strokes on the canvas, no extra draw calls.
@@ -119,7 +119,8 @@ function wallTexture(venue) {
   else if (venue.surface === 'clay') { g.fillStyle = 'rgba(255,255,255,0.06)'; for (let x = 0; x < 1024; x += 64) g.fillRect(x, 0, 2, 128); }
   g.fillStyle = hexs(L.trim); g.fillRect(0, 118, 1024, 10);
   g.fillStyle = hexs(L.boardText); g.globalAlpha = 0.86; g.font = '800 50px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (venue.surface !== 'grass') { g.fillText(venue.tournament.toUpperCase(), 256, 58); g.fillText(venue.tournament.toUpperCase(), 768, 58); } else { g.fillText(venue.short, 512, 58); }
+  const nm = venue.tournament.toUpperCase(), wMax = 470, tw = (g.measureText(nm) || {}).width || 1; if (tw > wMax) g.font = `800 ${Math.floor(50 * wMax / tw)}px "Helvetica Neue",Arial,sans-serif`;   // a long name shrinks to fit its half of the wall
+  if (venue.surface !== 'grass') { g.fillText(nm, 256, 58); g.fillText(nm, 768, 58); } else { g.fillText(venue.short, 512, 58); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function seatTexture(venue) {
@@ -312,6 +313,16 @@ function buildLights(venue, look) {
   return grp;
 }
 
+/** The drum wall of an indoor venue: the stands' rim up to the roof beam, dark panels with a lit band, so no sky or city shows from inside. */
+function buildDrum(venue) {
+  const t = tierGeom(tiersFor(venue) - 1), Ao = t.A1 + 3.4, Bo = t.B1 + 3.4, L = venue.look, cv = canvas(512, 256), g = cv.getContext('2d');
+  g.fillStyle = '#161b28'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#222a3c'; for (let x = 0; x < 512; x += 32) g.fillRect(x, 0, 3, 256);
+  g.fillStyle = hexs(L.trim); g.globalAlpha = 0.9; g.fillRect(0, 150, 512, 5); g.globalAlpha = 1; g.fillStyle = '#ffe9c0'; for (let x = 0; x < 512; x += 16) g.fillRect(x + 2, 100, 12, 30);
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  const r = ring(Ao, Bo, 160), m = new THREE.Mesh(strip(lift(r, t.y1 + 0.5), lift(r, ROOF_Y - 0.4), 14), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  return m;
+}
+
 /** The roof: two sliding panels and the fixed ring beam. `k` 0 open .. 1 closed. */
 function buildRoof(venue) {
   const grp = new THREE.Group(), tiers = tiersFor(venue), t = tierGeom(tiers - 1), Ao = t.A1 + 3.4, Bo = t.B1 + 3.4, L = venue.look;
@@ -440,7 +451,7 @@ function groundMaterial(tex, surface) {
  * Build the whole arena. `opts`: { tier, time, weather, aId, bId, homeId, seed }. Returns { group, look, crowd, fx, roof, rain, board, step(now, mood, wave), setWeather, dispose }.
  */
 export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut } = {}) {
-  const shut = roofShut ?? (!!venue.roof && weather === 'rain'), look = lookFor(time, weather, shut), grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
+  const shut = roofShut ?? (!!venue.roof && (!!venue.indoor || weather === 'rain')), look = lookFor(time, weather, shut, !!venue.indoor), grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   grp.add(buildNet(venue), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look));
@@ -449,15 +460,16 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const fx = buildFx(venue, look); grp.add(fx.group);
   const vb = buildVideoBoards(venue); grp.add(vb.group);
   const roof = venue.roof ? buildRoof(venue) : null; if (roof) { grp.add(roof.group); roof.set(shut, true); }
+  if (venue.indoor) grp.add(buildDrum(venue));
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.MeshLambertMaterial({ color: PLAZA[venue.id] || 0x70747a })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = -0.08; grp.add(plaza);
   const sky = buildSky(look); grp.add(sky.group);
-  grp.add(buildSkyline(venue.skyline, look, forkRng(seed, 'city:' + venue.id)));
+  const city = buildSkyline(venue.skyline, look, forkRng(seed, 'city:' + venue.id), tier); grp.add(city);
   const rain = look.rain ? buildRain(tier) : null; if (rain) grp.add(rain.group);
   return {
     group: grp, look, crowd, fx, roof, rain, board: vb, sky,
     step(now, mood, wave, dt = 0.016, cam = null) {
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
-      sky.update(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
+      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
     },
     dispose() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
   };

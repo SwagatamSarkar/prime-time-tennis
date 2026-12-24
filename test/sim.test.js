@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { simulate } from '../src/game.js';
-import { VENUES } from '../src/courts.js';
+import { ALL_VENUES as VENUES } from '../src/courts.js';
 import { PLAYERS } from '../src/roster.js';
 
 const run = (seed, venue, a, b, format = 'quick') => { seedRandom(seed); return simulate({ venue, players: [a, b], format, difficulty: 'pro', firstServer: seed % 2 }); };

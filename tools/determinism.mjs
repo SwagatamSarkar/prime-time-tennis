@@ -10,7 +10,7 @@ import { DIFFICULTY } from '../src/roster.js';
 
 const SEEDS = Number(process.env.SEEDS || 3);
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
-const VENUES = ['melbourne', 'paris', 'london', 'newyork'];   // hard, clay, grass, hard
+const VENUES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'halle'];   // hard, clay, grass, hard, then the events: hard, clay, indoor hard, grass
 const jobs = [];
 for (const venue of VENUES) for (const difficulty of Object.keys(DIFFICULTY)) for (let i = 0; i < SEEDS; i++) jobs.push({ venue, difficulty, format: 'quick', seed: 1000 + i * 7919 });
 for (let i = 0; i < SEEDS; i++) { jobs.push({ venue: 'paris', difficulty: 'pro', format: 'set', seed: 5000 + i * 31 }); jobs.push({ venue: 'london', difficulty: 'pro', format: 'quick', doubles: true, seed: 9000 + i * 17 }); }

@@ -41,39 +41,83 @@ export const WEATHER_LABEL = { clear: 'Clear', overcast: 'Overcast', rain: 'Rain
  */
 export const VENUES = [
   {
-    id: 'melbourne', tournament: 'Melbourne Open', short: 'MEL', venue: 'Yarra Park Arena', city: 'Melbourne', country: 'Australia', cc: 'AUS',
+    id: 'melbourne', lon: 144.96, lat: -37.81, backdrop: ['city', 'water', 'hills'], tournament: 'Melbourne Open', short: 'MEL', venue: 'Yarra Park Arena', city: 'Melbourne', country: 'Australia', cc: 'AUS',
     month: 'January', surface: 'hard', time: 'night', roof: true, capacity: 1.0, climate: { clear: 0.7, overcast: 0.2, rain: 0.1 },
     tagline: 'Summer under the lights', skyline: 'melbourne',
     look: { court: 0x2f74c0, surround: 0x1b4f8f, lines: 0xffffff, wall: 0x143a6a, board: 0x0f2c52, boardText: 0xe9f2ff, seat: 0x2a7fb8, seat2: 0x1f5f94, stand: 0x2d3a4e, trim: 0x59b8ff, net: 0x101820 },
     whites: false,
   },
   {
-    id: 'paris', tournament: 'Paris Open', short: 'PAR', venue: 'Stade du Bois', city: 'Paris', country: 'France', cc: 'FRA',
+    id: 'paris', lon: 2.35, lat: 48.86, backdrop: ['city', 'tower', 'hills'], tournament: 'Paris Open', short: 'PAR', venue: 'Stade du Bois', city: 'Paris', country: 'France', cc: 'FRA',
     month: 'June', surface: 'clay', time: 'day', roof: false, capacity: 0.85, climate: { clear: 0.55, overcast: 0.35, rain: 0.1 },
     tagline: 'The red clay of the Bois', skyline: 'paris',
     look: { court: 0xc4592f, surround: 0xb34d26, lines: 0xf7f2e8, wall: 0x1e4a34, board: 0x1b4632, boardText: 0xf4efe0, seat: 0x3d6a52, seat2: 0xc9c2ae, stand: 0x8a8c7e, trim: 0xe2b34a, net: 0xf0eee6 },
     whites: false,
   },
   {
-    id: 'london', tournament: 'London Championships', short: 'LON', venue: 'Southfields Centre Court', city: 'London', country: 'United Kingdom', cc: 'GBR',
+    id: 'london', lon: -0.13, lat: 51.51, backdrop: ['city', 'water', 'park'], tournament: 'London Championships', short: 'LON', venue: 'Southfields Centre Court', city: 'London', country: 'United Kingdom', cc: 'GBR',
     month: 'July', surface: 'grass', time: 'day', roof: true, capacity: 0.8, climate: { clear: 0.45, overcast: 0.4, rain: 0.15 },
     tagline: 'Whites on the lawn', skyline: 'london',
     look: { court: 0x4f8f3e, surround: 0x3a7432, lines: 0xffffff, wall: 0x1f3d2a, board: 0x1f3a2c, boardText: 0xf1ecf8, seat: 0x244f3a, seat2: 0x2f6048, stand: 0x4c4a56, trim: 0x8e5ec8, net: 0x101010 },
     whites: true,
   },
   {
-    id: 'newyork', tournament: 'New York Open', short: 'NYC', venue: 'Meadows Stadium', city: 'New York', country: 'United States', cc: 'USA',
+    id: 'newyork', lon: -74.0, lat: 40.71, backdrop: ['city', 'water', 'bridge'], tournament: 'New York Open', short: 'NYC', venue: 'Meadows Stadium', city: 'New York', country: 'United States', cc: 'USA',
     month: 'September', surface: 'hard', time: 'night', roof: true, capacity: 1.15, climate: { clear: 0.65, overcast: 0.2, rain: 0.15 },
     tagline: 'Night session in the big bowl', skyline: 'newyork',
     look: { court: 0x2a5aa6, surround: 0x3f7f56, lines: 0xffffff, wall: 0x14305a, board: 0x0f2548, boardText: 0xffe9a8, seat: 0x3a5ea0, seat2: 0x2a4a86, stand: 0x2c3442, trim: 0xffc94a, net: 0x0a0e18 },
     whites: false,
   },
 ];
-export const venueById = (id) => VENUES.find((v) => v.id === id) || VENUES[0];
+
+/**
+ * The other stops of the tour (slice 3.7): ATP-style events on generic names (real cities, invented tournaments and arenas, no logos).
+ * They are not in `VENUES`, so the Grand Slam tour (which indexes it) and the daily match keep their four. `indoor` means the roof is always shut and the weather stays outside.
+ */
+export const EVENTS = [
+  {
+    id: 'palmsprings', lon: -116.54, lat: 33.83, backdrop: ['desert', 'mountains', 'palms'], tournament: 'Desert Valley Masters', short: 'PSP', venue: 'Sunrise Valley Stadium', city: 'Palm Springs', country: 'United States', cc: 'USA',
+    month: 'March', surface: 'hard', time: 'day', roof: false, capacity: 0.9, climate: { clear: 0.86, overcast: 0.12, rain: 0.02 },
+    tagline: 'Snow on the peaks, palms on the lawn', skyline: 'palmsprings',
+    look: { court: 0x3a86b8, surround: 0x4f9aa8, lines: 0xffffff, wall: 0x7a4a2e, board: 0x5a3320, boardText: 0xfbe9d0, seat: 0xd2a15e, seat2: 0xb87a3c, stand: 0xcdb89a, trim: 0xe8873a, net: 0x1a1a1a },
+    whites: false,
+  },
+  {
+    id: 'montecarlo', lon: 7.42, lat: 43.74, backdrop: ['sea', 'hills', 'yachts'], tournament: 'Riviera Open', short: 'MON', venue: 'Corniche Country Club', city: 'Monte Carlo', country: 'Monaco', cc: 'MON',
+    month: 'April', surface: 'clay', time: 'day', roof: false, capacity: 0.7, climate: { clear: 0.6, overcast: 0.3, rain: 0.1 },
+    tagline: 'Red clay above the harbour', skyline: 'montecarlo',
+    look: { court: 0xb8512a, surround: 0xa8472a, lines: 0xf7f2e8, wall: 0x1f3b5c, board: 0x16324f, boardText: 0xf6efdc, seat: 0x2f5d86, seat2: 0xe8e2d0, stand: 0xd9d0bc, trim: 0xe2c36a, net: 0xf0eee6 },
+    whites: false,
+  },
+  {
+    id: 'tokyo', lon: 139.69, lat: 35.69, backdrop: ['city', 'tower', 'bay'], tournament: 'Capital Indoor Cup', short: 'TYO', venue: 'Bayside Dome', city: 'Tokyo', country: 'Japan', cc: 'JPN',
+    month: 'October', surface: 'hard', time: 'night', roof: true, indoor: true, capacity: 0.95, climate: { clear: 1, overcast: 0, rain: 0 },
+    tagline: 'Indoors, under the lights', skyline: 'tokyo',
+    look: { court: 0x2f6b5e, surround: 0x1f4a40, lines: 0xffffff, wall: 0x1a1f2a, board: 0x10151f, boardText: 0xffd9e0, seat: 0xb23a5a, seat2: 0x7a2840, stand: 0x2a2e3a, trim: 0xff6a8a, net: 0x0a0a10 },
+    whites: false,
+  },
+  {
+    id: 'halle', lon: 8.36, lat: 52.06, backdrop: ['park', 'town', 'hills'], tournament: 'Westfield Grass Open', short: 'HAL', venue: 'Parkland Tennis Garden', city: 'Halle', country: 'Germany', cc: 'DEU',
+    month: 'June', surface: 'grass', time: 'day', roof: false, capacity: 0.6, climate: { clear: 0.5, overcast: 0.35, rain: 0.15 },
+    tagline: 'Grass in the park',  skyline: 'halle',
+    look: { court: 0x5a9a42, surround: 0x3f7a35, lines: 0xffffff, wall: 0x24402c, board: 0x20402e, boardText: 0xf7f3e0, seat: 0x2d5a3e, seat2: 0xd8d2bc, stand: 0x6a6a62, trim: 0xd8b84a, net: 0x101010 },
+    whites: false,
+  },
+];
+/** Every venue the picker, Surprise me and shared links know: the four slams, then the events. */
+export const ALL_VENUES = [...VENUES, ...EVENTS];
+export const venueById = (id) => ALL_VENUES.find((v) => v.id === id) || VENUES[0];
+export const isSlam = (v) => VENUES.includes(v);
 export const surfaceOf = (venue) => SURFACES[venue.surface];
+
+/** The surface filter chips in the picker. */
+export const SURFACE_FILTERS = ['all', 'hard', 'clay', 'grass', 'indoor'];
+export const matchesFilter = (v, f) => f === 'all' || (f === 'indoor' ? !!v.indoor : v.surface === f);
 
 /** The round names, final first (a seeded draw picks how far into the draw this match is). */
 export const ROUNDS = ['Final', 'Semi-final', 'Quarter-final', 'Fourth round', 'Third round', 'Second round', 'First round'];
+
+export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'halle'];
 
 /** Problems with a venue entry (an empty list means it is fine). Used by the tests. */
 export function validateVenue(v) {
@@ -84,7 +128,10 @@ export function validateVenue(v) {
   need(v.look && ['court', 'surround', 'lines', 'wall', 'board', 'seat', 'stand'].every((k) => Number.isInteger(v.look[k])), 'look');
   need(v.climate && Math.abs(Object.values(v.climate).reduce((a, b) => a + b, 0) - 1) < 1e-6, 'climate sums to 1');
   need(v.capacity > 0.4 && v.capacity < 1.5, 'capacity');
-  need(['melbourne', 'paris', 'london', 'newyork'].includes(v.skyline), 'skyline');
+  need(SKYLINES.includes(v.skyline), 'skyline');
+  need(Array.isArray(v.backdrop) && v.backdrop.length >= 2, 'backdrop tags');
+  need(Number.isFinite(v.lon) && Number.isFinite(v.lat) && Math.abs(v.lon) <= 180 && Math.abs(v.lat) <= 90, 'map position');
+  need(!v.indoor || (v.roof && v.climate.clear === 1), 'indoor means a roof and clear weather');
   return errs;
 }
 

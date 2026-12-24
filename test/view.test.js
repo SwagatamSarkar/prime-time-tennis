@@ -5,7 +5,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const { buildArena, tierGeom, tiersFor, STAND, BX, BZ } = await import('../src/view.js');
 const THREE = await import('three');
 const { buildFigure, dress, pose, uniform } = await import('../src/rigfigures.js');
-const { VENUES } = await import('../src/courts.js');
+const { ALL_VENUES: VENUES } = await import('../src/courts.js');
 const { PLAYERS } = await import('../src/roster.js');
 
 test('every venue builds in every weather and time with a crowd, a net and a skyline', () => {
@@ -14,6 +14,20 @@ test('every venue builds in every weather and time with a crowd, a net and a sky
     assert.ok(a.group.children.length > 8, `${v.id} children`); assert.ok(a.crowd.count > 200, `${v.id} crowd`);
     a.step(1000, { a: 0.2, b: -0.1, neutral: 0 }, -9, 0.016, null); a.fx.puff(0, 0, 0, {}); a.fx.mark(1, 2, 1, 0, v.surface);
     assert.equal(!!a.roof, !!v.roof); a.dispose();
+  }
+});
+
+test('an indoor venue keeps its roof shut in every weather, with a drum wall; the sky life steps', () => {
+  const tokyo = VENUES.find((v) => v.indoor), open = VENUES.find((v) => v.roof && !v.indoor);
+  for (const weather of ['clear', 'rain']) { const a = buildArena(tokyo, { tier: 'low', time: 'day', weather, aId: 'moretti', bId: 'ferrer', seed: 3 }); assert.ok(a.look.roofShut, 'shut'); assert.equal(a.roof.state.to, 1); assert.equal(a.look.rain, 0); a.dispose(); }
+  const a = buildArena(open, { tier: 'low', time: 'day', weather: 'clear', aId: 'moretti', bId: 'ferrer', seed: 3 }); assert.equal(a.roof.state.to, 0); a.dispose();
+});
+
+test('the backdrops: each skyline builds on both tiers (the low tier is lighter) and its step moves the sky life', () => {
+  for (const v of VENUES) {
+    const lo = buildArena(v, { tier: 'low', time: 'dusk', weather: 'clear', aId: 'moretti', bId: 'ferrer', seed: 5 }), hi = buildArena(v, { tier: 'standard', time: 'dusk', weather: 'clear', aId: 'moretti', bId: 'ferrer', seed: 5 });
+    const count = (a) => { let n = 0; a.group.traverse((o) => { if (o.isMesh || o.isInstancedMesh) n++; }); return n; };
+    assert.ok(count(lo) <= count(hi), `${v.id} low is no heavier`); lo.step(5000, { a: 0, b: 0, neutral: 0 }, -9, 0.016, null); hi.dispose(); lo.dispose();
   }
 });
 

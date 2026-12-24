@@ -25,7 +25,7 @@ The page opens on a splash (a slow flight round Melbourne; any tap or key skips 
 
 Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 
-URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
+URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|halle`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
 
 ## Checks (slice 1.1)
 All of these run in CI (`.github/workflows/checks.yml`). The first two need no browser.
@@ -33,10 +33,11 @@ All of these run in CI (`.github/workflows/checks.yml`). The first two need no b
 | Command | What it checks | Time |
 | --- | --- | --- |
 | `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 15 s |
-| `node tools/fingerprints.mjs` | 26 hashes of venue data, ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
+| `node tools/fingerprints.mjs` | 42 hashes of venue data (eight venues), ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
 | `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors). Reports only; the baseline and drift check arrive in slice 1.6 | seconds |
 | `node tools/smoke.cjs` | the splash (a key skips it), the menu screens by keyboard, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |
 | `node tools/mobile.cjs` | emulated phone (844x390, 932x430, 667x375, portrait): controls on screen and not overlapping, players not off screen or under the HUD, a touch on a shot button. **A gate since slice 1.3: zero findings** | 1.5 min |
+| `node tools/venueshots.cjs` | backdrop sheet: the city cutaway at three angles and a fly-over frame for each venue (`VENUES=`, `TIME=`, `WEATHER=`, `QUALITY=low`). Judge a backdrop change here |
 | `node tools/closeshots.cjs` | close-up sheet: the isoA, isoB and server close shots on desktop (`YOU=vasquez OPP=thornton` for women). Judge a figure art change here as well as on the lookshots | 1 min |
 | `node tools/motionshots.cjs` | motion test: watches a match and crops each stroke (serve, forehand, backhand, volley, smash) as it plays into a strip of frames with the swing phase on each (`CAM=gameplay|broadcast`, `DESK=1` for desktop else phone size, `FRAMES=`, `OUT=`). Software GL says nothing about frame rate | 3 min |
 | `node tools/numbers/nodes.mjs` | figure cost on court by tier: nodes, draw calls, shadow calls, triangles (no browser) | 1 s |

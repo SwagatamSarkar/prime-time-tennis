@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { VENUES, SURFACES } from '../src/courts.js';
+import { VENUES, ALL_VENUES, SURFACES } from '../src/courts.js';
 import { DIFFICULTY } from '../src/roster.js';
 import * as P from '../src/physics.js';
 import * as R from '../src/rules.js';
@@ -26,7 +26,7 @@ const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 const f = (v) => (Number.isFinite(v) ? v.toFixed(4) : String(v));
 const prints = {};
 
-for (const v of VENUES) prints[`venue/${v.id}`] = hash(JSON.stringify([v.surface, v.time, v.roof, v.whites, v.id]));
+for (const v of ALL_VENUES) prints[`venue/${v.id}`] = hash(JSON.stringify([v.surface, v.time, v.roof, v.whites, v.id]));
 for (const s of Object.values(SURFACES)) {
   const rows = [];
   for (const [vx, vy, vz, wx] of [[0, 3, -30, -180], [4, 6, -38, 220], [-3, 8, -20, 0]]) {
@@ -44,7 +44,7 @@ for (const s of Object.values(SURFACES)) {
   for (const [a, b] of [[[0, 1, 11], [3, 0, -8]], [[-2, 1.2, -11], [1, 0, 9]], [[5, 0.4, 12], [-4, 0, -10]]]) { const s = P.solveShot({ x: a[0], y: a[1], z: a[2] }, { x: b[0], z: b[2] }, { topRpm: 1800 }); rows.push(JSON.stringify(s, (k, v) => (typeof v === 'number' ? Number(v.toFixed(4)) : v))); }
   prints.solve = hash(rows.join('|'));
 }
-for (const v of VENUES) for (const d of Object.keys(DIFFICULTY)) prints[`match/${v.id}/${d}`] = hash([11, 222, 3333].map((seed) => playMatch(seed, { venue: v.id, difficulty: d, format: 'quick' }).trace.join('|')).join('||'));
+for (const v of ALL_VENUES) for (const d of Object.keys(DIFFICULTY)) prints[`match/${v.id}/${d}`] = hash([11, 222, 3333].map((seed) => playMatch(seed, { venue: v.id, difficulty: d, format: 'quick' }).trace.join('|')).join('||'));
 for (const v of ['paris', 'london']) prints[`doubles/${v}`] = hash([7, 77].map((seed) => playMatch(seed, { venue: v, doubles: true, format: 'quick' }).trace.join('|')).join('||'));
 {
   const rows = [], A = { rA: 0.7, rB: 0.62 };

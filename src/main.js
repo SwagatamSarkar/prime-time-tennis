@@ -21,9 +21,10 @@ import { Match, TOSS_APEX_T, HOLD_MAX } from './game.js';
 import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDifficulty, landingPoint } from './level.js';
 import { Aids } from './aids.js';
 import { HintCoach, HINTS, normalizeHints } from './hints.js';
-import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
+import { VENUES, ALL_VENUES, SURFACE_FILTERS, matchesFilter, isSlam, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById, statLine } from './roster.js';
-import { nextScreen, menuKeyAction, pickNext, venueSceneSvg } from './menuscreens.js';
+import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, backdropWords } from './menuscreens.js';
+import { REGIONS, ASPECT, regionOf, mapView, mapSvg, pinAt } from './venuemap.js';
 import { FORMATS } from './rules.js';
 import * as R from './rules.js';
 import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look.js';
@@ -231,7 +232,7 @@ async function startGame(setup) {
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
-  const wx = WEATHERS.includes(setup.weather) ? setup.weather : cfg.weather !== 'auto' && WEATHERS.includes(cfg.weather) ? cfg.weather : weatherFor(v, wxRnd);
+  const wx = v.indoor ? 'clear' : WEATHERS.includes(setup.weather) ? setup.weather : cfg.weather !== 'auto' && WEATHERS.includes(cfg.weather) ? cfg.weather : weatherFor(v, wxRnd);
   const tm = TIMES.includes(setup.time) ? setup.time : timeFor(v, cfg.time);
   const fmt = setup.format || cfg.format, mode = setup.mode || 'singles', human = setup.human ?? 0;
   const partner = mode === 'doubles' ? playerById(setup.partner || cfg.partner) : null, opp2 = mode === 'doubles' ? playerById(setup.opp2 || cfg.opp2) : null;
@@ -541,7 +542,7 @@ function drawMeter() {
 
 // ------------------------------------------------------------ the menu
 // ------------------------------------------------------------ the menu screens (slice 3.2): home, setup, settings, help
-let screen = 'home', fromPad = false;
+let screen = 'home', fromPad = false, venueFilter = 'all', venueRegion = null;   // the picker's chips and map view (not saved)
 const esc2 = (v) => esc(String(v));
 const FORMAT_SHORT = { quick: 'Quick set', set: 'One set', best3: 'Best of 3' };
 const seg = (k, label, items, value, sub) => `<div class="seg" role="group" aria-label="${label}"><span class="lbl">${label}</span><div>${items.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${esc2(v)}" aria-pressed="${String(v) === String(value)}">${esc(t)}</button>`).join('')}</div>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</div>`;
@@ -555,23 +556,35 @@ function helpHtml() {
   const read = `<h3>Reading the court</h3><p>A gold marker shows where the ball will first bounce (Easy: until it bounces; Standard: briefly). A ring closes on the ball at the moment to swing (Easy and Standard). After each swing a word tells you how it went: Perfect, Good, Early, Late, Stretched or Cramped. Pro shows only the word. Easy also gives a short hint now and then; turn that off in Settings.</p><h3>Doubles</h3><p>You control the ring; your partner is AI.</p>`;
   return (isTouch() ? touch + keys : keys + touch) + pad + read;
 }
+/** The weather the menu's preview shows: none indoors, else the chosen one or the venue's usual. */
+const menuWeather = (v) => (v.indoor ? 'clear' : cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather);
+const FILTER_LABEL = { all: 'All', hard: 'Hard', clay: 'Clay', grass: 'Grass', indoor: 'Indoor' };
+/** The venue picker (slice 3.7): surface chips, a world map with a pin for each venue (zoomed by region), and a picture card for each venue. */
+function venuePicker() {
+  const narrow = window.matchMedia('(max-width:640px)').matches, aspect = narrow ? 1.7 : ASPECT, region = venueRegion || (narrow ? regionOf(venueById(cfg.venue)) : 'world'), view = mapView(region, ALL_VENUES, aspect);
+  const pins = ALL_VENUES.map((x) => { const at = pinAt(x, view); return at ? `<button type="button" class="pin${matchesFilter(x, venueFilter) ? '' : ' dim'}" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}" aria-label="${esc(x.city)}, ${esc(x.tournament)}" style="left:${at.left}%;top:${at.top}%"><b>${esc(x.city)}</b></button>` : ''; }).join('');
+  const chips = SURFACE_FILTERS.map((f) => `<button type="button" data-k="vfilter" data-v="${f}" aria-pressed="${f === venueFilter}">${FILTER_LABEL[f]}</button>`).join('');
+  const regions = REGIONS.map(([id, t]) => `<button type="button" data-k="vregion" data-v="${id}" aria-pressed="${id === region}">${esc(t)}</button>`).join('');
+  const cards = ALL_VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}"${matchesFilter(x, venueFilter) || x.id === cfg.venue ? '' : ' hidden'}>${venueSceneSvg(x, x.time)}${isSlam(x) ? '<i>Grand Slam</i>' : x.indoor ? '<i>Indoor</i>' : ''}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}${x.indoor ? ' · indoor' : ''}</span><em>${esc(backdropWords(x))}</em></button>`).join('');
+  return `<div><div class="vhead"><span class="lbl">Venue</span><div class="chips" role="group" aria-label="Filter venues">${chips}</div></div><div id="vmap" style="aspect-ratio:${aspect}/1">${mapSvg(view)}${pins}</div><div class="chips" id="vregion" role="group" aria-label="Map region">${regions}</div><div id="venues">${cards}</div></div>`;
+}
 function renderMenu() {
   fixCfg();
   const menu = $('menu'); menu.dataset.screen = screen;
   const you = playerById(cfg.you), opp = playerById(cfg.opp), lv = levelOf(firstRun && cfg.level === DEFAULT_LEVEL ? 'easy' : cfg.level);
   $('qmSub').textContent = `${you.short} v ${opp.short} · ${venueById(cfg.venue).city} · ${lv.label}`;
   if (screen === 'setup') {
-    const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+    const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = menuWeather(v);
     $('setupBody').innerHTML = [
       seg('mode', 'Match type', [['singles', 'Singles'], ['doubles', 'Doubles'], ['versus', 'Two players']], cfg.mode, { singles: 'You against the AI', doubles: 'You and an AI partner against two AI', versus: 'Two players, one keyboard' }[cfg.mode]),
-      `<div><span class="lbl">Grand slam</span><div id="venues">${VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}">${venueSceneSvg(x, x.time)}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}</span></button>`).join('')}</div></div>`,
-      `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.roof ? ' · roof' : ''}</div>`,
+      venuePicker(),
+      `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(!v.indoor && cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.indoor ? ' · indoor, roof shut' : v.roof ? ' · roof' : ''}</div>`,
       `<div class="grid">${[field('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), field('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
         ...(cfg.mode === 'doubles' ? [field('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), field('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : [])].join('')}</div>`,
       `<div id="cards">${(cfg.mode === 'doubles' ? [you, playerById(cfg.partner), opp, playerById(cfg.opp2)] : [you, opp]).map((p) => `<div style="border-color:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span><span>${esc(p.tag)}</span></div>`).join('')}</div>`,
       seg('format', 'Format', Object.values(FORMATS).map((f) => [f.id, FORMAT_SHORT[f.id] || f.label]), cfg.format, FORMATS[cfg.format].label),
       seg('level', 'Difficulty', LEVEL_IDS.map((k) => [k, LEVELS[k].label]), cfg.level, LEVELS[cfg.level].short),
-      `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
+      `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${v.indoor ? field('weather', 'Weather', [['clear', 'Indoors: none']], 'clear').replace('<select', '<select disabled') : field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
     ].join('');
   } else if (screen === 'settings') {
     $('settingsBody').innerHTML = [
@@ -583,14 +596,21 @@ function renderMenu() {
     ].join('');
   } else if (screen === 'help') $('helpBody').innerHTML = helpHtml();
 }
+/** Run a menu redraw and put the focus back on the control that had it (a pin and a card of one venue are told apart by their class). */
+function refocus(redraw) {
+  const a = document.activeElement, pin = a && a.classList && a.classList.contains('pin') ? '.pin' : '', keep = a && a.closest && a.closest('#menu') ? (a.dataset && a.dataset.k ? `${pin || ''}[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]${pin ? '' : ':not(.pin)'}` : a.id ? '#' + a.id : null) : null;
+  redraw(); if (keep) { const e = $('menu').querySelector(keep); if (e) e.focus({ preventScroll: true }); }
+}
 function setCfg(k, v) {
+  if (k === 'vfilter' || k === 'vregion') { if (k === 'vfilter') venueFilter = v; else venueRegion = v; refocus(() => renderMenu()); return; }   // picker view only: nothing to save
   cfg[k] = k === 'volume' ? Number(v) : v;
   if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
   saveCfg();
-  const a = document.activeElement, keep = a && a.closest && a.closest('#menu') ? (a.dataset && a.dataset.k ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : a.id ? '#' + a.id : null) : null;
-  renderMenu(); if (keep) { const e = $('menu').querySelector(keep); if (e) e.focus({ preventScroll: true }); }
+  refocus(() => renderMenu());
   if (k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
 }
+let mapNarrow = null;
+window.addEventListener('resize', () => { const n = window.matchMedia('(max-width:640px)').matches; if (mapNarrow !== null && n !== mapNarrow && screen === 'setup' && menuOpen()) refocus(() => renderMenu()); mapNarrow = n; });   // the map is drawn for the screen's shape
 const menuOpen = () => state === 'menu' && $('menu').style.display === 'flex';
 const menuControls = () => [...$('menu').querySelectorAll(`#s-${screen} button, #s-${screen} select, #s-${screen} summary`)].filter((e) => e.offsetParent !== null && !e.disabled);
 function focusFirst() { const sec = $('s-' + screen), e = sec.querySelector('[aria-pressed=true]') || sec.querySelector('button:not(.back)') || sec.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
@@ -625,7 +645,7 @@ function quick() {
 }
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
 function buildPreview() {
-  const v = venueById(cfg.venue), wx = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+  const v = venueById(cfg.venue), wx = menuWeather(v);
   buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
 }
 function toMenu() {
@@ -654,7 +674,7 @@ function openMenuFromSplash() {
   if (state !== 'splash') return;
   $('splash').style.display = 'none'; sound.init(); sound.sting('open'); go('menu'); $('menu').style.display = 'flex'; showHome();
   director.cut('orbit'); if (!reduceMotion) { $('wipe').className = 'go'; setTimeout(() => { $('wipe').className = ''; }, 520); }
-  const v = venueById(cfg.venue), wx = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+  const v = venueById(cfg.venue), wx = menuWeather(v);
   if (v.id !== SPLASH.venue || timeFor(v, cfg.time) !== SPLASH.time || wx !== SPLASH.weather) buildPreview();   // the splash's own scene already is the preview when the choice matches
 }
 function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') $('stick').style.display = isTouch() ? 'block' : 'none'; }
@@ -667,7 +687,7 @@ $('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), hum
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: 0 }); };
 $('watch').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), mode: cfg.mode === 'versus' ? 'singles' : cfg.mode, human: -1 });
 $('tourBtn').onclick = () => showTour();
-$('random').onclick = () => { const v = VENUES[(Math.random() * VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
+$('random').onclick = () => { const v = ALL_VENUES[(Math.random() * ALL_VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
 
 // ------------------------------------------------------------ the Grand Slam tour
 let tour = null, tourNote = '';

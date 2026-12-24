@@ -122,6 +122,19 @@
     .vc{display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:10px;background:#0e1623d9;border:2px solid transparent;text-align:left}
     .vc svg{display:block;width:100%;height:auto;aspect-ratio:16/9}.vc b{padding:6px 10px 0;font-size:14px}.vc span{padding:0 10px 8px;font-size:11.5px;font-weight:500;color:var(--dim)}
     .vc[aria-pressed=true]{border-color:var(--gold)}
+    .vc{position:relative}.vc i{font-style:normal;position:absolute;top:6px;left:6px;padding:1px 7px;border-radius:99px;background:#0b1018c9;color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+    .vc em{font-style:normal;padding:0 10px 8px;font-size:11px;color:#9fb0c4;margin-top:-6px}.vc[hidden]{display:none}
+    .vhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px}.vhead .lbl{margin:0}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:6px 14px;background:#ffffff1c;font-size:13.5px}.chips button[aria-pressed=true]{background:var(--gold);color:#1e2400}
+    #vmap{position:relative;border-radius:10px;overflow:hidden;background:#0b1c33;border:1px solid #ffffff22}
+    #vmap>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+    #vmap .pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border-radius:50%;background:none;border:0;display:flex;align-items:center;justify-content:center}
+    #vmap .pin::before{content:"";width:13px;height:13px;border-radius:50%;background:#e8eef7;border:2px solid #0b1c33;box-shadow:0 0 0 1px #ffffff66;transition:transform .15s}
+    #vmap .pin[aria-pressed=true]::before{background:var(--gold);transform:scale(1.5);box-shadow:0 0 0 3px #d9ee3c55}
+    #vmap .pin.dim::before{opacity:.35}
+    #vmap .pin b{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);white-space:nowrap;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#0b1018e6;color:#fff;pointer-events:none}
+    #vmap .pin:not([aria-pressed=true]) b{display:none}
+    #vregion{margin-top:6px}
     #setupBody,#settingsBody{display:flex;flex-direction:column;gap:14px}
     #setupBody select,#settingsBody select{min-height:44px;width:100%;background:#1b2535;font-size:15px}
     .field{display:flex;flex-direction:column}
