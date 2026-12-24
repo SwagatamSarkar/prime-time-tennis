@@ -19,6 +19,7 @@ import { Aids } from './aids.js';
 import { HintCoach, HINTS, normalizeHints } from './hints.js';
 import { VENUES, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById, statLine } from './roster.js';
+import { nextScreen, menuKeyAction, pickNext, venueSceneSvg } from './menuscreens.js';
 import { FORMATS } from './rules.js';
 import * as R from './rules.js';
 import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look.js';
@@ -405,6 +406,7 @@ function challengeKey(who) {
   if (!m.challenge(who)) bc.caption(m.chal[m.pl[who].team] > 0 ? 'Nothing to challenge there' : 'No challenges left this set', 1400);
 }
 addEventListener('keydown', (e) => {
+  if (menuOpen()) { menuKey(e); return; }
   if (state === 'splash') { e.preventDefault(); openMenuFromSplash(); return; }
   const k = e.key.toLowerCase(); if (e.repeat && !/^arrow|^[wasd]$/.test(k)) return;
   keys.add(k); if (guard.blocked) return;
@@ -435,7 +437,7 @@ function pollPad() {
   if (state === 'splash' && pad && pad.buttons.some((b) => b.pressed)) openMenuFromSplash();
   if (!pad && !padHeld.size) return;
   const next = padKeys(pad, padHeld, PAD_BUTTONS), d = padDiff(padHeld, next); padHeld = next;
-  for (const k of d.down) dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+  fromPad = true; for (const k of d.down) dispatchEvent(new KeyboardEvent('keydown', { key: k })); fromPad = false;
   for (const k of d.up) dispatchEvent(new KeyboardEvent('keyup', { key: k }));
 }
 function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
@@ -496,35 +498,88 @@ function drawMeter() {
 }
 
 // ------------------------------------------------------------ the menu
-const opt = (id, label, items, value) => `<label>${label}<select id="o_${id}">${items.map(([v, t]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+// ------------------------------------------------------------ the menu screens (slice 3.2): home, setup, settings, help
+let screen = 'home', fromPad = false;
+const esc2 = (v) => esc(String(v));
+const FORMAT_SHORT = { quick: 'Quick set', set: 'One set', best3: 'Best of 3' };
+const seg = (k, label, items, value, sub) => `<div class="seg" role="group" aria-label="${label}"><span class="lbl">${label}</span><div>${items.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${esc2(v)}" aria-pressed="${String(v) === String(value)}">${esc(t)}</button>`).join('')}</div>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</div>`;
+const field = (id, label, items, value) => `<label class="field"><span class="lbl">${label}</span><select id="o_${id}">${items.map(([v, t]) => `<option value="${esc2(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const playerItems = () => PLAYERS.map((p) => [p.id, `${p.name} (${p.cc}, ${p.draw === 'men' ? 'men' : 'women'}, No. ${p.rank})`]);
+const firstRun = (() => { try { return !('level' in JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { return true; } })();   // no level ever saved: nothing has been chosen yet
+function helpHtml() {
+  const touch = `<h3>Touch</h3><p>Drag the stick (bottom left) to move and aim. Tap a shot button as the ball reaches you; hold it a moment for more power and more risk, slide off to cancel. To serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right.</p>`;
+  const keys = `<h3>Keyboard</h3><p><kbd>Arrows</kbd> or <kbd>WASD</kbd> move you and aim. <kbd>J</kbd> topspin, <kbd>K</kbd> flat, <kbd>L</kbd> slice, <kbd>I</kbd> lob, <kbd>O</kbd> drop shot; hold a key for power. To serve, press J, K or L to toss, then again as the ball reaches the top. <kbd>X</kbd> challenges a line call (3 a set), <kbd>R</kbd> replays, <kbd>C</kbd> changes camera, <kbd>Esc</kbd> pauses. Two players: P1 WASD and F G H T Y, P2 arrows and J K L I O.</p>`;
+  const pad = `<h3>Gamepad</h3><p>Stick or D-pad moves; A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop shot, left bumper challenge, Select camera, Start pause. In the menus the D-pad moves, A selects and B goes back.</p>`;
+  const read = `<h3>Reading the court</h3><p>A gold marker shows where the ball will first bounce (Easy: until it bounces; Standard: briefly). A ring closes on the ball at the moment to swing (Easy and Standard). After each swing a word tells you how it went: Perfect, Good, Early, Late, Stretched or Cramped. Pro shows only the word. Easy also gives a short hint now and then; turn that off in Settings.</p><h3>Doubles</h3><p>You control the ring; your partner is AI.</p>`;
+  return (isTouch() ? touch + keys : keys + touch) + pad + read;
+}
 function renderMenu() {
   fixCfg();
-  $('opts').innerHTML = [
-    opt('mode', 'Match type', [['singles', 'Singles: you against the AI'], ['doubles', 'Doubles: you and an AI partner against two AI'], ['versus', 'Two players, one keyboard (singles)']], cfg.mode),
-    opt('venue', 'Grand slam', VENUES.map((v) => [v.id, `${v.tournament} — ${v.city} (${v.surface})`]), cfg.venue),
-    opt('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), opt('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
-    ...(cfg.mode === 'doubles' ? [opt('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), opt('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : []),
-    opt('format', 'Format', Object.values(FORMATS).map((f) => [f.id, f.label]), cfg.format), opt('level', 'Difficulty', LEVEL_IDS.map((k) => [k, `${LEVELS[k].label}: ${LEVELS[k].short}`]), cfg.level),
-    opt('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
-    opt('camera', 'Camera', [['broadcast', 'Broadcast (still, high, both players)'], ['gameplay', 'Gameplay (close behind you)'], ['classic', 'Classic (the earlier TV camera)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
-    opt('hints', 'Hints (Easy only)', [['on', 'On: a short tip now and then'], ['off', 'Hints off']], cfg.hints),
-    opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
-    `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
-  ].join('');
-  for (const k of Object.keys(DEFAULTS)) {
-    const el = $('o_' + k); if (!el) continue;
-    el.onchange = () => { cfg[k] = k === 'volume' ? Number(el.value) : el.value; if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; saveCfg(); renderMenu(); if (k === 'venue' || k === 'time' || k === 'weather') schedulePreview(); };
-  }
-  venueCard(); cards();
+  const menu = $('menu'); menu.dataset.screen = screen;
+  const you = playerById(cfg.you), opp = playerById(cfg.opp), lv = levelOf(firstRun && cfg.level === DEFAULT_LEVEL ? 'easy' : cfg.level);
+  $('qmSub').textContent = `${you.short} v ${opp.short} · ${venueById(cfg.venue).city} · ${lv.label}`;
+  if (screen === 'setup') {
+    const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+    $('setupBody').innerHTML = [
+      seg('mode', 'Match type', [['singles', 'Singles'], ['doubles', 'Doubles'], ['versus', 'Two players']], cfg.mode, { singles: 'You against the AI', doubles: 'You and an AI partner against two AI', versus: 'Two players, one keyboard' }[cfg.mode]),
+      `<div><span class="lbl">Grand slam</span><div id="venues">${VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}">${venueSceneSvg(x, x.time)}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}</span></button>`).join('')}</div></div>`,
+      `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.roof ? ' · roof' : ''}</div>`,
+      `<div class="grid">${[field('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), field('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
+        ...(cfg.mode === 'doubles' ? [field('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), field('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : [])].join('')}</div>`,
+      `<div id="cards">${(cfg.mode === 'doubles' ? [you, playerById(cfg.partner), opp, playerById(cfg.opp2)] : [you, opp]).map((p) => `<div style="border-color:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span><span>${esc(p.tag)}</span></div>`).join('')}</div>`,
+      seg('format', 'Format', Object.values(FORMATS).map((f) => [f.id, FORMAT_SHORT[f.id] || f.label]), cfg.format, FORMATS[cfg.format].label),
+      seg('level', 'Difficulty', LEVEL_IDS.map((k) => [k, LEVELS[k].label]), cfg.level, LEVELS[cfg.level].short),
+      `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
+    ].join('');
+  } else if (screen === 'settings') {
+    $('settingsBody').innerHTML = [
+      seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
+      seg('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+      seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
+      seg('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
+      seg('volume', 'Volume', [0, 25, 50, 80, 100].map((x) => [x, x ? `${x}%` : 'Off']), cfg.volume),
+    ].join('');
+  } else if (screen === 'help') $('helpBody').innerHTML = helpHtml();
 }
-function cards() {
-  const you = playerById(cfg.you), opp = playerById(cfg.opp), list = cfg.mode === 'doubles' ? [you, playerById(cfg.partner), opp, playerById(cfg.opp2)] : [you, opp];
-  $('cards').innerHTML = list.map((p) => `<div style="border-color:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span><span>${esc(p.tag)}</span></div>`).join('');
+function setCfg(k, v) {
+  cfg[k] = k === 'volume' ? Number(v) : v;
+  if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
+  saveCfg();
+  const a = document.activeElement, keep = a && a.closest && a.closest('#menu') ? (a.dataset && a.dataset.k ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : a.id ? '#' + a.id : null) : null;
+  renderMenu(); if (keep) { const e = $('menu').querySelector(keep); if (e) e.focus({ preventScroll: true }); }
+  if (k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
 }
-function venueCard() {
-  const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
-  $('venue').innerHTML = `<b>${esc(v.tournament)}</b><span>${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(v.surface)} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.roof ? ' · roof' : ''}</span>`;
+const menuOpen = () => state === 'menu' && $('menu').style.display === 'flex';
+const menuControls = () => [...$('menu').querySelectorAll(`#s-${screen} button, #s-${screen} select, #s-${screen} summary`)].filter((e) => e.offsetParent !== null && !e.disabled);
+function focusFirst() { const sec = $('s-' + screen), e = sec.querySelector('[aria-pressed=true]') || sec.querySelector('button:not(.back)') || sec.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
+function goScreen(action) { const n = nextScreen(screen, action); if (n === screen) return; screen = n; renderMenu(); $('menu').scrollTop = 0; focusFirst(); }
+function showHome() { screen = 'home'; renderMenu(); $('menu').scrollTop = 0; focusFirst(); }
+/** Keys on a menu screen. The menu owns the keyboard: nothing here reaches the match controls. Returns true (handled). */
+function menuKey(e) {
+  const t = e.target, field = t && (t.tagName === 'SELECT' || t.tagName === 'INPUT'), k = e.key.toLowerCase();
+  if (fromPad && (k === 'j' || k === 'k')) { const a = document.activeElement; if (a && a.closest && a.closest('#menu') && a.tagName !== 'BODY') a.click(); else focusFirst(); return true; }
+  if (fromPad && k === 'l') { goScreen('back'); return true; }
+  const a = menuKeyAction(screen, e.key, { field });
+  if (!a) return true;
+  if (a.type === 'back') { e.preventDefault(); goScreen('back'); return true; }
+  if (field && (a.dir === 'up' || a.dir === 'down' || a.dir === 'left' || a.dir === 'right') && !fromPad) return true;   // a select changes with the arrows
+  const list = menuControls(); if (!list.length) return true;
+  let i = list.indexOf(document.activeElement); e.preventDefault();
+  if (i < 0) { list[0].focus(); return true; }
+  const j = pickNext(list.map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }), i, a.dir); if (j !== i) { list[j].focus({ preventScroll: true }); list[j].scrollIntoView({ block: 'nearest' }); }
+  return true;
+}
+const homeTiles = { goSetup: 'setup', goSettings: 'settings', goHelp: 'help' };
+for (const [id, act] of Object.entries(homeTiles)) $(id).onclick = () => goScreen(act);
+$('menu').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]'); if (b && $('menu').contains(b)) { setCfg(b.dataset.k, b.dataset.v); return; }
+  if (e.target.closest('[data-act=back]')) goScreen('back');
+});
+$('menu').addEventListener('change', (e) => { const el = e.target; if (el.tagName === 'SELECT' && el.id.startsWith('o_')) setCfg(el.id.slice(2), el.value); });
+$('pHelp').onclick = () => { const b = $('pHelpBody'); b.hidden = !b.hidden; if (!b.hidden) b.innerHTML = helpHtml(); };
+function quick() {
+  if (firstRun && cfg.level === DEFAULT_LEVEL) { cfg.level = 'easy'; saveCfg(); }   // a first-timer starts on Easy; anything chosen since stays
+  cfg.mode = 'singles'; begin({ ...randomGame(cfgSetup()), mode: 'singles', human: 0 });
 }
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
 function buildPreview() {
@@ -534,7 +589,7 @@ function buildPreview() {
 function toMenu() {
   aids.clear(); go('menu'); m = null; scenes = []; rplay = null; st.cutscene = false; $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
-  $('tour').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); schedulePreview(); director.cut('orbit');
+  $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview(); director.cut('orbit');
 }
 // the phone layout: a coarse pointer (a phone or tablet, no mouse) or a narrow window; the CSS keys on body.touch
 const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
@@ -550,11 +605,11 @@ function startSplash() {
   $('spTag').textContent = `${v.city} · ${v.tagline}`; $('spPrompt').textContent = isTouch() ? 'Tap to start' : 'Press any key or click';
   requestAnimationFrame(() => requestAnimationFrame(() => { sp.classList.add('in'); document.querySelectorAll('.sp-l').forEach((l) => l.classList.add('in')); }));
   setTimeout(() => sp.classList.add('ready'), reduceMotion ? 300 : 1800);
-  sp.addEventListener('pointerdown', (e) => { e.preventDefault(); openMenuFromSplash(); });
+  sp.addEventListener('click', openMenuFromSplash);   // on click, not pointerdown: the same tap's click would land on the menu tile that appears under it
 }
 function openMenuFromSplash() {
   if (state !== 'splash') return;
-  $('splash').style.display = 'none'; sound.init(); sound.sting('open'); go('menu'); $('menu').style.display = 'flex';
+  $('splash').style.display = 'none'; sound.init(); sound.sting('open'); go('menu'); $('menu').style.display = 'flex'; showHome();
   director.cut('orbit'); if (!reduceMotion) { $('wipe').className = 'go'; setTimeout(() => { $('wipe').className = ''; }, 520); }
   const v = venueById(cfg.venue), wx = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
   if (v.id !== SPLASH.venue || timeFor(v, cfg.time) !== SPLASH.time || wx !== SPLASH.weather) buildPreview();   // the splash's own scene already is the preview when the choice matches
@@ -564,6 +619,7 @@ addEventListener('resize', applyTouch); applyTouch();
 function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = isTouch() ? 'block' : 'none'; }
 const begin = (setup) => startGame(setup);
 const modeSetup = () => ({ mode: cfg.mode, partner: cfg.partner, opp2: cfg.opp2 });
+$('qm').onclick = quick;
 $('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), human: 0 });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: 0 }); };
 $('watch').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), mode: cfg.mode === 'versus' ? 'singles' : cfg.mode, human: -1 });
@@ -726,12 +782,12 @@ function frame(now) {
 }
 
 // ------------------------------------------------------------ boot
-if (isTouch()) $('menuNote').textContent = 'Drag the stick to move and aim. Tap a shot button as the ball reaches you (hold it a moment for more power, more risk; slide off to cancel); to serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right. A gamepad works too.';
 const linked = gameFromLink(location.hash);
 if (linked) {
   if (linked.you) cfg.you = linked.you; if (linked.opp) cfg.opp = linked.opp; if (linked.venue) cfg.venue = linked.venue; if (linked.format) cfg.format = linked.format;
   $('menuNote').textContent = shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD);
-  $('play').textContent = 'Play shared match'; $('play').onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
+  const sh = document.createElement('button'); sh.type = 'button'; sh.id = 'shared'; sh.className = 'tile gold wide'; sh.innerHTML = '<b>Play shared match</b><span>The same match your friend played</span>'; sh.onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
+  $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
 window.__tennis = {
   aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,

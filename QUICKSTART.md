@@ -17,7 +17,7 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in the menu, then **Play match** (or Watch a match, Daily match, Grand Slam tour).
+1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup**, then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Grand Slam tour, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
 2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: the stick; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 3. Two players on one keyboard, doubles (you and an AI partner) and the tour are in the menu.
 
@@ -35,7 +35,7 @@ All of these run in CI (`.github/workflows/checks.yml`). The first two need no b
 | `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 15 s |
 | `node tools/fingerprints.mjs` | 26 hashes of venue data, ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
 | `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors). Reports only; the baseline and drift check arrive in slice 1.6 | seconds |
-| `node tools/smoke.cjs` | the splash (a key skips it), the menu, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |
+| `node tools/smoke.cjs` | the splash (a key skips it), the menu screens by keyboard, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |
 | `node tools/mobile.cjs` | emulated phone (844x390, 932x430, 667x375, portrait): controls on screen and not overlapping, players not off screen or under the HUD, a touch on a shot button. **A gate since slice 1.3: zero findings** | 1.5 min |
 | `node tools/closeshots.cjs` | close-up sheet: the isoA, isoB and server close shots on desktop (`YOU=vasquez OPP=thornton` for women). Judge a figure art change here as well as on the lookshots | 1 min |
 | `node tools/motionshots.cjs` | motion test: watches a match and crops each stroke (serve, forehand, backhand, volley, smash) as it plays into a strip of frames with the swing phase on each (`CAM=gameplay|broadcast`, `DESK=1` for desktop else phone size, `FRAMES=`, `OUT=`). Software GL says nothing about frame rate | 3 min |

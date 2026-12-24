@@ -104,6 +104,35 @@
     #splash.ready #spPrompt{opacity:.85;animation:spPulse 2.2s ease-in-out infinite}
     @keyframes spPulse{50%{opacity:.4}}
     #splash.calm .sp-l{opacity:1;transform:none;transition:none}#splash.calm #spKick,#splash.calm #spTag{transition:none}#splash.calm.ready #spPrompt{animation:none}
+    /* ---- menu screens (slice 3.2): home tiles, setup, settings, help; one section shows at a time */
+    #menu section{display:none;flex-direction:column;gap:12px}#menu[data-screen=home] #s-home,#menu[data-screen=setup] #s-setup,#menu[data-screen=settings] #s-settings,#menu[data-screen=help] #s-help{display:flex}
+    #menu{align-items:flex-start}#menu .card{margin:auto}
+    .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 16px;min-height:64px;border-radius:10px;background:#0e1623d9;border:1px solid #ffffff1f}
+    .tile b{font-size:18px;letter-spacing:.02em}.tile span{font-size:12.5px;font-weight:500;color:var(--dim)}
+    .tile.wide{grid-column:1/-1;min-height:84px}.tile.gold{background:var(--gold);border-color:var(--gold);color:#1e2400}.tile.gold b{font-size:24px}.tile.gold span{color:#2f3a00}
+    .tile:hover{background:#1b2840}.tile.gold:hover{background:#e3f255}
+    button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #4cc3ff88}
+    .scr-head{display:flex;align-items:center;gap:12px}.scr-head h2{margin:0;font-size:clamp(22px,4vw,32px);letter-spacing:.04em;text-transform:uppercase}
+    button.back{min-height:44px;padding:8px 16px;font-size:15px}
+    .lbl{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+    .seg>div{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:44px;padding:8px 14px;flex:1 1 auto;background:#ffffff1c}.seg button[aria-pressed=true]{background:var(--gold);color:#1e2400}
+    .seg .sub{display:block;margin-top:4px;font-size:12px;color:var(--dim);text-transform:none;letter-spacing:0}
+    #venues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .vc{display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:10px;background:#0e1623d9;border:2px solid transparent;text-align:left}
+    .vc svg{display:block;width:100%;height:auto;aspect-ratio:16/9}.vc b{padding:6px 10px 0;font-size:14px}.vc span{padding:0 10px 8px;font-size:11.5px;font-weight:500;color:var(--dim)}
+    .vc[aria-pressed=true]{border-color:var(--gold)}
+    #setupBody,#settingsBody{display:flex;flex-direction:column;gap:14px}
+    #setupBody select,#settingsBody select{min-height:44px;width:100%;background:#1b2535;font-size:15px}
+    .field{display:flex;flex-direction:column}
+    details.more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim);font-weight:600}
+    .bar{position:sticky;bottom:0;display:flex;gap:10px;padding:10px 0 max(6px,env(safe-area-inset-bottom));padding-top:22px;margin-top:-10px;background:linear-gradient(#05080d00,#05080d 40%)}
+    .bar .big{flex:1 1 0;min-height:48px;white-space:nowrap}.bar #play{flex:2 1 0}
+    .help[hidden]{display:none}
+    .help{display:flex;flex-direction:column;gap:12px}.help h3{margin:6px 0 2px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}.help p{margin:0;color:#dfe6ef;font-size:14px;line-height:1.45}.help kbd{background:#ffffff26;border-radius:4px;padding:0 6px;font:inherit;font-weight:700}
+    #pause .help{max-width:min(560px,100%);text-align:left}
+    @media (max-width:640px){.tiles{grid-template-columns:1fr 1fr}#venues{grid-template-columns:1fr 1fr}.tile b{font-size:16px}.tile.gold b{font-size:21px}.tile span{font-size:12px}}
+    @media (max-width:640px) and (max-aspect-ratio:1/1){.tiles{grid-template-columns:1fr}.tile.wide{grid-column:auto}}
     /* ---- menu */
     .panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(780px,100%);display:flex;flex-direction:column;gap:12px}
@@ -171,15 +200,35 @@
   <div class="hud" id="stick"><i></i></div>
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
-    <h1><small>Broadcast edition</small>Prime Time Tennis</h1>
-    <div id="venue"></div>
-    <div id="cards"></div>
-    <div class="grid" id="opts"></div>
-    <div class="row"><button class="big" id="play" type="button">Play match</button><button class="big alt" id="daily" type="button">Daily match</button><button class="big alt" id="watch" type="button">Watch a match</button><button class="big alt" id="random" type="button">Surprise me</button><button class="big alt" id="tourBtn" type="button">Grand Slam tour</button></div>
-    <div class="note" id="menuNote">Arrow keys or WASD move you and aim your shot. J topspin, K flat, L slice, I lob, O drop shot. To serve, press J, K or L to toss the ball, then press again as it reaches the top. X challenges a line call (3 a set). Doubles: you control the ring, the rest is AI. Two players: P1 WASD and F G H T Y, P2 arrows and J K L I O. R replays, C changes camera, Esc pauses.</div>
+    <section id="s-home" data-screen="home">
+      <h1><small>Broadcast edition</small>Prime Time Tennis</h1>
+      <div class="note" id="menuNote"></div>
+      <div class="tiles" id="tiles">
+        <button class="tile gold wide" id="qm" type="button"><b>Quick match</b><span id="qmSub">Start now with your last choices</span></button>
+        <button class="tile" id="goSetup" type="button"><b>Match setup</b><span>Venue, players, format, difficulty</span></button>
+        <button class="tile" id="tourBtn" type="button"><b>Grand Slam tour</b><span>A season of four slams</span></button>
+        <button class="tile" id="daily" type="button"><b>Daily match</b><span>Everyone gets the same one today</span></button>
+        <button class="tile" id="watch" type="button"><b>Watch a match</b><span>Sit back, the AI plays both</span></button>
+        <button class="tile" id="goSettings" type="button"><b>Settings</b><span>Camera, cutscenes, hints, sound</span></button>
+        <button class="tile" id="goHelp" type="button"><b>How to play</b><span>Controls and what the aids mean</span></button>
+      </div>
+    </section>
+    <section id="s-setup" data-screen="setup">
+      <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Match setup</h2></header>
+      <div id="setupBody"></div>
+      <div class="bar"><button class="big" id="play" type="button">Play match</button><button class="big alt" id="random" type="button">Surprise me</button></div>
+    </section>
+    <section id="s-settings" data-screen="settings">
+      <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Settings</h2></header>
+      <div id="settingsBody"></div>
+    </section>
+    <section id="s-help" data-screen="help">
+      <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>How to play</h2></header>
+      <div id="helpBody" class="help"></div>
+    </section>
   </div></div>
   <div class="panel" id="tour"><div class="card" id="tourCard"></div></div>
-  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
+  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button><button class="big alt" id="pHelp" type="button">How to play</button></div><div class="help" id="pHelpBody" hidden></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>
   <div id="splash"><div id="spKick">Broadcast edition</div><div id="spTitle"></div><div id="spTag"></div><div id="spPrompt"></div></div>
   <script type="module" src="/src/main.js"></script>

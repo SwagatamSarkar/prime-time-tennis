@@ -33,9 +33,23 @@ const problems = [];
   await page.keyboard.press('x');                                        // any key skips it
   await page.waitForTimeout(600); await shot('menu');
   if ((await state()) !== 'menu') bad('a key did not skip the splash, state is ' + await state());
-  if (!(await page.locator('#play').isVisible())) bad('the menu did not open (no Play match button)');
+  if (!(await page.locator('#qm').isVisible())) bad('the menu did not open (no Quick match tile)');
+  // the screens (slice 3.2): the keyboard moves focus, Enter opens a screen, Escape goes back; each of the three screens shows its content
+  const screenOf = () => page.evaluate(() => document.getElementById('menu').dataset.screen);
+  if (!(await page.evaluate(() => document.activeElement && document.activeElement.closest('#menu')))) bad('nothing in the menu has focus on open');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  if ((await screenOf()) !== 'setup') bad('arrow down then Enter did not open the setup screen, it is ' + await screenOf());
+  if ((await page.locator('#venues .vc').count()) !== 4) bad('setup does not show four venue cards');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  if ((await screenOf()) !== 'home') bad('Escape did not go back to home');
+  for (const [id, scr, probe] of [['goSettings', 'settings', '#settingsBody .seg'], ['goHelp', 'help', '#helpBody h3']]) {
+    await page.locator('#' + id).click(); await page.waitForTimeout(200);
+    if ((await screenOf()) !== scr || !(await page.locator(probe).first().isVisible())) bad(`the ${scr} screen did not open or is empty`);
+    await page.locator('#s-' + scr + ' .back').click(); await page.waitForTimeout(150);
+  }
 
   step('a match');
+  await page.locator('#goSetup').click(); await page.waitForTimeout(200);
   await page.locator('#play').click();
   try { await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: SLOW }); } catch { bad('no match started, state is ' + await state()); }
   await page.waitForTimeout(2000); await shot('match');
