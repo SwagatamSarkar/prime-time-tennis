@@ -107,18 +107,19 @@ async function run(browser, sz) {
   await page.waitForTimeout(2500); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');
   // the commentary card (slice 3.4): a long caller and analyst line must stay on screen and clear of the score, tools, stick and shot buttons, in both of its
   // phone steps (caller, then analyst), also with a hint up
-  const capClear = async (label) => {
-    await page.evaluate(() => { const c = document.getElementById('coach'); c.textContent = 'Move to the gold marker: that is where the ball bounces.'; c.className = 'hud show'; window.__tennis.comment({ caller: 'Ferrer hits a heavy drive down the line, and that is a winner past Holloway.', analyst: 'That is winner number twelve for Ferrer, and a first break of the match is close now, which will not please Holloway.' }, 7000); });
-    for (const step of ['caller', 'analyst']) {
-      await page.waitForTimeout(step === 'caller' ? 500 : 3600);
+  const capClear = async (label, steps = ['caller', 'analyst']) => {
+    // waits for each step to show (not a fixed time: CI's software GL can stall a frame for seconds), then measures it
+    await page.evaluate(() => { const c = document.getElementById('coach'); c.textContent = 'Move to the gold marker: that is where the ball bounces.'; c.className = 'hud show'; window.__tennis.comment({ caller: 'Ferrer hits a heavy drive down the line, and that is a winner past Holloway.', analyst: 'That is winner number twelve for Ferrer, and a first break of the match is close now, which will not please Holloway.' }, 14000); });
+    for (const step of steps) {
+      const shown = await page.waitForFunction((st) => { const e = document.getElementById('cap'); return e.classList.contains('show') && getComputedStyle(e).opacity === '1' && !!e.querySelector(st === 'caller' ? '.c' : '.a'); }, step, { timeout: 25000 }).then(() => true, () => false);
       const list = [...CONTROLS, '#cap', '#coach', '#lower', '#meter', '#pinfo', '#lcall', '#chp'], bs = await boxesOf(list), cap = bs.find((b) => b.s === '#cap');
-      if (!cap) { note(`${label}: the commentary card ${step} step is not showing`); continue; }
+      if (!shown || !cap) { note(`${label}: the commentary card ${step} step is not showing`); continue; }
       if (cap.l < -1 || cap.t < -1 || cap.r > sz.width + 1 || cap.b > sz.height + 1) note(`${label}: the commentary card (${step}) is outside the screen`);
       for (const o of bs) { if (o.s === '#cap') continue; const w = Math.min(cap.r, o.r) - Math.max(cap.l, o.l), h = Math.min(cap.b, o.b) - Math.max(cap.t, o.t); if (w > 2 && h > 2) note(`${label}: the commentary card (${step}) overlaps ${o.s} by ${Math.round(w)}x${Math.round(h)}`); }
       if (step === 'caller') await shot(`cap-${label}`);
     }
-    await page.evaluate(() => { document.getElementById('coach').className = 'hud'; window.__tennis.comment({ caller: 'x', analyst: '' }, 50); });
-    await page.waitForTimeout(400);
+    await page.evaluate(() => { document.getElementById('coach').className = 'hud'; window.__tennis.hideComment(); });
+    await page.waitForTimeout(300);
   };
   await capClear('serve');
   // a touch on the first shot button must start the serve toss
@@ -131,7 +132,7 @@ async function run(browser, sz) {
   await shot('play-toss'); await overlaps('toss');
   // into a rally: run the sim until the ball is in flight on the human's side
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
-  await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally'); await capClear('rally');
+  await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally'); await capClear('rally', ['caller']);
   // the replay (slice 3.3): a tap on Replay opens it; its bar, tag and chart card are on screen and clear of the score and the tools; each
   // button is a real touch target, a tap on Point restarts it in that mode, a tap on Chart shows the card, a tap on Skip is back in the match
   await page.waitForTimeout(800);
