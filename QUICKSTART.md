@@ -23,7 +23,7 @@ npm run dev                      # http://localhost:5173
 
 Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 
-URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`.
+URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
 
 ## Checks (slice 1.1)
 All of these run in CI (`.github/workflows/checks.yml`). The first two need no browser.

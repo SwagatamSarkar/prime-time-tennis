@@ -47,6 +47,10 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.3, 2400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
+// Slice 2.1e (what cricket does that tennis did not): a soft warm rim light from behind the players, seen from the camera (it lifts them off the court and the
+// crowd and lights the side that the sun leaves dark), and Khronos neutral tone mapping (kit and skin colours stay true, the bright court rolls off). `?rim=0` and `?tone=0` switch them off.
+const rim = new THREE.DirectionalLight(0xfff0d8, 0.55); rim.visible = params.get('rim') !== '0'; scene.add(rim); scene.add(rim.target);
+if (params.get('tone') !== '0') renderer.toneMapping = THREE.NeutralToneMapping;
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
@@ -667,6 +671,7 @@ function frame(now) {
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
   { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.tgt.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
+  if (rim.visible) { rim.target.position.set(0, 1, 0); rim.position.set(-camera.position.x, 0, -camera.position.z).setLength(30).setY(14); } // behind the court as the camera sees it
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

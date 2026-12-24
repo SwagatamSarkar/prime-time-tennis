@@ -1,5 +1,15 @@
 # Changelog
 
+## Slice 2.1e: cricket's players compared, and the gaps closed (engine v0.15.0)
+Look only; sim untouched (fingerprints 26 of 26, tests 61). Comparison and frames: `docs/Slice 2.1e cricket comparison.md`, `docs/figures-2.1e-compare.jpg`. Finding: the engine rig is already ahead of cricket's copy; cricket looks better because of its light (tone mapping, warm rim light, sun shadows), saturated kit art, gloves and a farther camera.
+- **Light (tennis `main.js`):** Khronos neutral tone mapping and a soft warm rim light that sits behind the court as the camera sees it. `?rim=0` and `?tone=0` switch them off for comparing. This changes the colour of the whole scene a little (the court rolls off at the bright end): look at it on the four venues.
+- **Kit (`rigfigures.js`):** wristbands and a chest mark in the colours of the ad boards (white on a dark shirt, dark on a light one) on players.
+- **Hands (`rigfigures.js` and engine):** `hands: 'fist'`: palm, four curled fingers, a thumb. A lite figure draws a mitt.
+- **Engine v0.15.0** (pin bumped from v0.14.0): the fist, lite figures with 10-sided limbs, elbow and knee seam fixes. See the engine CHANGELOG.
+- Triangles on court: standard 162k to 129.8k, low 123k to 92.4k (`node tools/numbers/nodes.mjs`); nodes and draw calls unchanged (1,077 and 723 standard; 805 and 533 low).
+- Judged on `tools/closeshots.cjs`, `lookshots.cjs` (four venues) and `motionshots.cjs` (serve, forehand and backhand strips). Not ported on purpose: `?toon`, `?flatlight`.
+- **Not verified:** frame rate on a phone (the rim light is one more light on every lit pixel; tone mapping is cheap); how the rim light looks at dusk, night and in rain (only day frames judged); the chest mark and fingers at the Gameplay distance on a phone; sun shadows and headwear (left for 2.2 or later); software GL only.
+
 ## Unreleased: slice 2.1d, the figures up close (engine v0.14.0)
 Sego, after hand play on desktop (Dec 24, 2026): "the players don't look very good yet, especially up close". Look only; the sim is untouched (fingerprints 26 of 26, determinism clean, tests 61).
 - **What was wrong** (seen on locked close shots, `isoA`, `isoB`, `isoServe`, 400 to 700 px tall): two torus hoops standing off the shirt like belts; a black V-neck placket; ragged seams where the sleeve meets the shoulder, elbow and knee (low-poly shapes crossing); lumpy elbow and knee balls; a pale pelvis wedge under the shirt hem; shorts that ran to the knee and read as trousers; googly eyes.

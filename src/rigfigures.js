@@ -42,7 +42,7 @@ function setSkirt(f, on) { f.skirt.visible = on; if (on && !f.skirt.parent) f.ri
  */
 export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true, lod = 0 } = {}, scene = new THREE.Scene()) {
   const rig = createFigure(scene, { skin: SKIN[skin % SKIN.length], shirt: 0xffffff, pants: 0xffffff, shoes: 0xf2f2f2, hair: 0x222222, trim: 0xffffff });
-  rig.setKit({ height: scale }); rig.setLod(lod);
+  rig.setKit({ height: scale, hands: 'fist' }); rig.setLod(lod); // fingers and a thumb (engine v0.15); a lite figure draws a mitt again, as the lod swaps it
   const rk = buildRacket(); rig.root.add(rk); rk.visible = racket; if (racket) fillRacket(rk);
   const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
   skirt.visible = false; // added to the hips by setSkirt
@@ -53,6 +53,9 @@ export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true,
   };
 }
 
+// A small chest mark on the kit (the names are the ones on the advertising boards), in white on a dark shirt and dark on a light one.
+const MARKS = ['NOVAFLEX', 'AEROLINE', 'ORBITAL', 'FJORD TEA'];
+const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
 const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'long', bun: 'long', braids: 'long', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
 
 /** Dress a figure: the player's colours, hair and skin, or whites when the venue has a dress code. */
@@ -62,7 +65,7 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
   const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
   f.rig.setKit({
     height: look.scale ?? 1, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
-    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain',
+    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
   setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
