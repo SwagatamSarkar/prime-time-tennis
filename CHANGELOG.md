@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: portrait serve camera (phone note, Dec 24, 2026)
+Sego, playing on a phone: "when I tried to serve, could not see opponent in portrait mode". Camera and look only; the sim is untouched.
+- **Cause** (measured, `src/broadcastcam.js`): on a tall screen the width limits the Broadcast frame (the whole court width, 12.8 m, must fit), so the court is a thin strip and the far player is about 3.3% of the screen height (about 28 px at 390x844). Moving the camera nearer, farther or higher does not help (best 4.4%).
+- **Fix:** a `broadcastServe` shot for screens narrower than 0.85 (width / height): the same still camera with a tighter box for the toss and the serve (`SEE_SERVE`: 3.4 m each side, both players stand within 1.5 m of the centre mark then). The far player is about 1.9 times as tall (lens 27 to 14 degrees at the usual phone shape). When the ball is struck the lens eases back out to the full frame in about half a second (`glide`), and eases in again at the next serve. Landscape and desktop are unchanged.
+- Tests 58 pass (2 new: the tight box fits the safe frame at 0.46, 0.56 and 0.75 and shows the far player at least 1.4 times as tall; the shot choice and the glide); fingerprints 26 of 26, determinism clean, `tools/mobile.cjs` zero findings (all four sizes). Checked on frames at 390x844 (toss, then a rally ball).
+- **Not verified:** on a real phone (feel of the glide, whether the opponent is big enough on a small screen, safe-area insets); the other venues and night and rain in portrait; a tablet in portrait (0.75: only 1.6 times tighter); the human's own serve view from the Gameplay and Classic cameras (unchanged: Gameplay keeps its serve shot, Classic its own).
+
 ## Unreleased: Easy aids against Champion (slice 1.6 follow-up)
 Asked for by the roadmap (Easy must not beat Champion by a wide margin); a sim change, done after Sego said yes on the numbers (Dec 24, 2026).
 - **Changed** (`TUNE.easyReach`, `TUNE.easyHelp` in `src/game.js`): Easy's extra reach 0.45 m to 0.3 m, its help toward the ball 0.7 to 0.5, and the Easy quality boost (`Q x 1.12 + 0.06`) removed. Standard and Pro are unchanged.
