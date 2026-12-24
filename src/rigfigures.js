@@ -139,9 +139,9 @@ const SMASH = track([
 ]);
 const VOLLEY_FH = track([
   [0, {}],
-  [0.15, { hipsY: 0.72, pitch: 0.32, gx: -0.3, gy: 1.2, gz: 0.4, dx: -0.1, dy: 0.9, dz: 0.4, nx: 0.9, ny: 0, nz: 0.4, two: 1 }],
-  [0.4, { hipsY: 0.72, pitch: 0.32, yaw: -0.2, gx: -0.38, gy: 1.2, gz: 0.7, dx: -0.2, dy: 0.9, dz: 0.4, nx: 0.3, ny: 0, nz: 0.95, two: 1, frz: 0.0, flz: 0.28 }],
-  [0.65, { hipsY: 0.74, pitch: 0.3, gx: -0.25, gy: 1.1, gz: 0.55, dx: 0, dy: 0.8, dz: 0.5, two: 1 }],
+  [0.15, { hipsY: 0.72, pitch: 0.32, gx: -0.3, gy: 1.2, gz: 0.4, dx: -0.15, dy: 0.5, dz: 0.85, nx: 0.9, ny: 0, nz: 0.2, two: 1 }],
+  [0.4, { hipsY: 0.72, pitch: 0.32, yaw: -0.2, gx: -0.38, gy: 1.2, gz: 0.7, dx: -0.2, dy: 0.5, dz: 0.85, nx: 0.3, ny: 0, nz: 0.95, two: 1, frz: 0.0, flz: 0.28 }],
+  [0.65, { hipsY: 0.74, pitch: 0.3, gx: -0.25, gy: 1.1, gz: 0.55, dx: 0, dy: 0.5, dz: 0.85, two: 1 }],
   [1, {}],
 ]);
 const VOLLEY_BH = mirrorKeys(VOLLEY_FH);
@@ -166,8 +166,8 @@ function stroke(f, p, side, kind, out) {
 
 /** A walking or running cycle for feet and arms. `ph` stride phase, `s` 0..1 how fast, `racketCarry` where the racket rides. */
 function cycle(out, ph, s, run) {
-  const sn = Math.sin(ph), cs = Math.cos(ph), L = run ? 0.28 + 0.25 * s : 0.12, lift = run ? 0.14 + 0.2 * s : 0.06;
-  out[IX.hipsY] = (run ? 0.8 : 0.86) + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? 0.18 * sn : 0.08 * sn;
+  const sn = Math.sin(ph), cs = Math.cos(ph), L = run ? 0.18 + 0.14 * s : 0.12, lift = run ? 0.18 + 0.2 * s : 0.06;
+  out[IX.hipsY] = (run ? 0.82 : 0.86) + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? 0.18 * sn : 0.08 * sn;
   out[IX.frx] = -0.13; out[IX.fry] = Math.max(0, cs) * lift; out[IX.frz] = sn * L;
   out[IX.flx] = 0.13; out[IX.fly] = Math.max(0, -cs) * lift; out[IX.flz] = -sn * L;
   // racket carried in front of the body, the free arm swings
