@@ -35,20 +35,24 @@ function chairMesh(color) {
   return g;
 }
 
+/** The rig's level of detail by role: the four players keep the full figure except on the low tier (lite); officials and ball kids are small and still, so lite everywhere and minimal on the low tier. */
+export function figureLods(tier) { const low = tier === 'low'; return { player: low ? 1 : 0, official: low ? 2 : 1 }; }
+
 export class Stage {
-  constructor(scene, venue) {
+  constructor(scene, venue, tier = 'standard') {
     this.venue = venue; this.group = new THREE.Group(); scene.add(this.group);
     const kit = KITS[venue.id] || KITS.melbourne;
-    this.players = [0, 1, 2, 3].map(() => { const f = buildFigure({}, this.group); f.shadow = this._shadow(); return f; });
-    this.ump = buildFigure({ skin: 1 }, this.group); uniform(this.ump, { top: kit.ump[0], bottom: kit.ump[1], skin: 1, hair: 0x2a2018 });
+    const LOD = figureLods(tier);
+    this.players = [0, 1, 2, 3].map(() => { const f = buildFigure({ lod: LOD.player }, this.group); f.shadow = this._shadow(); return f; });
+    this.ump = buildFigure({ skin: 1, lod: LOD.official, racket: false }, this.group); uniform(this.ump, { top: kit.ump[0], bottom: kit.ump[1], skin: 1, hair: 0x2a2018 });
     this.ump.root.position.set(CHAIR.x - 0.05, CHAIR.seatY + 0.08, CHAIR.z); this.ump.root.rotation.y = -Math.PI / 2;
     this.judges = JUDGES.map(([x, z], i) => {
-      const f = buildFigure({ skin: (i * 2 + 1) % 5 }, this.group); uniform(f, { top: kit.judge[0], bottom: kit.judge[1], skin: (i * 2 + 1) % 5, hair: i % 3 ? 0x2a2018 : 0x6a5a48, cap: i % 2 ? kit.judge[1] : null });
+      const f = buildFigure({ skin: (i * 2 + 1) % 5, lod: LOD.official, racket: false }, this.group); uniform(f, { top: kit.judge[0], bottom: kit.judge[1], skin: (i * 2 + 1) % 5, hair: i % 3 ? 0x2a2018 : 0x6a5a48, cap: i % 2 ? kit.judge[1] : null });
       f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z); f.callT = 0; const c = chairMesh(0x1d2430); c.position.set(x, 0, z); c.rotation.y = f.root.rotation.y; this.group.add(c);
       f.root.position.y = -0.03; return f;
     });
     this.kids = KIDS.map(([x, z], i) => {
-      const f = buildFigure({ skin: (i + 2) % 5, scale: 0.8 }, this.group); uniform(f, { top: kit.kid[0], bottom: kit.kid[1], skin: (i + 2) % 5, hair: 0x2a2018, cap: kit.kid[1] });
+      const f = buildFigure({ skin: (i + 2) % 5, scale: 0.8, lod: LOD.official, racket: false }, this.group); uniform(f, { top: kit.kid[0], bottom: kit.kid[1], skin: (i + 2) % 5, hair: 0x2a2018, cap: kit.kid[1] });
       f.phase = i * 1.7; f.root.position.set(x, 0, z); f.root.rotation.y = Math.atan2(-x, -z) * 0.5 + (z > 0 ? Math.PI : 0); f.base = f.root.rotation.y; f.mode = i % 3 === 0 ? 'stand' : 'crouch'; f.wait = 2 + i; return f;
     });
     this.marks = [0, 1].map((i) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 28), new THREE.MeshBasicMaterial({ color: i ? 0x4cc3ff : 0xffd23a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.visible = false; this.group.add(r); return r; });

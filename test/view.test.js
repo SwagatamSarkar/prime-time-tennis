@@ -32,6 +32,23 @@ test('figures pose every mode with finite rotations', () => {
   uniform(f, { top: 0xffffff, bottom: 0x203040, cap: 0x203040 });
 });
 
+test('low-node tier: figures drop parts by role and tier, still pose, and the stage picks the levels', async () => {
+  const { figureLods } = await import('../src/stage.js');
+  assert.deepEqual(figureLods('standard'), { player: 0, official: 1 }); assert.deepEqual(figureLods('high'), { player: 0, official: 1 }); assert.deepEqual(figureLods('low'), { player: 1, official: 2 });
+  const count = (lod, make, opts = {}) => { const sc = new THREE.Scene(), f = buildFigure({ skin: 1, lod, ...opts }, sc); make(f); pose(f, 'ready', {}); let n = 0; sc.traverse(() => n++); return { n, f, sc }; };
+  const player = (f) => dress(f, PLAYERS[0].look, {}), judge = (f) => uniform(f, { top: 0xffffff, bottom: 0x203040, cap: 0x203040 });
+  const full = count(0, player).n, lite = count(1, player).n, min = count(2, judge, { racket: false }).n;
+  assert.ok(lite <= full - 20 && min <= lite - 8, `nodes ${full} ${lite} ${min}`);
+  assert.ok(min <= 45, `a minimal figure is ${min} nodes`); // the on-court total is about 865 on the low tier (tools/numbers/nodes.mjs)
+  // a lite player and a minimal official still reach: pose a stroke and check the racket hand and that nothing is NaN
+  const { f, sc } = count(1, player);
+  for (let i = 0; i < 40; i++) pose(f, 'serve', { p: 0.62, dt: 1 / 60 });
+  sc.updateMatrixWorld(true); assert.ok(f.reach < 0.08); sc.traverse((o) => assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  // an official that never holds a racket does not carry its meshes; a skirt is on the hips only while worn
+  const o = count(1, judge, { racket: false }); assert.equal(o.f.racket.children.length, 0); assert.equal(o.f.skirt.parent, null);
+  const w = count(0, (g) => dress(g, PLAYERS[8].look, { woman: true })); assert.equal(w.f.skirt.parent, w.f.rig.hips);
+});
+
 test('rig figures: the racket hand reaches serve and forehand contact; a figure is a bounded number of nodes', () => {
   const sc = new THREE.Scene(), f = buildFigure({ skin: 1 }, sc); dress(f, PLAYERS[0].look, { whites: false });
   let nodes = 0; sc.traverse(() => nodes++);
