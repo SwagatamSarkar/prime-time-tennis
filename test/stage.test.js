@@ -52,3 +52,16 @@ test('the broadcast builds the score bug text from a match without a DOM', () =>
   assert.match(els.bug.innerHTML, /FER/); assert.match(els.bug.innerHTML, /HOL/); assert.match(els.wp.innerHTML, /%/);
   assert.match(bc.statCard(m, 'x'), /Aces/); assert.ok(say('ace').length > 3);
 });
+
+test('after a fault or a point the receiver does not hold a half backswing', () => {
+  const v = VENUES[0], scene = new THREE.Scene(), m = mk(v, -1), arena = buildArena(v, { tier: 'low', time: 'day', weather: 'clear', aId: PLAYERS[0].id, bId: PLAYERS[1].id, seed: 2 });
+  const stage = new Stage(scene, v); stage.dressAll(m); m.begin();
+  for (let i = 0; i < 120 * 30 && m.phase !== 'flight'; i++) { m.step(); for (const e of m.drain()) stage.onEvent(e, m, arena); }
+  assert.equal(m.phase, 'flight');
+  const r = m.pl.findIndex((p) => p.team !== m.pl[m.server].team);
+  m.pl[r].anim = { mode: 'fh', p: 0.13, side: 'fh', kind: '' }; m.pl[r].swing = null; stage.update(m, 1 / 60, arena);
+  assert.equal(stage.players[r].lastMode, 'stroke'); // a ball is coming: the prep pose shows
+  m.phase = 'result'; stage.update(m, 1 / 60, arena);
+  assert.equal(stage.players[r].lastMode, 'ready'); // the point is over: it does not
+  arena.dispose();
+});

@@ -158,6 +158,8 @@ export class Stage {
       else if (Math.abs(lat) > Math.abs(fwd) * 1.15 && spd > 1.6) { mode = 'shuffle'; opts.dir = Math.sign(lat) * (f.lefty ? -1 : 1); }
     } else if (mode === 'ready' && walkPhase) { mode = 'idle'; }
     else if (mode === 'ready' && m.phase === 'flight' && spd > 1.4) { mode = 'run'; }
+    // a receiver's backswing prep is only cleared while a ball is coming; after a fault the sim waits in 'result' for over a second, so drop the held half-swing here (view only)
+    if (m.phase === 'result' && !p.swing && (mode === 'stroke' || mode === 'volley' || mode === 'smash')) { mode = 'ready'; opts.p = 0; }
     if (mode === 'serve') { opts.p = a.p; opts.kind = a.kind; }
     if (mode === 'smash') opts.p = a.p;
     pose(f, mode, opts); f.lastMode = mode;

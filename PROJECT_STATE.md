@@ -1,18 +1,18 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.13.0). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). **R2 (looks the part) is under way: slice 2.1 (engine figure rig), 2.1b (strokes tuned) and 2.1c (low-node tier, moves seen in motion) done; the close-up look of the figures is the next slice (Sego, hand play, Dec 24, 2026).** What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md`, the top of `CHANGELOG.md`, and the roadmap.
-2. `npm install --allow-git=all && npm test` (58 pass).
+2. `npm install --allow-git=all && npm test` (61 pass).
 3. Skim `src/main.js` (browser side), `src/game.js` (the pure sim) and the module you will change.
 4. Ask Sego before changing the sim's rules or scoring in any way: it moves the fingerprints.
 
 ## Architecture
 Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`, `level.js` (the one difficulty setting, the timing word, the landing point).
-View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `rigfigures.js` (figures on the engine rig; the ball is `ball.js`; to be replaced by the engine rig in 2.1), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
+View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `rigfigures.js` (figures on the engine rig, posed from key frames, with a level of detail per role and tier: `figureLods` in `stage.js`; the ball is `ball.js`), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
 Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `core/pad.js`, `body.touch` phone layout in `index.html`, screens, cutscenes, quality tiers; debug hook `window.__tennis` with `m`, `state`, `camera`, `until(fn)`, `step(n)`), `index.html` (HUD and menu).
 
 | Tool | What it does |
@@ -20,7 +20,8 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 | `tools/determinism.mjs`, `tools/fingerprints.mjs` | pure node sim checks; they share `tools/lib/scripted.mjs` (a whole AI-vs-AI match with an event trace) |
 | `tools/numbers/*.mjs` | read-only measurement scripts behind the "bring numbers first" rule (a scripted human against the AI with timing error, quality by timing, flight and serve times, ball size on screen; for 1.5 the power curve, the serve grid, hold time and `holdplay.mjs` for the built hold); copy `win.mjs` for a new question. Report only, not in CI |
 | `tools/balance.mjs` | point statistics for seeded matches; `--check` compares with `tools/balance.baseline.json` (CI, sim job), `--update` re-records; the human-like scripted player and sweeps are in `tools/numbers/bal/` |
-| `tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lookshots.cjs` | browser checks with Playwright (not a dependency; `PLAYWRIGHT` env) |
+| `tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lookshots.cjs`, `tools/motionshots.cjs` | browser checks with Playwright (not a dependency; `PLAYWRIGHT` env); `motionshots` crops each stroke as it plays into a strip of frames |
+| `tools/numbers/nodes.mjs`, `parts.mjs` | figure cost: nodes, draw calls, shadow-pass calls and triangles on court by tier (`nodes.mjs`), and the meshes of one figure (`parts.mjs`). Report only |
 | `tools/play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs`, `preview.js` | older developer tools (headless Chrome at a fixed path); not in CI |
 | `.github/workflows/checks.yml` | test, sim, browser (smoke), phone (a gate since 1.3); `pages.yml` deploys after it with `gate: true` |
 
@@ -31,4 +32,4 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 - Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Never touch the cricket repo; golf is frozen (bug fixes only).
 
 ## Not verified (carried forward)
-Everything on a real GPU and phone (frame rate, touch feel, safe-area insets, the gamepad on hardware); audio and the browser announcer voice; how motion looks; the tour and challenges played by a person (v0.6.0 and v0.7.0 were driven by scripts); the live site on a real browser; the three Dec 24 follow-ups by hand (Easy's feel, the portrait serve glide on a real phone, grass play).
+Everything on a real GPU and phone (frame rate, touch feel, safe-area insets, the gamepad on hardware); audio and the browser announcer voice; how motion looks; the tour and challenges played by a person (v0.6.0 and v0.7.0 were driven by scripts); the live site on a real browser; the three Dec 24 follow-ups by hand (Easy's feel, the portrait serve glide on a real phone, grass play); the figures' frame rate on a phone (counts only: 805 nodes and 533 draw calls on court on the low tier) and how the strokes feel; the figures close up (poor: next slice).
