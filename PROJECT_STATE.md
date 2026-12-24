@@ -1,12 +1,12 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**. What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** app v0.8.0 (engine pin v0.10.0 since slice 1.1). The flagship upgrade is under way: **R1 (playable and readable), slices 1.1 (check tools, CI), 1.2 (Broadcast camera), 1.3 (phone layout), 1.4 (timing aids, one difficulty setting) and 1.5 (hold to add power, serve target) and 1.6 (balance, baselines) done**, plus three follow-ups (Dec 24, 2026, PRs #15 to #17): Easy aids cut so Easy no longer beats Champion widely, a portrait serve camera, and grass skid `mu` 0.38 (fewer aces on grass). What to do next: `HANDOFF.md`; steps: `docs/Tennis roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md`, the top of `CHANGELOG.md`, and the roadmap.
-2. `npm install --allow-git=all && npm test` (38 pass).
+2. `npm install --allow-git=all && npm test` (58 pass).
 3. Skim `src/main.js` (browser side), `src/game.js` (the pure sim) and the module you will change.
 4. Ask Sego before changing the sim's rules or scoring in any way: it moves the fingerprints.
 
@@ -31,4 +31,4 @@ Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `cor
 - Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Never touch the cricket repo; golf is frozen (bug fixes only).
 
 ## Not verified (carried forward)
-Everything on a real GPU and phone (frame rate, touch feel, safe-area insets, the gamepad on hardware); audio and the browser announcer voice; how motion looks; the tour and challenges played by a person (v0.6.0 and v0.7.0 were driven by scripts); the live site on a real browser.
+Everything on a real GPU and phone (frame rate, touch feel, safe-area insets, the gamepad on hardware); audio and the browser announcer voice; how motion looks; the tour and challenges played by a person (v0.6.0 and v0.7.0 were driven by scripts); the live site on a real browser; the three Dec 24 follow-ups by hand (Easy's feel, the portrait serve glide on a real phone, grass play).
