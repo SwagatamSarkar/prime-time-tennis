@@ -65,6 +65,27 @@ export function paintCourt(venue, px = 12, wet = false) {
     g.save(); g.font = `800 ${Math.round(1.55 * px)}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
     g.translate(X(0), Z(COURT.halfL + 3.1)); g.rotate(Math.PI); g.fillText(name, 0, 0); g.restore();
   }
+  // Slice 2.2, wear by surface: where players really stand and slide. Painted under the lines, a few hundred strokes on the canvas, no extra draw calls.
+  { const hL = COURT.halfL, hW = COURT.halfW, wr = forkRng(venue.id.length * 977 + 3, 'wear:' + venue.id);
+    const ell = (x, z, rx, rz, rot, col, a) => { g.fillStyle = rgba(col, a); g.beginPath(); g.ellipse(X(x), Z(z), rx * px, rz * px, rot, 0, TAU); g.fill(); };
+    const streak = (x, z, len, ang, col, a, w) => { g.strokeStyle = rgba(col, a); g.lineWidth = w * px; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x + Math.cos(ang) * len), Z(z + Math.sin(ang) * len)); g.stroke(); };
+    for (const sd of [-1, 1]) {
+      const bz = sd * hL;
+      if (surf === 'grass') {            // a bare, trodden strip behind and on the baseline, the middle of it worst; scuffs where the serve lands
+        for (let i = 0; i < 26; i++) { const x = (wr() - 0.5) * hW * 1.5 * (0.6 + wr() * 0.7); ell(x, bz - sd * (0.1 + wr() * 1.5), (0.35 + wr() * 0.6), (0.25 + wr() * 0.45), (wr() - 0.5) * 0.6, i % 3 ? 0x9a8248 : 0x6f5a30, 0.07 + 0.1 * wr()); }
+        for (let i = 0; i < 12; i++) { const x = (wr() - 0.5) * 2.6, z = sd * (COURT.serviceZ + (wr() - 0.5) * 1.2); ell(x, z, 0.2 + wr() * 0.3, 0.15 + wr() * 0.2, wr() * 3, 0x9a8248, 0.07 + 0.07 * wr()); }
+      } else if (surf === 'clay') {      // slide marks: a long dark scrape with a pale ridge of pushed clay beside it, thick behind the baseline; footprints in the service boxes
+        for (let i = 0; i < 34; i++) { const x = (wr() * 2 - 1) * (hW + 0.9), z = bz - sd * (wr() * 2.4 - 0.3), ang = (wr() < 0.5 ? 0 : Math.PI) + (wr() - 0.5) * 0.9, len = 0.6 + wr() * 1.6;
+          streak(x, z, len, ang, 0x6a2410, 0.16 + 0.12 * wr(), 0.05 + 0.05 * wr()); streak(x, z + 0.07, len * 0.9, ang, 0xe8b08a, 0.12 + 0.08 * wr(), 0.04); }
+        for (let i = 0; i < 20; i++) { const x = (wr() - 0.5) * hW * 1.8, z = bz - sd * wr() * 1.6; ell(x, z, 0.3 + wr() * 0.5, 0.2 + wr() * 0.3, wr() * 3, 0xf0c09a, 0.07 + 0.06 * wr()); }
+        for (let i = 0; i < 26; i++) { const x = (wr() * 2 - 1) * hW, z = sd * (0.6 + wr() * (COURT.serviceZ - 0.6)); ell(x, z, 0.07, 0.15, wr() * 3, 0x5a1c0c, 0.1 + 0.08 * wr()); }
+      } else {                           // hard court: rubber scuffs and a polished band where the toes drag at the baseline, a few dark ball-and-shoe marks
+        ell(0, bz - sd * 0.9, hW * 0.62, 0.8, 0, 0xffffff, 0.055); ell(0, bz - sd * 0.9, hW * 0.62, 0.8, 0, 0x000000, 0.04);
+        for (let i = 0; i < 34; i++) { const x = (wr() * 2 - 1) * (hW * 0.9), z = bz - sd * (0.2 + wr() * 1.7), ang = wr() * Math.PI; streak(x, z, 0.25 + wr() * 0.9, ang, 0x14181e, 0.1 + 0.1 * wr(), 0.025 + 0.03 * wr()); }
+        for (let i = 0; i < 18; i++) { const x = (wr() * 2 - 1) * hW, z = sd * (COURT.serviceZ + (wr() - 0.5) * 1.6); streak(x, z, 0.2 + wr() * 0.4, wr() * Math.PI, 0x14181e, 0.06 + 0.06 * wr(), 0.02); }
+      }
+    }
+  }
   // the lines
   const line = (x0, z0, x1, z1, w) => { g.fillRect(X(Math.min(x0, x1)) - (x0 === x1 ? w * px / 2 : 0), Z(Math.min(z0, z1)) - (z0 === z1 ? w * px / 2 : 0), x0 === x1 ? w * px : Math.abs(x1 - x0) * px, z0 === z1 ? w * px : Math.abs(z1 - z0) * px); };
   g.fillStyle = hexs(L.lines);
@@ -160,14 +181,19 @@ function crowdMaterial(uni) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; uniform vec3 uMood; uniform float uTime; uniform float uWave;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; uniform vec3 uMood; uniform float uTime; uniform float uWave; varying vec3 vHair; varying float vPart;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        // slice 2.2: a head's top is hair (five colours, by seat); the lower third of a body is darker (trousers)
+        vHair = aHair < 0.5 ? vec3(0.08, 0.06, 0.05) : aHair < 1.5 ? vec3(0.28, 0.17, 0.09) : aHair < 2.5 ? vec3(0.78, 0.6, 0.3) : aHair < 3.5 ? vec3(0.66, 0.66, 0.68) : vec3(0.55, 0.2, 0.1);
+        vPart = position.y > 0.72 ? (position.y > 0.93 ? 1.0 : 0.0) : (position.y < 0.3 ? -1.0 : 0.0);
         float m = aSide < 0.5 ? uMood.z : (aSide < 1.5 ? uMood.x : uMood.y);
         float up = max(m, 0.0) * abs(sin(uTime * 7.0 + aPhase)) * 0.34;
         float down = min(m, 0.0) * 0.14;
         float dw = abs(mod(aAng - uWave + 3.14159, 6.28318) - 3.14159);
         float wave = max(0.0, 1.0 - dw * 5.0) * 0.55;
         transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up + down + wave);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHair; varying float vPart;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb = vPart > 0.5 ? vHair : (vPart < -0.5 ? diffuseColor.rgb * 0.42 : diffuseColor.rgb);');
   };
   return mat;
 }
@@ -182,7 +208,7 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
   }
   const keep = Math.min(1, per / seats.length), n = Math.max(240, Math.min(seats.length, Math.round(seats.length * keep)));
   const body = new THREE.BoxGeometry(0.46, 0.62, 0.34).translate(0, 0.4, 0), head = new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0);
-  const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n);
+  const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
   const uni = { uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 } };
   const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
@@ -192,15 +218,30 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
   for (let i = 0; i < n; i++) {
     const [[x, z, a], y] = seats[idx[i]];
     q.setFromAxisAngle(up, Math.atan2(-x, -z)); pos.set(x, y + 0.02, z); tmp.compose(pos, q, sc); mesh.setMatrixAt(i, tmp); heads.setMatrixAt(i, tmp);
-    const sd = sideOf(rnd(), split); side[i] = sd; phase[i] = rnd() * TAU; ang[i] = a;
+    const sd = sideOf(rnd(), split); side[i] = sd; phase[i] = rnd() * TAU; ang[i] = a; hair[i] = Math.min(4, Math.floor(rnd() ** 1.6 * 5));
     if (sd === 1) c.setHex(rnd() < 0.6 ? sideCols[0][0] : sideCols[0][1]); else if (sd === 2) c.setHex(rnd() < 0.6 ? sideCols[1][0] : sideCols[1][1]); else c.setHex(neutrals[(rnd() * neutrals.length) | 0]);
     c.offsetHSL(0, 0, (rnd() - 0.5) * 0.1); mesh.setColorAt(i, c); heads.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0]));
   }
-  for (const [geo] of [[body], [head]]) { geo.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1)); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1)); geo.setAttribute('aAng', new THREE.InstancedBufferAttribute(ang, 1)); }
+  for (const [geo] of [[body], [head]]) { geo.setAttribute('aHair', new THREE.InstancedBufferAttribute(hair, 1)); geo.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1)); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1)); geo.setAttribute('aAng', new THREE.InstancedBufferAttribute(ang, 1)); }
   mesh.frustumCulled = false; heads.frustumCulled = false;
   return { mesh, heads, uni, count: n };
 }
 
+/** Camera flashes in the stands at dusk and night (and under a shut roof's lights): one Points draw call, each flash a quick white blink at a random seat. */
+function buildFlashes(venue, tier, look, rnd, uTime) {
+  const k = tiersFor(venue) - 1, t = tierGeom(k), n = tier === 'low' ? 36 : 90, pos = new Float32Array(n * 3), ph = new Float32Array(n), S = STAND;
+  for (let i = 0; i < n; i++) {
+    const f = rnd(), rg = ring(t.A + f * S.run, t.B + f * S.run, 120), [x, z] = atLen(rg, rnd() * rg.len);
+    pos.set([x, t.y + f * S.rise + 1.15, z], i * 3); ph[i] = rnd() * 40;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime, uOn: { value: Math.max(look.lights, look.roofShut ? 0.6 : 0) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float aPh; uniform float uTime; varying float vA; void main(){ float c = mod(uTime * 0.37 + aPh, 11.0); vA = smoothstep(0.0, 0.03, c) * (1.0 - smoothstep(0.03, 0.2, c)); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(260.0 / max(-mv.z, 1.0), 2.0, 11.0); }',
+    fragmentShader: 'uniform float uOn; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = (1.0 - smoothstep(0.0, 1.0, d)) * vA * uOn; if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a * 1.6, a); }',
+  });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
+}
 // ------------------------------------------------------------ the court furniture
 function buildNet(venue) {
   const grp = new THREE.Group(), N = 40, pos = [], uv = [], idx = [], H = COURT.postH;
@@ -357,15 +398,54 @@ function buildVideoBoards(venue) {
 }
 
 // ------------------------------------------------------------ everything together
+// ------------------------------------------------------------ the CC0 detail layer (slice 2.2)
+// A fine-grain colour map (ambientCG, see ASSET_MANIFEST.md) multiplies the painted court: it is divided by its own mean colour so it adds grain and
+// mottling, not a colour change. Until it has loaded (or where there is no image, as in tests) the layer is neutral.
+const DETAIL = { grass: ['tex/grass-court.jpg', 0.55, 0.9], clay: ['tex/clay-court.jpg', 0.7, 0.8] };   // file, strength, tiles per metre (x 0.1)
+const detailCache = {};
+function detailTexture(kind) {
+  if (detailCache[kind]) return detailCache[kind];
+  const d = { tex: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), mean: new THREE.Vector3(1, 1, 1), ready: [] };
+  detailCache[kind] = d;
+  if (typeof Image === 'undefined' || !DETAIL[kind]) return d;
+  const img = new Image();
+  img.onload = () => {
+    const cv = canvas(8, 8), g = cv.getContext('2d'); g.drawImage(img, 0, 0, 8, 8); const px = g.getImageData(0, 0, 8, 8).data, m = [0, 0, 0];
+    for (let i = 0; i < 64; i++) for (let c = 0; c < 3; c++) m[c] += px[i * 4 + c] / 64 / 255;
+    d.mean.set(m[0], m[1], m[2]);
+    const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; d.tex = t; d.ready.forEach((f) => f(t));
+  };
+  img.src = (import.meta.env?.BASE_URL ?? './') + 'assets/' + DETAIL[kind][0];
+  return d;
+}
+/** The ground's material: Lambert on the painted canvas, with the detail layer multiplied on in the shader (not on hard courts). */
+function groundMaterial(tex, surface) {
+  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  if (!DETAIL[surface]) return mat;
+  const d = detailTexture(surface), [, k, rep] = DETAIL[surface], uni = { uDetail: { value: d.tex }, uMean: { value: d.mean } };
+  d.ready.push((t) => { uni.uDetail.value = t; });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uDetail = uni.uDetail; sh.uniforms.uMean = uni.uMean;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDetail; uniform vec3 uMean;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 w = vMapUv * vec2(${(2 * GX).toFixed(1)}, ${(2 * GZ).toFixed(1)}) * ${(rep * 0.1).toFixed(3)};
+          vec3 r = clamp(texture2D(uDetail, w).rgb / uMean, 0.45, 1.7), r2 = clamp(texture2D(uDetail, w * 0.23 + 0.37).rgb / uMean, 0.6, 1.5);
+          float near = 1.0 - smoothstep(30.0, 90.0, length(vViewPosition));
+          diffuseColor.rgb *= mix(vec3(1.0), r * r2, ${k.toFixed(2)} * (0.35 + 0.65 * near)); }`);
+  };
+  return mat;
+}
+
 /**
  * Build the whole arena. `opts`: { tier, time, weather, aId, bId, homeId, seed }. Returns { group, look, crowd, fx, roof, rain, board, step(now, mood, wave), setWeather, dispose }.
  */
 export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut } = {}) {
   const shut = roofShut ?? (!!venue.roof && weather === 'rain'), look = lookFor(time, weather, shut), grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), new THREE.MeshLambertMaterial({ map: tex })); ground.rotation.x = -Math.PI / 2; grp.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   grp.add(buildNet(venue), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look));
   const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads);
+  if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
   const fx = buildFx(venue, look); grp.add(fx.group);
   const vb = buildVideoBoards(venue); grp.add(vb.group);
   const roof = venue.roof ? buildRoof(venue) : null; if (roof) { grp.add(roof.group); roof.set(shut, true); }

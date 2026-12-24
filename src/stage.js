@@ -2,7 +2,7 @@
 // the umpire in the chair, line judges, ball kids and the ball (with its shadow, trail and bounce puffs). Figures and poses come from rigfigures.js (the engine's figure rig).
 import * as THREE from 'three';
 import { buildBall } from './ball.js';
-import { buildFigure, dress, uniform, pose } from './rigfigures.js';
+import { buildFigure, dress, uniform, pose, setCasting } from './rigfigures.js';
 import { COURT } from './courts.js';
 import { CHAIR, BENCH } from './view.js';
 
@@ -57,9 +57,21 @@ export class Stage {
     });
     this.marks = [0, 1].map((i) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 28), new THREE.MeshBasicMaterial({ color: i ? 0x4cc3ff : 0xffd23a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.visible = false; this.group.add(r); return r; });
     this.ball = buildBall(); this.group.add(this.ball.group);
+    this.sunShadows = false; this.setSunShadows(false);
     this.ballPos = new THREE.Vector3(0, 1, 0); this.t = 0; this.seat = null; this.fx = null; this.lastMode = ['', ''];
     this.view = null; this.ballLive = false; this.spin = 0;
     this.cer = null; this.cup = this._cup(); this.cup.visible = false; this.group.add(this.cup);
+  }
+  /**
+   * Slice 2.2: real sun shadows for the four players and the ball only. Officials and ball kids keep no shadow of their own (the roof of draw calls is the
+   * reason: a shadow pass draws every mesh that casts), and a part smaller than 4 cm (fingers, face art, catchlights) or see-through does not cast either.
+   * The blob under each figure stays, fainter, as the contact shadow. `on` is false on the low tier and with `?shadows=0`.
+   */
+  setSunShadows(on) {
+    this.sunShadows = on;
+    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.2 : 0.32; }
+    for (const f of [this.ump, ...this.judges, ...this.kids]) setCasting(f, on, false);
+    this.ball.ball.castShadow = on; this.ball.shadow.visible = !on;
   }
   _cup() {
     const g = new THREE.Group(), gold = new THREE.MeshLambertMaterial({ color: 0xf2c640, emissive: 0x5a4208 });

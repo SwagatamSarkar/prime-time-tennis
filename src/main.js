@@ -52,6 +52,15 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add
 // crowd and lights the side that the sun leaves dark), and Khronos neutral tone mapping (kit and skin colours stay true, the bright court rolls off). `?rim=0` and `?tone=0` switch them off.
 const rim = new THREE.DirectionalLight(0xfff0d8, 0.55); rim.visible = params.get('rim') !== '0'; scene.add(rim); scene.add(rim.target);
 if (params.get('tone') !== '0') renderer.toneMapping = THREE.NeutralToneMapping;
+// Slice 2.2: sun shadows from the four players and the ball (not the low tier: it keeps the blobs). `?shadows=0` switches them off, `?shadows=1` forces them on.
+const sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : tier !== 'low';
+if (sunShadows) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.5;
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
+}
+// Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
+const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
@@ -94,7 +103,7 @@ const go = (next) => { if (state !== next && !canChange(state, next)) console.wa
 function applyLook() {
   scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear ?? 200, look.fogFar ?? 900);
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
-  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0);
+  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0); sun.shadow.intensity = look.shadow ?? 0.8; flood.intensity = (look.flood || 0) * (look.roofShut ? 0.6 : 1);
   renderer.toneMappingExposure = look.exposure ?? 1;
 }
 function buildScene(v, aId, bId, seed, wx, tm) {
@@ -102,7 +111,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
   arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
-  look = arena.look; stage = new Stage(scene, v, tier); applyLook();
+  look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
     bigA: { a: 1, b: -0.7, neutral: 0.9, hold: 4 }, bigB: { a: -0.7, b: 1, neutral: 0.9, hold: 4 },

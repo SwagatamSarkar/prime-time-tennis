@@ -3,7 +3,7 @@ const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinea
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
 const THREE = await import('three');
 const { setCharacterDetail } = await import('@prime-time/engine/figure/rig.js');
-const { buildFigure, dress, uniform, pose } = await import('../../src/rigfigures.js');
+const { buildFigure, dress, uniform, pose, setCasting } = await import('../../src/rigfigures.js');
 const { PLAYERS } = await import('../../src/roster.js');
 const { figureLods, JUDGES, KIDS } = await import('../../src/stage.js');
 
@@ -44,5 +44,8 @@ if (process.argv[1].endsWith('nodes.mjs')) {
       for (const q of Object.keys(tot)) tot[q] += c[q] * N[k];
     }
     console.log(`on court (4 players, 1 umpire, ${JUDGES.length} judges, ${KIDS.length} kids):`, JSON.stringify(tot));
+    // slice 2.2: the shadow pass with sun shadows on (the standard tier only; the low tier keeps its blobs). Only players cast, and not their small parts.
+    const [pf, ps] = kinds.player(L); setCasting(pf, true, true);
+    console.log(`  with sun shadows: ${4 * count(pf, ps).shadowCalls} shadow-pass draw calls (4 players; the ball adds 1)${name.startsWith('low') ? ', not used on the low tier' : ''}`);
   }
 }

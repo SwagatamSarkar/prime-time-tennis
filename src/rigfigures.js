@@ -53,6 +53,20 @@ export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true,
   };
 }
 
+/**
+ * Slice 2.2: which parts of a figure cast a sun shadow. `on` is the quality switch, `cast` is whether this figure casts at all (the four players and their
+ * rackets do; officials and ball kids do not). A part under 4 cm across (fingers, face art, catchlights) or see-through (racket strings) does not cast.
+ * The engine's own flag is remembered in `userData.cast0` so the rule can be turned off and on again.
+ */
+export function setCasting(f, on, cast) {
+  for (const top of [f.rig.root, f.rig.body]) top.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.cast0 === undefined) o.userData.cast0 = o.castShadow;
+    const g = o.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
+    o.castShadow = !!(on && cast && o.userData.cast0 && !o.material.transparent && (!g || g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) >= 0.04));
+  });
+}
+
 // A small chest mark on the kit (the names are the ones on the advertising boards), in white on a dark shirt and dark on a light one.
 const MARKS = ['NOVAFLEX', 'AEROLINE', 'ORBITAL', 'FJORD TEA'];
 const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
