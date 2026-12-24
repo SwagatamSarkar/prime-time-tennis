@@ -41,6 +41,12 @@
     #lower b{display:block;font-size:20px}#lower span{color:var(--dim);font-size:13px}#lower em{color:var(--gold);font-style:normal;font-size:12px;margin-left:12px}
     #cap{left:50%;bottom:74px;transform:translateX(-50%) translateY(20px);background:var(--glass);padding:7px 18px;border-radius:30px;font-size:16px;opacity:0;transition:.25s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
     #cap.show{opacity:1;transform:translateX(-50%)}
+    /* commentary card (slice 3.4): the caller's line over the analyst's; wraps, never ellipsis */
+    #cap.two{white-space:normal;text-align:center;border-radius:12px;padding:8px 18px 9px;width:max-content;max-width:min(640px,92vw);overflow:visible;text-overflow:clip;border-bottom:3px solid var(--gold)}
+    #cap.two p{margin:0}#cap.two .a{margin-top:3px;color:var(--dim);font-size:13px}
+    #cap.two small{display:inline-block;margin-right:8px;font-size:9px;letter-spacing:.16em;font-weight:800;color:var(--gold);vertical-align:2px}
+    #cap.two .a small{color:#9fb3c8}
+    #cap.two.show+#coach{bottom:176px}
     #coach{left:50%;bottom:132px;transform:translateX(-50%);max-width:min(560px,90vw);box-sizing:border-box;text-align:center;background:var(--glass);border-left:4px solid var(--gold);padding:7px 16px;border-radius:6px;font-size:15px;opacity:0;transition:opacity .25s}
     #coach.show{opacity:1}
     body.touch #coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px));max-width:min(300px,38vw);font-size:12px;padding:5px 10px}
@@ -182,6 +188,14 @@
     body.touch #lcall{right:76px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:150px}
     body.touch #meter{bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px));width:min(300px,40vw)}
     body.touch #cap{bottom:max(16px,env(safe-area-inset-bottom))}
+    /* landscape phones: the caption lives between the thumb stick (left) and the shot buttons (right) */
+    body.touch #cap.two{left:calc(max(14px,env(safe-area-inset-left)) + 124px);right:calc(max(10px,env(safe-area-inset-right)) + 224px);transform:translateY(20px);width:auto;max-width:none;margin:0 auto;padding:5px 10px 6px;font-size:12px;border-radius:10px}
+    body.touch #cap.two.show{transform:none}
+    body.touch #cap.two .a{font-size:12px;margin-top:0}
+    body.touch #cap.two small{font-size:8px;margin-right:6px}
+    body.touch #cap.two.show+#coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px))}
+    /* portrait phones: above the stick and the buttons, on one line of text at a time */
+    @media (orientation:portrait){body.touch #cap.two{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.two.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 196px)}}
     body.touch #lower{bottom:130px}
     body.touch #chp{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;padding:10px 18px}
     body.touch #rtag{right:auto;left:50%;transform:translateX(-50%);bottom:16px}

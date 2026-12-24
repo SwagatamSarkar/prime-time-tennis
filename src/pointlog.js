@@ -11,7 +11,7 @@ export class PointLog {
   /** A swing or serve left a racket at recording time `t`. */
   hit(t, e) {
     this.by = e.player; this.live = true;
-    this.hits.push({ t, by: e.player, kmh: Math.round((e.speed || 0) * 3.6), serve: !!e.serve, x: e.x, y: e.y, z: e.z });
+    this.hits.push({ t, by: e.player, kmh: Math.round((e.speed || 0) * 3.6), serve: !!e.serve, kind: e.kind || '', x: e.x, y: e.y, z: e.z });
   }
   /** The ball bounced (in, until the point says otherwise). */
   bounce(t, e) { this.marks.push({ t, x: e.x, z: e.z, by: this.by, out: false, kind: e.serve ? 'serve' : 'bounce' }); }
@@ -28,6 +28,10 @@ export class PointLog {
     this.live = false; this.end = { t, reason: e.reason, label: nice(e.label), shots: e.shots || 0, winner: e.winner, kmh: e.kmh || 0 };
     if (e.reason === 'out') { for (let i = this.marks.length - 1; i >= 0; i--) if (!this.marks[i].out) { this.marks[i].out = true; break; } }
   }
+  /** The last swing of the point: { kind, kmh, by } (what the commentary names the winning shot from), or null. */
+  get lastHit() { return this.hits.length ? this.hits[this.hits.length - 1] : null; }
+  /** The fastest swing of the point, km/h. */
+  get topKmh() { return this.hits.reduce((q, h) => Math.max(q, h.kmh), 0); }
   get lastMarkT() { return this.marks.length ? this.marks[this.marks.length - 1].t : -1; }
 }
 

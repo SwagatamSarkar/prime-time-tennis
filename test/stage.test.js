@@ -9,7 +9,7 @@ const { Match } = await import('../src/game.js');
 const { ALL_VENUES: VENUES } = await import('../src/courts.js');
 const { PLAYERS } = await import('../src/roster.js');
 const { buildArena } = await import('../src/view.js');
-const { Broadcast, say } = await import('../src/broadcast.js');
+const { Broadcast } = await import('../src/broadcast.js');
 
 const mk = (venue, human = 0) => new Match({ venue, players: [PLAYERS[0], PLAYERS[1]], format: 'quick', difficulty: 'pro', human, firstServer: 0 });
 
@@ -50,7 +50,7 @@ test('the broadcast builds the score bug text from a match without a DOM', () =>
   const bc = new Broadcast($), m = mk(VENUES[2], 0); m.begin();
   bc.bug(m, { short: 'LON', round: 'Final' });
   assert.match(els.bug.innerHTML, /FER/); assert.match(els.bug.innerHTML, /HOL/); assert.match(els.wp.innerHTML, /%/);
-  assert.match(bc.statCard(m, 'x'), /Aces/); assert.ok(say('ace').length > 3);
+  assert.match(bc.statCard(m, 'x'), /Aces/);
 });
 
 test('after a fault or a point the receiver does not hold a half backswing', () => {
