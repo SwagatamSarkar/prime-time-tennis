@@ -27,7 +27,7 @@ export function netHeight(x) {
 export const SURFACES = {
   hard:  { id: 'hard',  name: 'Hard court', e: 0.76, mu: 0.52, traction: 1.0,  pace: 7, speedWord: 'Medium-fast', puff: 0xd8dde8 },
   clay:  { id: 'clay',  name: 'Clay',       e: 0.74, mu: 0.80, traction: 0.82, pace: 3, speedWord: 'Slow, high bounce', puff: 0xd9895a },
-  grass: { id: 'grass', name: 'Grass',      e: 0.66, mu: 0.30, traction: 0.9,  pace: 9, speedWord: 'Fast, low skid', puff: 0xcfe0b0 },
+  grass: { id: 'grass', name: 'Grass',      e: 0.66, mu: 0.38, traction: 0.9,  pace: 9, speedWord: 'Fast, low skid', puff: 0xcfe0b0 },
 };
 
 export const TIMES = ['day', 'dusk', 'night'];

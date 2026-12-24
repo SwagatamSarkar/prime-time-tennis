@@ -18,13 +18,13 @@
   "spp": 5.73
  },
  "london/pro": {
-  "first": 66.7,
-  "aces": 10.7,
-  "df": 2.4,
-  "win": 24.5,
-  "ue": 47,
-  "forced": 15.6,
-  "spp": 5.62
+  "first": 67.2,
+  "aces": 8.5,
+  "df": 2.1,
+  "win": 20.5,
+  "ue": 52.6,
+  "forced": 16.7,
+  "spp": 6
  },
  "melbourne/rookie": {
   "first": 64.5,
