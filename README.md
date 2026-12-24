@@ -4,9 +4,11 @@
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues on hard, clay and grass, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation. The screenshots are from the game as it stands after the second stage and the splash (Dec 24, 2026); the menu is not shown because it is being redone (slice 3.2).
+The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation. The screenshots are from the game as it stands after the second stage, the splash and the menu; the menu is the home screen (Dec 24, 2026).
 
 ![Splash: the title builds over a slow flight round the Melbourne Open at dusk](docs/screenshots/splash.jpg)
+
+![Home screen: Quick match, setup, tour, daily, watch, settings and help over the live venue](docs/screenshots/menu.jpg)
 
 ![Gameplay camera on grass at London, with the worn baseline and the score bug](docs/screenshots/gameplay-london.jpg)
 
