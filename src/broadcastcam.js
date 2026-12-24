@@ -5,17 +5,22 @@
 export const POS = [0, 17, 40];
 // The box that must stay in frame: the court plus the room a player needs behind a baseline, and a racket reaching up for a smash.
 export const SEE = { halfX: 6.4, nearZ: 15.2, farZ: -14.6, top: 2.6 };
+// The tighter box for a serve on a tall (portrait) screen, where the width is what limits the frame: both players stand within 1.5 m of the centre mark at the
+// toss, so the sides can come in. The lens eases back out to SEE once the ball is hit (src/director.js).
+export const SEE_SERVE = { halfX: 3.4, nearZ: 14.2, farZ: -14.2, top: 3.2 };
+/** A screen this tall and narrow (width / height) gets the serve frame. */
+export const PORTRAIT = 0.85;
 // Safe margins as a fraction of the screen: top, bottom, each side (the score bug sits top-left, the shot buttons bottom-centre).
 export const MARGIN = { top: 0.06, bottom: 0.1, side: 0.04 };
 
-function corners() {
-  const { halfX: x, nearZ, farZ, top } = SEE, out = [];
+function corners(see = SEE) {
+  const { halfX: x, nearZ, farZ, top } = see, out = [];
   for (const sx of [-1, 1]) for (const z of [nearZ, farZ, 0]) for (const y of [0, top]) out.push([sx * x, y, z]);
   return out;
 }
 /** Solve the frame for a screen aspect (width / height): returns { pos, look, hfov, pitch } with hfov and pitch in degrees. */
-export function broadcastFrame(aspect = 16 / 9, pos = POS) {
-  const pts = corners(), a = Math.max(0.3, aspect), M = MARGIN;
+export function broadcastFrame(aspect = 16 / 9, pos = POS, see = SEE) {
+  const pts = corners(see), a = Math.max(0.3, aspect), M = MARGIN;
   let best = null;
   for (let deg = 8; deg <= 50; deg += 0.1) {
     const th = deg * Math.PI / 180, fwd = [0, -Math.sin(th), -Math.cos(th)], up = [0, Math.cos(th), -Math.sin(th)];

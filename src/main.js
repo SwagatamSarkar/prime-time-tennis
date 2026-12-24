@@ -276,7 +276,7 @@ function onEvent(e) {
     default: break;
   }
 }
-const serveCam = () => serveShot(m, st.camera);
+const serveCam = () => serveShot(m, st.camera, innerWidth / innerHeight);
 
 function onFault(e) {
   sound.lineCall('fault'); sound.groan && sound.groan(0.3);
@@ -645,7 +645,7 @@ function frame(now) {
       if (state === 'game' && !st.cutscene) { updateInput(); simulate(f.dt); } else if (state === 'over') simulate(f.dt);
       stage.holdSim = false;
       stage.update(m, st.cutscene && m.phase === 'between' ? raw : f.dt, arena);
-      if (!st.cutscene && state === 'game') chooseShot(director, m, st);
+      if (!st.cutscene && state === 'game') { st.aspect = innerWidth / innerHeight; chooseShot(director, m, st); }
       if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) capture(nodes, slot); flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
       if (autoReplayAt > 0 && state === 'game' && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; startReplay(); } }
       else if (autoReplayAt > 0 && m.phase !== 'result') autoReplayAt = -1;
