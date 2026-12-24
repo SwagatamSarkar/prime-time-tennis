@@ -30,7 +30,8 @@ import * as R from './rules.js';
 import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor, roofShutFor } from './look.js';
 import { buildArena } from './view.js';
 import { Stage } from './stage.js';
-import { Broadcast, say, teamData } from './broadcast.js';
+import { Broadcast, teamData } from './broadcast.js';
+import { Commentator, normalizeCommentary, callAfter, COMMENTARY_LABEL, COMMENTARY_MODES, COMMENTARY_NOTE } from './commentary.js';
 import { Director, chooseShot, humanEnd, serveShot, playShot, CAMERAS, CAMERA_LABEL } from './director.js';
 import { SoundFX } from './audio.js';
 import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
@@ -70,6 +71,7 @@ const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a
 const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
 const sound = new SoundFX();
 const bc = new Broadcast($);
+const comm = new Commentator();
 const director = new Director();
 const fx = new FxClock();
 const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.5, slowAfterImpact: 0.9 });   // only its start is used now: the pace is in replaymode.js
@@ -80,7 +82,7 @@ const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, hints: 'on' };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, hints: 'on', commentary: 'key' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -174,7 +176,7 @@ function breakScene(e) {
       { at: 0.05, fn: () => bc.bumper(`<h2>${set ? 'Set break' : 'Changeover'}</h2><h1>${esc(nm(0).short)} ${set ? games[0] : m.sc.games[0]} — ${set ? games[1] : m.sc.games[1]} ${esc(nm(1).short)}</h1>`, 0, 'clear') },
       { at: dur(1.6), fn: () => director.cut('bench', { who: 0 }) },
       { at: dur(2.8), fn: () => { director.cut('bench', { who: 1 }); if (set) bc.bumper(bc.statCard(m, 'Match stats so far'), 0, ''); } },
-      { at: dur(set ? 4.8 : 3.9), fn: () => { director.cut(roofCue() ? 'orbit' : 'crowd', { side: 1, z: 2 }); bc.hideBumper(); } },
+      { at: dur(set ? 4.8 : 3.9), fn: () => { talk('break', e, { games: [...games], setsText: R.setScoreText(m.sc) }, 3600); director.cut(roofCue() ? 'orbit' : 'crowd', { side: 1, z: 2 }); bc.hideBumper(); } },
     ],
     onEnd: () => { bc.hideBumper(); $('wipe').className = 'go'; m.resume(); director.cut(serveCam()); setTimeout(() => { $('wipe').className = ''; }, 520); refreshBug(); },
   });
@@ -243,7 +245,7 @@ async function startGame(setup) {
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); stage.stopCeremony(); rec.reset(); nodes = collectNodes(stage.roots);
   if (!CAMERAS.includes(cfg.camera)) cfg.camera = 'broadcast'; st.camera = cfg.camera; st.lock = false; scenes = []; rplay = null; paused = false; lastPoint = null; rallyN = 0;
   matchRound = setup.tour ? setup.tour.roundName : setup.kind === 'daily' ? 'Final' : ['Final', 'Semi-final', 'Quarter-final'][(seed >>> 3) % 3];
-  acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); $('chp').classList.remove('show'); pendingAfter = null; bc.setSpeech(cfg.speech === 'on');
+  acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); $('chp').classList.remove('show'); pendingAfter = null; bc.setSpeech(cfg.speech === 'on'); comm.reset(); bc.hideComment();
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
   go('game'); showHud();
   for (const e of m.drain()) onEvent(e);
@@ -267,6 +269,13 @@ function refreshBug() {
 const goodFor = (side, big) => mood.hit((big ? 'big' : 'good') + (side === 0 ? 'A' : 'B'));
 const surfaceId = () => venue.surface;
 
+/** Commentary (slice 3.4): the caller and analyst say a line for this event when the mode wants one. Returns true when a card was shown. */
+function talk(kind, e, extra = {}, ms = 3800) {
+  const mode = normalizeCommentary(cfg.commentary); if (mode === 'off' || !m) return false;
+  const line = comm.say(kind, { mode, names: [0, 1].map((i) => nm(i).name), stats: m.stats, e, ...extra });
+  if (!line) return false; bc.comment(line, ms); return true;
+}
+
 function onEvent(e) {
   if (stage) stage.onEvent(e, m, arena);
   switch (e.type) {
@@ -274,14 +283,15 @@ function onEvent(e) {
       bc.hideServeTag(); recEnd = -1; flags = 0; rallyN = 0; refreshBug(); buildPicker(); renderHint();
       sound.setPressure(noiseBase(R.leverage(m.sc)));
       if (!st.cutscene && !st.lock) director.cut(serveCam());
-      if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); bc.caption(say(k), 2600); mood.hit('tense'); sound.chime(); } }
-      if (!st.cutscene) { sound.quiet(); const call = R.umpireCall(m.sc, [0, 1].map((i) => nm(i).short)); bc.caption(call.charAt(0).toUpperCase() + call.slice(1), 2200); }
+      if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); talk('ready', e, { flags: e.flags, server: e.server }); mood.hit('tense'); sound.chime(); } }
+      if (!st.cutscene) { sound.quiet(); if (!bc.commenting()) { const call = R.umpireCall(m.sc, [0, 1].map((i) => nm(i).short)); bc.caption(call.charAt(0).toUpperCase() + call.slice(1), 2200); } }
       break;
     case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; plog.reset(); break;
     case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
     case 'hit':
       rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
-      if (rallyN === 9) { mood.hit('tense'); bc.caption('A long one. The crowd is leaning in.', 2400); }
+      if (rallyN === 9) mood.hit('tense');
+      if (rallyN === 8 || rallyN === 12) talk('rally', { n: rallyN }, {}, 3000);
       break;
     case 'bounce': plog.bounce(rec.t + simAdvanced, e); sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
     case 'serve-in': break;
@@ -293,7 +303,7 @@ function onEvent(e) {
     case 'point': plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
     case 'score': refreshBug(); break;
     case 'game': onGame(e); break;
-    case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); sound.cheer(0.8); sound.clap(5, 0.8); goodFor(e.winner, true); break;
+    case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); talk('set', e, {}, 4200); comm.newSet(); sound.cheer(0.8); sound.clap(5, 0.8); goodFor(e.winner, true); break;
     case 'break': breakScene(e); break;
     case 'challenge': onChallenge(e); break;
     case 'verdict': refreshBug(); break;
@@ -304,6 +314,7 @@ function onEvent(e) {
 const serveCam = () => serveShot(m, st.camera, innerWidth / innerHeight);
 
 function onFault(e) {
+  if (!e.double) talk('fault', e, {}, 2600);
   sound.lineCall('fault'); sound.groan && sound.groan(0.3);
   bc.banner(e.double ? 'DOUBLE FAULT' : 'FAULT', 'bad', e.double ? 1900 : 1200); bc.hideServeTag();
   if (e.close !== undefined && e.close < 0.08) showLineCall(e, 'fault');
@@ -317,7 +328,7 @@ function showLineCall(e, kind) {
 function onGame(e) {
   refreshBug();
   const w = nm(e.winner), hold = e.hold;
-  bc.caption(`Game ${w.short}. ${m.sc.games[0]}–${m.sc.games[1]}`, 2400);
+  if (!talk('game', e, {}, 3200)) bc.caption(`Game ${w.short}. ${m.sc.games[0]}–${m.sc.games[1]}`, 2400);
   if (!st.cutscene && cfg.cuts !== 'off' && !m.done && m.phase !== 'between') {
     sound.clap(4, 0.7); goodFor(e.winner, !hold);
     if (!hold) { bc.banner('BREAK', 'good', 1500); sound.cheer(0.6); }
@@ -333,8 +344,7 @@ function onPoint(e) {
   const big = e.reason === 'ace' || (e.shots >= 13);
   if (txt) bc.banner(txt, e.reason === 'double' ? 'bad' : 'good', 1500);
   else bc.banner(nm(win).short + ' — point', '', 1100);
-  const key = e.reason === 'ace' ? 'ace' : e.reason === 'double' ? 'double' : e.reason === 'winner' || e.reason === 'passed' ? 'winner' : e.shots >= 12 ? 'rally' : 'error';
-  bc.caption(say(key), 2600);
+  talk('point', e, { last: plog.lastHit, top: plog.topKmh, after: callAfter(m.sc, e.winner, [0, 1].map((i) => nm(i).short)) }, 3800);
   if (e.reason === 'out' && e.close !== undefined && e.close < 0.07) showLineCall(e, 'out');
   if (e.reason === 'out') sound.lineCall('out');
   goodFor(win, big); sound.clap(big ? 6 : 4, big ? 0.9 : 0.6); if (big) sound.cheer(0.8);
@@ -591,6 +601,7 @@ function renderMenu() {
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
       seg('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
+      seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
       seg('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
       seg('volume', 'Volume', [0, 25, 50, 80, 100].map((x) => [x, x ? `${x}%` : 'Off']), cfg.volume),
     ].join('');
@@ -760,7 +771,7 @@ function challengeVerdict(e) {
     steps: [
       { at: 0.05, fn: () => { bc.bumper(`<h2>${esc(who.short)} challenges the call</h2><h1>Reviewing</h1>`, 0, 'clear'); sound.sting('open'); } },
       { at: dur(1.8), fn: () => { bc.hideBumper(); bc.lineCall(markInfo(e), venue); sound.ping(); } },
-      { at: dur(3.3), fn: () => { bc.banner(over ? 'Call overruled' : 'Call stands', over ? 'good' : 'bad', dur(2300)); bc.caption(`${e.truthIn ? 'IN' : 'OUT'} by ${Math.round(e.close * 1000)} mm. ${over ? 'The call is overturned.' : `${who.short} loses a challenge.`}`, dur(2800)); if (over) { sound.cheer(0.5); sound.clap(3, 0.5); } else sound.groan && sound.groan(0.3); } },
+      { at: dur(3.3), fn: () => { bc.banner(over ? 'Call overruled' : 'Call stands', over ? 'good' : 'bad', dur(2300)); (talk('verdict', { team: e.team, overturn: over, truthIn: e.truthIn, close: e.close, left: e.left }, {}, dur(3200))) || bc.caption(`${e.truthIn ? 'IN' : 'OUT'} by ${Math.round(e.close * 1000)} mm. ${over ? 'The call is overturned.' : `${who.short} loses a challenge.`}`, dur(2800)); if (over) { sound.cheer(0.5); sound.clap(3, 0.5); } else sound.groan && sound.groan(0.3); } },
     ],
     onEnd: done,
   });
@@ -853,6 +864,7 @@ if (linked) {
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
 window.__tennis = {
+  comment: (l, ms) => bc.comment(l, ms), get comm() { return comm; },
   aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },

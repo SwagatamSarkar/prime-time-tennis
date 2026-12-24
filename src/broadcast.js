@@ -1,5 +1,5 @@
 // The TV graphics: score bug (sets, games, points, serve marker), win-probability bar, serve-speed tag, player cards, point and break banners,
-// the line-call graphic, stat cards, bumpers, the replay tag and the commentary caption. Plain DOM; nothing here touches the sim.
+// the line-call graphic, stat cards, bumpers, the replay tag, a caption and the commentary card (caller and analyst). Plain DOM; nothing here touches the sim.
 import { esc } from '@prime-time/engine/core/esc.js';
 import { statLine } from './roster.js';
 import * as R from './rules.js';
@@ -11,21 +11,6 @@ export const teamData = (m, i) => {
   return { ...a, short: `${a.short}/${b.short}`, name: `${a.name} / ${b.name}`, partner: b };
 };
 export const ROUND_TEXT = (r) => r || '';
-
-const SAY = {
-  ace: ['Ace! Nothing to be done about that.', 'Aced him. Straight through the box.', 'That one never came back.'],
-  double: ['Double fault. That will hurt.', 'Two serves, no point.'],
-  winner: ['What a shot! Winner.', 'Cleanly struck, and that is a winner.', 'He leaves it standing. Beautiful.', 'Down the line, and gone.'],
-  error: ['A loose error there.', 'Long. A mistake at the wrong time.', 'Into the net. Unforced.', 'That one just got away from him.'],
-  rally: ['What a rally! Twenty shots and still going.', 'A marathon point. The crowd is on its feet.'],
-  breakPoint: ['Break point. A big moment.', 'A chance to break, and the crowd knows it.'],
-  setPoint: ['Set point.', 'One point to take the set.'],
-  matchPoint: ['Match point. Absolute silence now.', 'Match point, here in the stadium.'],
-  hold: ['Holds serve.', 'Comfortable on serve.'],
-  breakGame: ['And there is the break!', 'Broken! The momentum shifts.'],
-  set: ['The set goes to'],
-};
-export const say = (k, rnd = Math.random) => { const a = SAY[k] || SAY.winner; return a[Math.floor(rnd() * a.length)]; };
 
 export class Broadcast {
   constructor($) {
@@ -70,9 +55,23 @@ export class Broadcast {
   }
   caption(text, ms = 3200) {
     if (!text || (text === this.lastCap && this.capT)) return; this.lastCap = text;
-    const el = this.$('cap'); el.textContent = text; el.classList.add('show'); clearTimeout(this.capT); this.capT = setTimeout(() => { el.classList.remove('show'); this.lastCap = ''; this.capT = 0; }, ms);
+    const el = this.$('cap'); clearTimeout(this._capSwap); this.commentT = 0; el.className = 'hud show'; el.textContent = text; clearTimeout(this.capT); this.capT = setTimeout(() => { el.classList.remove('show'); this.lastCap = ''; this.capT = 0; }, ms);
     this.speak(text);
   }
+  /** The commentary card: the caller's line and the analyst's, labelled. On a phone one line at a time (caller, then analyst) so it stays small. */
+  comment(line, ms = 3800) {
+    if (!line || !line.caller) return; const el = this.$('cap'), phone = document.body.classList.contains('touch'), key = line.caller + '|' + (line.analyst || '');
+    this.lastCap = key; clearTimeout(this.capT); clearTimeout(this._capSwap); this.commentT = ms;
+    const one = (who, text) => `<small>${who}</small><span>${esc(text)}</span>`;
+    const show = (html) => { el.className = 'hud two show'; el.innerHTML = html; };
+    if (phone && line.analyst) { show(`<p class="c">${one('CALLER', line.caller)}</p>`); this._capSwap = setTimeout(() => show(`<p class="a">${one('ANALYST', line.analyst)}</p>`), ms * 0.5); }
+    else show(`<p class="c">${one('CALLER', line.caller)}</p>${line.analyst ? `<p class="a">${one('ANALYST', line.analyst)}</p>` : ''}`);
+    this.capT = setTimeout(() => { el.classList.remove('show'); this.lastCap = ''; this.capT = 0; this.commentT = 0; }, ms);
+    this.speak(line.analyst ? `${line.caller} ${line.analyst}` : line.caller);
+  }
+  /** True while a commentary card is up (the umpire's call waits for it). */
+  commenting() { return !!this.commentT; }
+  hideComment() { clearTimeout(this.capT); clearTimeout(this._capSwap); this.capT = 0; this.commentT = 0; this.lastCap = ''; const el = this.$('cap'); if (el) el.className = 'hud'; }
   bumper(html, ms = 2600, cls = '') { const el = this.$('bumper'); el.className = 'show ' + cls; el.innerHTML = html; clearTimeout(this._bt); if (ms > 0) this._bt = setTimeout(() => this.hideBumper(), ms); }
   hideBumper() { this.$('bumper').className = ''; }
   replayTag(on, text = 'REPLAY') { const el = this.$('rtag'); el.textContent = text; el.className = on ? 'show' : ''; if (!this.calm) { this.$('wipe').className = 'go'; setTimeout(() => { this.$('wipe').className = ''; }, 520); } }

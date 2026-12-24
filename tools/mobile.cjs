@@ -105,6 +105,22 @@ async function run(browser, sz) {
   await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();
   await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 120000 });
   await page.waitForTimeout(2500); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');
+  // the commentary card (slice 3.4): a long caller and analyst line must stay on screen and clear of the score, tools, stick and shot buttons, in both of its
+  // phone steps (caller, then analyst), also with a hint up
+  const capClear = async (label) => {
+    await page.evaluate(() => { const c = document.getElementById('coach'); c.textContent = 'Move to the gold marker: that is where the ball bounces.'; c.className = 'hud show'; window.__tennis.comment({ caller: 'Ferrer hits a heavy drive down the line, and that is a winner past Holloway.', analyst: 'That is winner number twelve for Ferrer, and a first break of the match is close now, which will not please Holloway.' }, 7000); });
+    for (const step of ['caller', 'analyst']) {
+      await page.waitForTimeout(step === 'caller' ? 500 : 3600);
+      const list = [...CONTROLS, '#cap', '#coach', '#lower', '#meter', '#pinfo', '#lcall', '#chp'], bs = await boxesOf(list), cap = bs.find((b) => b.s === '#cap');
+      if (!cap) { note(`${label}: the commentary card ${step} step is not showing`); continue; }
+      if (cap.l < -1 || cap.t < -1 || cap.r > sz.width + 1 || cap.b > sz.height + 1) note(`${label}: the commentary card (${step}) is outside the screen`);
+      for (const o of bs) { if (o.s === '#cap') continue; const w = Math.min(cap.r, o.r) - Math.max(cap.l, o.l), h = Math.min(cap.b, o.b) - Math.max(cap.t, o.t); if (w > 2 && h > 2) note(`${label}: the commentary card (${step}) overlaps ${o.s} by ${Math.round(w)}x${Math.round(h)}`); }
+      if (step === 'caller') await shot(`cap-${label}`);
+    }
+    await page.evaluate(() => { document.getElementById('coach').className = 'hud'; window.__tennis.comment({ caller: 'x', analyst: '' }, 50); });
+    await page.waitForTimeout(400);
+  };
+  await capClear('serve');
   // a touch on the first shot button must start the serve toss
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'ready' && m.sBody === m.human && m.timer > 0.6, 120 * 600));   // play on until the human serves (the sim ignores a serve key for the first half second)
   const before = await page.evaluate(() => window.__tennis.m.phase);
@@ -115,7 +131,7 @@ async function run(browser, sz) {
   await shot('play-toss'); await overlaps('toss');
   // into a rally: run the sim until the ball is in flight on the human's side
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
-  await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally');
+  await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally'); await capClear('rally');
   // the replay (slice 3.3): a tap on Replay opens it; its bar, tag and chart card are on screen and clear of the score and the tools; each
   // button is a real touch target, a tap on Point restarts it in that mode, a tap on Chart shows the card, a tap on Skip is back in the match
   await page.waitForTimeout(800);

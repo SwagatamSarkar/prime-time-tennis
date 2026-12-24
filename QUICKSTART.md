@@ -23,7 +23,7 @@ npm run dev                      # http://localhost:5173
 
 The page opens on a splash (a slow flight round Melbourne; any tap or key skips it). `?nosplash` skips it, `?reduce=1` tries the reduced-motion flight; `?autostart=` (the look tools) skips it too.
 
-Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
+Commentary (Settings: Off, Key moments, Full) puts a caller line and an analyst line on screen; Key moments is the default and no line repeats within a set. Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 
 URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|halle`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
 
