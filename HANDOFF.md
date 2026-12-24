@@ -13,7 +13,7 @@ Last updated Dec 24, 2026 (after slice 1.6 and its three follow-ups; the R1 rele
 - Scratch scripts for these: `tools/numbers/bal/easyaids.mjs`, `aces.mjs`, `grass.mjs`.
 
 ## Slice 1.6 is built (Dec 23, 2026); what is left of R1
-Sego chose the recommendation. Built: dials, pressure x6, forced rule, hold reward R4, re-tuned levels, `tools/balance.baseline.json` and the `--check` CI step; read `CHANGELOG.md` (the 1.6 entry, its Not verified list). Left for R1: the outside review, the hand-play list (a set on a real phone; the hold's feel; whether 5.6 to 6.3 shots a point is fun; Easy against a Champion), README parity and the v0.9.0 release. Open numbers: winners and forced just under target, Pro level's own mix (Easy aids against Champion and grass aces are done: see above).
+Sego chose the recommendation. Built: dials, pressure x6, forced rule, hold reward R4, re-tuned levels, `tools/balance.baseline.json` and the `--check` CI step; read `CHANGELOG.md` (the 1.6 entry, its Not verified list). Left for R1: the outside review, the hand-play list (a set on a real phone; the hold's feel; whether 5.6 to 6.3 shots a point is fun; Easy against a Champion) and the v0.9.0 release (README parity is done). R1 is NOT closed until the gate in the roadmap is passed. Open numbers: winners and forced just under target, Pro level's own mix (Easy aids against Champion and grass aces are done: see above).
 
 ## (history) the 1.6 numbers were prepared first (Dec 23, 2026)
 `docs/Slice 1.6 numbers.md` has the table, recommendation (dials A: `err` 2.2, `aiAgg` 5, `vb` 2.6; pressure link about x6; looser forced rule; hold reward R4; re-tune levels), the decisions Sego must make and what was not measured. Scripts: `tools/numbers/bal/`. No sim code changed. **Do not build 1.6 until Sego decides.** The original brief follows.
@@ -32,7 +32,7 @@ Tools that exist: `tools/balance.mjs` (AI vs AI point statistics), `tools/number
 
 ## Later in R1 and open items
 - **1.6 (balance):** pressure causes errors, then record baselines (`balance.baseline.json`), the outside review, the hand-play list. Its scripted player must follow the marker with realistic movement and timing error (1.4 only measured a perfect one) and check that Easy does not beat Champion. Targets are in the roadmap.
-- **README parity** with golf's (Highlights, Modes, Controls, Run, Code map, Docs, Not yet checked, Repo and licence): planned for the R1 release (v0.9.0) with screenshots; the 31-line README is stale on controls and aids. **Repo About section** was applied Dec 23, 2026 (description, Pages site, ten topics).
+- **README parity** with golf's: done Dec 24, 2026 (PR #19). It has **no screenshots on purpose** (the look changes in R2): add them when the look settles. The version line reads v0.8.0 until the release. **Repo About section** was applied Dec 23, 2026 (description, Pages site, ten topics).
 - **R2 (after the R1 gate):** fix the golfer's face in the engine first (decided), then slice 2.1, the shared figure rig (engine pin is already v0.10.0, which has it).
 - **Hand play still owed by Sego:** a set on a real phone (marker, ring, word, thumb reach, safe-area insets, frame rate, the portrait serve glide), Easy's new feel, grass, the gamepad, and the human's real press error from the Broadcast camera (consider logging press offsets with the engine touch log).
 - The phone CI job is a gate and runs in the deploy gate. Any HUD change must keep `tools/mobile.cjs` at zero findings.
