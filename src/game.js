@@ -28,7 +28,7 @@ export const paceErr = (speed) => 1 + PACE_ERR * clamp(((speed || 25) - 24) / 30
 export const PRESSURE_GAIN = 6;
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
-export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4
+export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -386,7 +386,7 @@ export class Match {
     const dLat = rel - ideal, dFr = fr - 0.3, dist = Math.hypot(dLat, dFr * 0.8);
     // for the timing readout (display only, no randomness): + = the ball was still short of the ideal contact point (early), - = it had gone past (late)
     sw.tm = { tms: Math.round(dFr / Math.max(4, Math.abs(b.vz)) * 1000), dlat: Math.round(dLat * 100) / 100 };
-    const bonus = pl.human ? (this.assist === 'easy' ? 0.45 : this.assist === 'standard' ? 0.2 : 0) : 0;
+    const bonus = pl.human ? (this.assist === 'easy' ? TUNE.easyReach : this.assist === 'standard' ? 0.2 : 0) : 0;
     const reachMax = 1.45 + bonus + (side === 'fh' ? 0.15 : -0.05);
     const y = b.y;
     const volley = b.bounces === 0 && !b.serve;
@@ -401,7 +401,6 @@ export class Match {
     const qSpace = clamp(1 - dist / (reachMax + 0.15), 0, 1), qH = clamp(1 - Math.max(0, Math.abs(y - 0.95) - 0.28) / 1.05, 0.1, 1);
     const moveFrac = clamp(Math.hypot(pl.vx, pl.vz) / pl.vmax, 0, 1), inSp = b.speed || 25;
     let Q = Math.pow(qSpace, 0.7) * (0.5 + 0.5 * qH) * (1 - 0.18 * moveFrac) * (1 - clamp((inSp - 24) / 70, 0, 0.32));
-    if (pl.human && this.assist === 'easy') Q = Math.min(1, Q * 1.12 + 0.06);
     Q = clamp(Q, 0.05, 1);
     // the shot: the AI chooses, the human has chosen
     let plan;
@@ -595,7 +594,7 @@ export class Match {
       const l = Math.hypot(dvx, dvz); if (l > sp) { dvx *= sp / l; dvz *= sp / l; }
       // a little help toward the ball when one is coming
       if (this.assist !== 'pro' && pl.plan && this.ball.lastHitter !== pl.team && !this.ball.dead && this.phase === 'flight') {
-        const k = this.assist === 'easy' ? 0.7 : 0.3, tx = pl.plan.dest[0] - pl.x, tz = pl.plan.dest[1] - pl.z, d = Math.hypot(tx, tz) || 1, s2 = Math.min(sp, d * 6);
+        const k = this.assist === 'easy' ? TUNE.easyHelp : 0.3, tx = pl.plan.dest[0] - pl.x, tz = pl.plan.dest[1] - pl.z, d = Math.hypot(tx, tz) || 1, s2 = Math.min(sp, d * 6);
         const noInput = Math.hypot(ix, iy) < 0.1, kk = noInput ? k : k * 0.35;
         dvx = dvx * (1 - kk) + (tx / d) * s2 * kk; dvz = dvz * (1 - kk) + (tz / d) * s2 * kk;
       }
