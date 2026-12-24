@@ -59,7 +59,7 @@ Each has its own skyline, stands, crowd and sound; day, dusk or night and clear,
 ### Presentation
 - **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with cuts) are on C.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and cutscenes (full, short or off, chosen in the menu).
-- **Sound and speech:** code-made crowd, hits and ambience; captions, with the browser's voice as an option in the menu.
+- **Sound and speech:** code-made crowd, hits and ambience; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
 - **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.
 
 ### Made from code
