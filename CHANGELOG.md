@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: grass skid (aces on grass, Dec 24, 2026)
+The open item from slice 1.6: aces on grass 10.7% of points. A sim change, done on Sego's "you recommend" after the numbers.
+- **Measured** (`tools/numbers/bal/aces.mjs`, AI v AI at Pro, whole sets, 30 to 60 per cell, error bar about 0.8 points; aces as a share of all points): Moretti v Petrovic hard 6.5, clay 7.1, grass 10.2 (about 20% of serve points); Holloway v Whitaker (big servers) 13.8, 14.4, 16.5; Nakagawa v Marchetti (returners) 4.7, 5.6, 7.8; Ferrer v Vasquez 6.4, 5.4, 8.4. Grass was 2 to 3.7 points above hard for every pair; first-serve percentage and double faults hardly moved. Rookie and Champion show the same pattern.
+- **Driver** (`tools/numbers/bal/grass.mjs`, one surface value at a time): the grass skid `mu` (0.30), not the bounce `e` (0.66 to 0.70 changed nothing). `mu` 0.34 / 0.38 / 0.42 gave Moretti v Petrovic 9.3 / 8.6 / 9.5, Holloway v Whitaker 13.8 / 15.0 / 15.1, Nakagawa v Marchetti 6.8 / 6.7 / 6.2 (noisy; the trend is down).
+- **Changed:** `SURFACES.grass.mu` 0.30 to 0.38 (`src/courts.js`). Hard and clay are untouched.
+- **Result** (baseline cell, London, Standard AI, 24 quick matches): aces 10.7 to 8.5% of points, winners 24.5 to 20.5, unforced errors 47.0 to 52.6, so grass now sits with hard and clay (aces 6.4 / 6.6, unforced 50.2 / 52.2). Re-recorded: the 5 London and grass fingerprints (`flight/grass`, `match/london/{rookie,pro,champion}`, `doubles/london`) and `london/pro` in `tools/balance.baseline.json`. The other 21 fingerprints and 4 baseline cells did not move. Tests 58 pass, determinism clean.
+- **Not verified:** how grass feels by hand (a shade less skid; rallies a little longer); that aces are still higher on grass than hard for big servers (they are: 15 against 13.8); real-tour ace rates (my figures for those are from memory); the winners on grass dropped 4 points, which is a side effect to look at in play. Hard-court aces (about 13% of serve points) are also a little high; not touched.
+
 ## Unreleased: portrait serve camera (phone note, Dec 24, 2026)
 Sego, playing on a phone: "when I tried to serve, could not see opponent in portrait mode". Camera and look only; the sim is untouched.
 - **Cause** (measured, `src/broadcastcam.js`): on a tall screen the width limits the Broadcast frame (the whole court width, 12.8 m, must fit), so the court is a thin strip and the far player is about 3.3% of the screen height (about 28 px at 390x844). Moving the camera nearer, farther or higher does not help (best 4.4%).
