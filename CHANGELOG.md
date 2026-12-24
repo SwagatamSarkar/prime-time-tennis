@@ -9,7 +9,7 @@ View only; sim untouched (fingerprints 26 of 26, tests 86). Sego chose trace, pl
 - **Line-call review** replays are unchanged in look except for the trace; no bar, no chart.
 - **Reduced motion** (`prefers-reduced-motion` or `?reduce=1`): the trace and marks are drawn whole from the first frame, no wipe between angles, no blinking tag, no fading chart card. The slow-motion replay itself still plays; it can be skipped.
 - **Phone:** the bar sits at the bottom centre, the card top right next to the tools column; `mobile.cjs` now taps Replay, checks the bar, tag, tools and card are on screen and do not overlap, that each button is 40 px or more, and that Chart, Point and Skip do what they say (zero findings).
-- **README:** the four screenshots are now 800 px wide JPEGs in a two-by-two table, and a Paris clay gameplay shot was added.
+- **README:** the four screenshots are now 800 px wide JPEGs in a two-by-two table, and a Paris clay gameplay shot and a replay shot (overhead, trace, rings, chart) were added. The overhead camera's lens is now worked out from the screen shape (`topFov`), so the whole court fits in landscape and portrait.
 - **Tools:** `tools/replayshots.cjs` (side, high, overhead with chart, whole-point quarter speed; checks it ends by itself; `DESK=1`, `PHONE=portrait`, `REDUCE=1`).
 - **Not verified:** how the motion looks in real time (judged on frames, software GL); frame rate on a phone; the portrait phone and reduced-motion frames beyond the gate; a replay of a point longer than the recorder holds (it starts where the ring starts); a doubles point (the chart draws four players' swings in two colours); sound during the replay; keys 1 to 4 on a keyboard in two-player mode; the overhead angle on the other three venues.
 

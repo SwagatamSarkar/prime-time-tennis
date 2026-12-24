@@ -41,9 +41,23 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | todo |
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | todo |
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | todo |
+| 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | todo; **bring a short plan and ask what to include first** |
+| 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | todo; plan and ask first |
 | 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
 | 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | todo |
 | 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | todo |
+
+## Backlog (not scheduled; Sego asked for these Dec 24, 2026)
+Visual polish, desktop first. Each item is judged on frames from `tools/lookshots.cjs` (`DESK=1`) and must not move the fingerprints. The phone tiers keep their budget: anything heavy is behind the new tier only.
+- **A higher desktop tier ("High", above Standard):** off by default on phones; chosen from the quality setting, with `?quality=high` for the look tools.
+- **Light and shadow:** softer, higher-resolution sun shadows with contact shadows under players, ball and net; floodlight glow and light cones at dusk and night; a gentle bloom on lights and the sun.
+- **Surfaces:** sharper court and crowd textures (CC0, added to the asset manifest), wet-court sheen and puddles in rain, clay dust where the ball bounces, grass that shows wear and mowing stripes.
+- **Camera and lens:** anti-aliasing at the top tier, a light depth of field in replays and close-ups, a touch of motion blur on the ball in replays, a subtle lens vignette and grade per venue.
+- **Figures:** the rig's close-up pass for the top tier (more face and hand detail, cloth shading); kit variety.
+- **Crowd and arena:** denser, more varied crowd; banners, big screens and sponsor boards per venue; roofs, retractable roofs and sky variety.
+- **Venue picker:** a world-map pick for many venues (the fly-down left out in 3.2 for four venues; revisit with 3.7), a live preview per card, favourites.
+- **Checks to add with it:** a frame-time budget per tier on the look tool, and a High-tier contact sheet per venue.
+- **Open from R2 (Sego's):** phone frame rate with and without shadows; hand play.
 
 Order inside R1 matters: sim and scoring changes (1.4 to 1.6) come before baselines are recorded; the fingerprint baseline from 1.1 will be re-recorded (`--update`) in the slice that moves the sim, with the reason in the commit.
 
