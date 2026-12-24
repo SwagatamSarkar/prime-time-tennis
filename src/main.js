@@ -34,6 +34,8 @@ import { Broadcast, teamData } from './broadcast.js';
 import { Commentator, normalizeCommentary, callAfter, COMMENTARY_LABEL, COMMENTARY_MODES, COMMENTARY_NOTE } from './commentary.js';
 import { Director, chooseShot, humanEnd, serveShot, playShot, CAMERAS, CAMERA_LABEL } from './director.js';
 import { SoundFX } from './audio.js';
+import { reaction as crowdReaction, perform } from './crowdaudio.js';
+import { scoreCall, gameCall, setCall, matchCall, lineJudge } from './umpire.js';
 import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
 import { canChange } from './states.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
@@ -69,7 +71,7 @@ if (sunShadows) {
 // Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
 const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a replay (hidden otherwise)
 const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
-const sound = new SoundFX();
+const sound = new SoundFX(); sound.loadPack();
 const bc = new Broadcast($);
 const comm = new Commentator();
 const director = new Director();
@@ -188,7 +190,7 @@ function overScene(winner) {
   const w = nm(winner), l = nm(1 - winner);
   const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, you: cfg.you, opp: cfg.opp, venue: venue.id, format: m.sc.f.id, time, weather, difficulty: level.difficulty });
   const final = m.sc.sets.map((x) => `<td class="${x[winner] > x[1 - winner] ? 'w' : ''}">${x[winner]}</td>`).join(''), finalL = m.sc.sets.map((x) => `<td>${x[1 - winner]}</td>`).join('');
-  sound.sting('close'); sound.cheer(1); sound.fanfare(); mood.hit(winner === 0 ? 'bigA' : 'bigB');
+  sound.sting('close'); crowd('match', { e: { winner } }); sound.fanfare();
   bc.banner(`${w.short} wins`, 'big', 3200); fx.trigger({ flash: 0.35 });
   const D = dur(13.5);
   const confetti = () => { for (let i = 0; i < 6; i++) arena.fx.puff((Math.random() - 0.5) * 12, 6 + Math.random() * 5, (Math.random() - 0.5) * 12, { color: [0xffd04a, 0xffffff, w.look.kit, 0x4cc3ff][i % 4], size: 0.35, life: 2.4, up: -0.6, n: 6, a: 0.9 }); };
@@ -266,7 +268,9 @@ function refreshBug() {
   const rows = [0, 1].map((i) => { const arr = []; const hi = []; for (let k = 0; k < showN; k++) { const d = sets[k]; arr.push(d ? d[i] : m.sc.games[i]); hi.push(d ? d[i] > d[1 - i] : false); } return { name: nm(i).short.toUpperCase(), serving: m.server === i, sets: arr, hi, points: cells[i] }; });
   arena.board.draw({ rows });
 }
-const goodFor = (side, big) => mood.hit((big ? 'big' : 'good') + (side === 0 ? 'A' : 'B'));
+/** The crowd (slice 3.5): one place that turns a moment into cheers, groans and the CrowdMood. */
+const crowd = (kind, ctx = {}) => { if (!m || !sound) return; perform(crowdReaction(kind, { human: m.human, lev: R.leverage(m.sc), ...ctx }), sound, mood); };
+const names2 = () => [0, 1].map((i) => nm(i).short);
 const surfaceId = () => venue.surface;
 
 /** Commentary (slice 3.4): the caller and analyst say a line for this event when the mode wants one. Returns true when a card was shown. */
@@ -283,27 +287,27 @@ function onEvent(e) {
       bc.hideServeTag(); recEnd = -1; flags = 0; rallyN = 0; refreshBug(); buildPicker(); renderHint();
       sound.setPressure(noiseBase(R.leverage(m.sc)));
       if (!st.cutscene && !st.lock) director.cut(serveCam());
-      if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); talk('ready', e, { flags: e.flags, server: e.server }); mood.hit('tense'); sound.chime(); } }
-      if (!st.cutscene) { sound.quiet(); if (!bc.commenting()) { const call = R.umpireCall(m.sc, [0, 1].map((i) => nm(i).short)); bc.caption(call.charAt(0).toUpperCase() + call.slice(1), 2200); } }
+      if (e.flags && e.flags.who !== null && !st.cutscene) { const k = e.flags.matchPoint ? 'matchPoint' : e.flags.setPoint ? 'setPoint' : e.flags.breakPoint ? 'breakPoint' : null; if (k) { bc.banner(k === 'matchPoint' ? 'MATCH POINT' : k === 'setPoint' ? 'SET POINT' : 'BREAK POINT', 'good', 1500); talk('ready', e, { flags: e.flags, server: e.server }); crowd('ready', { flags: e.flags }); sound.chime(); } }
+      if (!st.cutscene) { sound.quiet(); if (!bc.commenting()) { bc.umpire(scoreCall(m.sc, names2()), 2200); } }
       break;
     case 'toss': nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; plog.reset(); break;
-    case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) mood.hit('tense'); lastHitT = rec.t; break;
+    case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) crowd('bigserve'); lastHitT = rec.t; break;
     case 'hit':
       rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
-      if (rallyN === 9) mood.hit('tense');
+      crowd('rally', { e: { n: rallyN } });
       if (rallyN === 8 || rallyN === 12) talk('rally', { n: rallyN }, {}, 3000);
       break;
     case 'bounce': plog.bounce(rec.t + simAdvanced, e); sound.bounce(surfaceId(), Math.min(1, 0.4 + Math.abs(e.vy || 0) / 18)); break;
     case 'serve-in': break;
-    case 'let': bc.banner('LET', '', 1100); sound.net(true); break;
+    case 'let': bc.banner('LET', '', 1100); sound.net(true); bc.shout(lineJudge('let')); break;
     case 'net': sound.net(false); break;
-    case 'cord': sound.net(true); break;
+    case 'cord': sound.net(true); crowd('cord'); break;
     case 'whiff': sound.hit(0.1, 8); onSwing(e, true); break;
     case 'fault': plog.fault(rec.t + simAdvanced, e); onFault(e); break;
     case 'point': plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
     case 'score': refreshBug(); break;
     case 'game': onGame(e); break;
-    case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); talk('set', e, {}, 4200); comm.newSet(); sound.cheer(0.8); sound.clap(5, 0.8); goodFor(e.winner, true); break;
+    case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); talk('set', e, {}, 4200); comm.newSet(); crowd('set', { e }); if (!m.done) setTimeout(() => bc.shout(setCall(e.winner, e.sets, names2())), 900); break;
     case 'break': breakScene(e); break;
     case 'challenge': onChallenge(e); break;
     case 'verdict': refreshBug(); break;
@@ -315,7 +319,7 @@ const serveCam = () => serveShot(m, st.camera, innerWidth / innerHeight);
 
 function onFault(e) {
   if (!e.double) talk('fault', e, {}, 2600);
-  sound.lineCall('fault'); sound.groan && sound.groan(0.3);
+  sound.lineCall('fault'); if (!e.double) crowd('fault'); bc.shout(lineJudge('fault'));
   bc.banner(e.double ? 'DOUBLE FAULT' : 'FAULT', 'bad', e.double ? 1900 : 1200); bc.hideServeTag();
   if (e.close !== undefined && e.close < 0.08) showLineCall(e, 'fault');
 }
@@ -328,13 +332,13 @@ function showLineCall(e, kind) {
 function onGame(e) {
   refreshBug();
   const w = nm(e.winner), hold = e.hold;
-  if (!talk('game', e, {}, 3200)) bc.caption(`Game ${w.short}. ${m.sc.games[0]}–${m.sc.games[1]}`, 2400);
+  if (!talk('game', e, {}, 3200)) { if (e.games[0] + e.games[1] > 0) bc.umpire(gameCall(e.winner, e.games, names2()), 3000); else bc.caption(`Game ${w.short}`, 2400); }
   if (!st.cutscene && cfg.cuts !== 'off' && !m.done && m.phase !== 'between') {
-    sound.clap(4, 0.7); goodFor(e.winner, !hold);
-    if (!hold) { bc.banner('BREAK', 'good', 1500); sound.cheer(0.6); }
+    crowd('game', { e });
+    if (!hold) bc.banner('BREAK', 'good', 1500);
   }
 }
-function onMatch(e) { recordTourResult(e); go('over'); recEnd = simT + 0.4; bc.hideServeTag(); refreshBug(); overScene(e.winner); }
+function onMatch(e) { bc.shout(matchCall(e.winner, names2())); recordTourResult(e); go('over'); recEnd = simT + 0.4; bc.hideServeTag(); refreshBug(); overScene(e.winner); }
 
 const REASON = { ace: 'ACE', winner: 'WINNER', double: 'DOUBLE FAULT', out: '', net: '', timeout: '', passed: 'WINNER' };
 function onPoint(e) {
@@ -346,9 +350,8 @@ function onPoint(e) {
   else bc.banner(nm(win).short + ' — point', '', 1100);
   talk('point', e, { last: plog.lastHit, top: plog.topKmh, after: callAfter(m.sc, e.winner, [0, 1].map((i) => nm(i).short)) }, 3800);
   if (e.reason === 'out' && e.close !== undefined && e.close < 0.07) showLineCall(e, 'out');
-  if (e.reason === 'out') sound.lineCall('out');
-  goodFor(win, big); sound.clap(big ? 6 : 4, big ? 0.9 : 0.6); if (big) sound.cheer(0.8);
-  if (e.reason === 'double') { mood.hit('groan'); }
+  if (e.reason === 'out') { sound.lineCall('out'); bc.shout(lineJudge('out')); }
+  if (e.reason !== 'double') crowd('point', { e });
   void human; void serverWon;
   fx.trigger({ shake: big ? 0.2 : 0.08, shakeDur: 0.2 });
   // a reaction shot of the player who won it, then back to the serve
@@ -770,8 +773,8 @@ function challengeVerdict(e) {
     block: true, skippable: false, dur: D,
     steps: [
       { at: 0.05, fn: () => { bc.bumper(`<h2>${esc(who.short)} challenges the call</h2><h1>Reviewing</h1>`, 0, 'clear'); sound.sting('open'); } },
-      { at: dur(1.8), fn: () => { bc.hideBumper(); bc.lineCall(markInfo(e), venue); sound.ping(); } },
-      { at: dur(3.3), fn: () => { bc.banner(over ? 'Call overruled' : 'Call stands', over ? 'good' : 'bad', dur(2300)); (talk('verdict', { team: e.team, overturn: over, truthIn: e.truthIn, close: e.close, left: e.left }, {}, dur(3200))) || bc.caption(`${e.truthIn ? 'IN' : 'OUT'} by ${Math.round(e.close * 1000)} mm. ${over ? 'The call is overturned.' : `${who.short} loses a challenge.`}`, dur(2800)); if (over) { sound.cheer(0.5); sound.clap(3, 0.5); } else sound.groan && sound.groan(0.3); } },
+      { at: dur(1.8), fn: () => { bc.hideBumper(); bc.lineCall(markInfo(e), venue); sound.ping(); if (e.close < 0.05) crowd('close', { e: { close: e.close } }); } },
+      { at: dur(3.3), fn: () => { bc.banner(over ? 'Call overruled' : 'Call stands', over ? 'good' : 'bad', dur(2300)); (crowd('verdict', { e: { team: e.team, overturn: over } }), talk('verdict', { team: e.team, overturn: over, truthIn: e.truthIn, close: e.close, left: e.left }, {}, dur(3200))) || bc.caption(`${e.truthIn ? 'IN' : 'OUT'} by ${Math.round(e.close * 1000)} mm. ${over ? 'The call is overturned.' : `${who.short} loses a challenge.`}`, dur(2800)); } },
     ],
     onEnd: done,
   });

@@ -17,7 +17,21 @@ export class Broadcast {
     this.$ = $; this.bannerT = 0; this.capT = 0; this.lowerT = 0; this.speech = false; this.lastCap = ''; this.lineT = 0; this.tagT = 0; this.cardT = 0;
   }
   setSpeech(on) { this.speech = !!on && typeof speechSynthesis !== 'undefined'; }
-  speak(text) { if (!this.speech || !text) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 0.9; u.volume = 0.8; speechSynthesis.speak(u); } catch { /* no speech here */ } }
+  speak(text, umpire = false) {
+    if (!this.speech || !text) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      if (umpire) { u.rate = 0.95; u.pitch = 1.15; u.volume = 0.9; }          // the chair umpire: a touch higher and slower, queued behind what is said
+      else { speechSynthesis.cancel(); u.rate = 1.05; u.pitch = 0.9; u.volume = 0.8; }
+      speechSynthesis.speak(u);
+    } catch { /* no speech here */ }
+  }
+  /** The umpire or a line judge: shown as a caption and spoken in the umpire voice (only when the voice setting is on). */
+  umpire(text, ms = 2400) {
+    if (!text) return; const was = this.speech; this.speech = false; this.caption(text, ms); this.speech = was; this.speak(text, true);
+  }
+  /** A line judge's shout: spoken only (the card and the banner already show it). */
+  shout(text) { this.speak(text, true); }
 
   // ------------------------------------------------------------ the score bug
   /** `m` is the match; `ctx` carries the venue and the round. */

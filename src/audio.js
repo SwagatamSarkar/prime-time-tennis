@@ -2,10 +2,33 @@
 // announcement chime and the broadcast stings. Volume, mute, cheers, groans, applause and the crowd bed come from the engine's SoundFX.
 import { SoundFX as BaseSoundFX } from '@prime-time/engine/audio/audio.js';
 
+/** The recorded CC0 pack (slice 3.5): sound name -> file under public/assets/sfx/ (each needs rows in ASSET_MANIFEST.md and CREDITS.md). Empty until files are chosen by ear; every name falls back to the synth below. */
+export const SAMPLE_PACK = {};
+/** The file for `name` (a list of variants is rotated by `n`), or null when the pack has none. Pure. */
+export function sampleFor(pack, name, n = 0) { const v = pack && pack[name]; if (!v) return null; return Array.isArray(v) ? v[Math.abs(n) % v.length] || null : v; }
+
 export class SoundFX extends BaseSoundFX {
+  /** Fetch and decode the pack in the background; a file that fails to load is skipped and its sound stays synthesised. */
+  loadPack(pack = SAMPLE_PACK, base = './assets/sfx/') {
+    this._pack = pack; this._bufs = this._bufs || {}; this._n = 0;
+    if (!this.ctx) { this._packWant = { pack, base }; return; }
+    for (const f of new Set(Object.values(pack).flat())) {
+      if (this._bufs[f]) continue;
+      fetch(base + f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this._bufs[f] = buf; }).catch(() => { /* stays synth */ });
+    }
+  }
+  init() { const r = super.init(); if (this._packWant) { const w = this._packWant; this._packWant = null; this.loadPack(w.pack, w.base); } return r; }
+  /** Play a loaded sample over the synth; true when one played (so the caller can skip the synth). */
+  _sample(name, gain = 1) {
+    if (!this.ctx || !this._pack) return false;
+    const f = sampleFor(this._pack, name, this._n++), buf = f && this._bufs[f]; if (!buf) return false;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = buf; g.gain.value = gain; src.connect(g); g.connect(this.master); src.start(); return true;
+  }
+
   /** A racket meeting the ball: q 0..1 is how cleanly (a crisp pock for a good one, a dull frame shot for a poor one); speed in m/s. */
   hit(q = 0.7, speed = 30, serve = false) {
     if (!this.ctx) return;
+    if (this._sample(serve ? 'serve' : 'hit', Math.max(0.3, Math.min(1.2, speed / 35)))) return;
     const t = this._t(), k = Math.max(0.1, Math.min(1, q)), v = Math.max(0.3, Math.min(1.3, speed / 35));
     this._noise(t, 0.045, { type: 'bandpass', f: 1800 + 1400 * k, f2: 1100, q: 1.8, gain: (0.16 + 0.3 * k) * v });
     this._tone(t, 0.08, { f: 320 + 260 * k, f2: 170, type: 'triangle', gain: (0.1 + 0.22 * k) * v });
@@ -72,4 +95,8 @@ export class SoundFX extends BaseSoundFX {
   }
   /** Thunder, for a stormy day. */
   thunder() { if (!this.ctx) return; const t = this._t(); this._noise(t, 1.8, { type: 'lowpass', f: 420, f2: 90, q: 0.7, gain: 0.35, attack: 0.05 }); }
+  // The crowd: a recorded burst layered over the engine's synth one (the synth still sets the crowd level and the clock).
+  cheer(level = 0.5) { super.cheer(level); this._sample('cheer', Math.min(1, level) * (this._amb ? this._amb() : 1) * 0.8); }
+  gasp() { super.gasp(); this._sample('gasp', 0.6 * (this._amb ? this._amb() : 1)); }
+  groan() { super.groan(); this._sample('groan', 0.6 * (this._amb ? this._amb() : 1)); }
 }
