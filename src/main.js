@@ -405,6 +405,7 @@ function challengeKey(who) {
   if (!m.challenge(who)) bc.caption(m.chal[m.pl[who].team] > 0 ? 'Nothing to challenge there' : 'No challenges left this set', 1400);
 }
 addEventListener('keydown', (e) => {
+  if (state === 'splash') { e.preventDefault(); openMenuFromSplash(); return; }
   const k = e.key.toLowerCase(); if (e.repeat && !/^arrow|^[wasd]$/.test(k)) return;
   keys.add(k); if (guard.blocked) return;
   if (k === ' ' || (k === 'enter' && versus())) e.preventDefault();
@@ -431,6 +432,7 @@ const PAD_BUTTONS = { 0: 'j', 1: 'l', 2: 'k', 3: 'i', 5: 'o', 4: 'x', 9: 'Escape
 let padHeld = new Set();
 function pollPad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; const pad = [...pads].find((g) => g && g.connected);
+  if (state === 'splash' && pad && pad.buttons.some((b) => b.pressed)) openMenuFromSplash();
   if (!pad && !padHeld.size) return;
   const next = padKeys(pad, padHeld, PAD_BUTTONS), d = padDiff(padHeld, next); padHeld = next;
   for (const k of d.down) dispatchEvent(new KeyboardEvent('keydown', { key: k }));
@@ -536,6 +538,27 @@ function toMenu() {
 }
 // the phone layout: a coarse pointer (a phone or tablet, no mouse) or a narrow window; the CSS keys on body.touch
 const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
+// ------------------------------------------------------------ the splash (slice 3.1): shown once per page load, over a slow flight round one venue
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('reduce') === '1';
+const SPLASH = { venue: 'melbourne', time: 'dusk', weather: 'clear' };   // fixed, so the opening is the same every time
+function startSplash() {
+  const sp = $('splash'), v = venueById(SPLASH.venue);
+  clearTimeout(previewTimer); buildScene(v, cfg.you, cfg.opp, 1, SPLASH.weather, SPLASH.time); stage.group.visible = false;
+  go('splash'); director.cut('splash', { reduce: reduceMotion });
+  $('menu').style.display = 'none'; sp.style.display = 'flex'; sp.classList.toggle('calm', reduceMotion);
+  let n = 0; $('spTitle').innerHTML = ['PRIME TIME', 'TENNIS'].map((w, wi) => `<span class="sp-w${wi ? ' gold' : ''}">${[...w].map((ch) => `<span class="sp-l" style="transition-delay:${(n++ * 0.05).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</span>`).join('');
+  $('spTag').textContent = `${v.city} · ${v.tagline}`; $('spPrompt').textContent = isTouch() ? 'Tap to start' : 'Press any key or click';
+  requestAnimationFrame(() => requestAnimationFrame(() => { sp.classList.add('in'); document.querySelectorAll('.sp-l').forEach((l) => l.classList.add('in')); }));
+  setTimeout(() => sp.classList.add('ready'), reduceMotion ? 300 : 1800);
+  sp.addEventListener('pointerdown', (e) => { e.preventDefault(); openMenuFromSplash(); });
+}
+function openMenuFromSplash() {
+  if (state !== 'splash') return;
+  $('splash').style.display = 'none'; sound.init(); sound.sting('open'); go('menu'); $('menu').style.display = 'flex';
+  director.cut('orbit'); if (!reduceMotion) { $('wipe').className = 'go'; setTimeout(() => { $('wipe').className = ''; }, 520); }
+  const v = venueById(cfg.venue), wx = cfg.weather === 'auto' ? Object.keys(v.climate).sort((a, b) => v.climate[b] - v.climate[a])[0] : cfg.weather;
+  if (v.id !== SPLASH.venue || timeFor(v, cfg.time) !== SPLASH.time || wx !== SPLASH.weather) buildPreview();   // the splash's own scene already is the preview when the choice matches
+}
 function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') $('stick').style.display = isTouch() ? 'block' : 'none'; }
 addEventListener('resize', applyTouch); applyTouch();
 function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = isTouch() ? 'block' : 'none'; }
@@ -667,8 +690,9 @@ function frame(now) {
   pollPad();
   const raw = FIXED_DT || Math.min(0.1, (now - last) / 1000); last = now;
   const f = fx.step(raw), tsec = now / 1000;
-  if (state === 'menu') {
-    if (arena) { director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera); if (arena.rain) arena.rain.update(tsec, camera.position); }
+  if (state === 'menu' || state === 'splash') {
+    const want = state === 'splash' ? 'splash' : 'orbit';
+    if (arena) { director.name !== want && director.cut(want, { reduce: reduceMotion }); director.opts.aspect = innerWidth / innerHeight; director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera); if (arena.rain) arena.rain.update(tsec, camera.position); }
   } else if (m && !paused) {
     if (state === 'game' || state === 'over') {
       runScenes(raw);
@@ -716,5 +740,6 @@ window.__tennis = {
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },
 };
 renderMenu(); buildPreview(); toMenu();
+if (!params.has('nosplash') && !params.get('autostart')) startSplash();
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
 requestAnimationFrame(frame);
