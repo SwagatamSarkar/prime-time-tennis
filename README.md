@@ -1,33 +1,104 @@
-# Prime Time Tennis
+# Prime Time Tennis v0.8.0
 
-A TV-broadcast-style tennis game on the Prime Time engine. Everything (venues, skylines, players, sound) is generated in code.
+**Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues on hard, clay and grass, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
+
+The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation; screenshots are left out until the figures and the look settle (`docs/Tennis roadmap.md`).
+
+## Highlights
+
+### Play
+- **Five shots:** topspin, flat, slice, lob and drop shot. Move with the stick or keys; the stick also aims.
+- **Hold to add power:** tap a shot key to hit, or hold it up to 0.3 s for more power and let go to swing. More power is more risk of an error, and the AI is worse against pace. On a phone, slide your thumb off the button to cancel.
+- **A serve you time:** tap to toss, tap again as the ball reaches the top. The stick aims; Easy and Standard show where it is aiming (a dot, and on Standard the scatter), Pro shows nothing.
+- **One difficulty choice sets the opponent and the aids:**
+
+| Level | Opponent | Aids |
+|---|---|---|
+| Easy | Rookie, makes more errors | a gold marker where the ball will bounce, a ring that closes at the moment to swing, a helping hand toward the ball and a longer reach |
+| Standard (default) | Pro, an even match | a brief marker after the opponent's hit, the ring, light help |
+| Pro | Champion, plays to its full rating | no marker, no ring, no help |
+
+- **A word after every swing** on every level: Perfect, Good, Early, Late, Stretched or Cramped.
+- **A tennis-shaped match:** the AI mixes serves, rallies, winners, forced and unforced errors and aces; pressure on break points, set points and tie-breaks makes errors more likely. Surfaces play differently (grass is fast and low, clay slow and high).
+
+### Modes
+- **Singles** against the AI, in a quick set (first to 4 games), one set, or best of three.
+- **Doubles:** you and an AI partner against two AI.
+- **Two players on one keyboard** in singles.
+- **Daily match:** the same match for everyone on a given day.
+- **Watch a match,** **Surprise me,** and **share links** (`#tennis=...`) that open the same match.
+- **Line-call challenges:** three a set, with a broadcast review.
+- **Grand Slam tour:** a calendar year of the four slams, an eight-player draw at each (quarter-final, semi-final, final), with saved progress.
+
+### Venues
+| Slam | Venue | Surface | Setting |
+|---|---|---|---|
+| Melbourne Open | Yarra Park Arena | hard | January, night, roof |
+| Paris Open | Stade du Bois | clay | June, day, open air |
+| London Championships | Southfields Centre Court | grass | July, day, roof |
+| New York Open | Meadows Stadium | hard | September, night, roof |
+
+Each has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen (or left on Auto, which draws from the venue's climate).
+
+### Presentation
+- **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with cuts) are on C.
+- **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and cutscenes (full, short or off, chosen in the menu).
+- **Sound and speech:** code-made crowd, hits and ambience; captions, with the browser's voice as an option in the menu.
+- **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.
+
+### Made from code
+- The venues, skylines, players, officials and sound are drawn or synthesised in code. There are no third-party assets yet.
+- Every match is seeded and replays exactly.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Arrows or WASD | Move and aim |
+| J / K / L / I / O | Topspin / flat / slice / lob / drop shot (tap, or hold up to 0.3 s for power) |
+| J, K or L, then again | Serve: toss, then hit as the ball reaches the top |
+| X or Enter | Challenge a line call |
+| C | Camera: Broadcast, Gameplay or Classic |
+| R | Replay the last point |
+| Esc | Pause |
+
+**Two players, one keyboard:** P1 is WASD with F G H T Y and X; P2 is the arrows with J K L I O and Enter.
+
+**Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop shot, left bumper challenge, Start pause, Select camera; stick or D-pad moves.
+
+**On a phone:** the stick moves and aims, the shot buttons hit (hold for power, slide off to cancel), and a tap on the banner challenges.
+
+URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
+
+## Run it from source
+You only need this to work on the code. Install the engine from git, then run:
 ```
+npm install --allow-git=all
 npm run dev
 npm test
 npm run build
 ```
 
-Hitting: tap a shot key, or hold it up to 0.3 s for more power (more risk) and let go to swing; on a phone, slide off the button to cancel. Serving: tap to toss, tap again at the top; Easy and Standard show your serve target.
+## Code map (`src/`)
+- `courts.js`: the four slams and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
+- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links.
+- `view.js`, `skyline.js`, `figures.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
+- `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
+- `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound.
+- `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
 
-Cameras (C cycles): Broadcast (still, high, both players), Gameplay (close behind you), Classic (the earlier TV camera).
+The sim is deterministic: the same seed and the same inputs give the same match.
 
-URL options: `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?level=easy|standard|pro` (the old `?difficulty=rookie|pro|champion` still works), `?cuts=off|short`, `?autostart=play|watch`. Share links use `#tennis=...`.
+## Docs
+- `docs/Tennis roadmap.md`: the steps and what is done. `HANDOFF.md`: where it stands now.
+- `docs/Prime Time finer output plan.md`: engine and camera rules shared with the other games. `docs/Prime Time Tennis flagship upgrade plan.md`: the outside plan the roadmap follows.
+- `docs/Slice 1.5 numbers.md`, `docs/Slice 1.6 numbers.md`: the measurements behind the hold, the aids and the balance.
+- `CHANGELOG.md`: version history, newest first. `CLAUDE.md`: working rules. `DEPLOY.md`: publishing. `QUICKSTART.md`: commands and checks.
 
-## Layout
-- `src/courts.js` the four slams and the three surfaces; `roster.js` 16 players; `look.js` light and weather
-- `src/physics.js rules.js game.js` the pure, seeded, fixed-step sim (ball flight and bounce, scoring, the AI)
-- `src/view.js skyline.js figures.js stage.js` arena, city skylines, player and official models, per-frame staging
-- `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
-- `src/audio.js shareplay.js states.js` sound, daily match and links, screens
-- `tools/` `determinism.mjs` and `fingerprints.mjs` check the sim (pure node); `smoke.cjs`, `mobile.cjs` and `lookshots.cjs` are the browser checks and the look-test contact sheet (see `QUICKSTART.md`); `balance.mjs` plays seeded matches and prints the stats; `play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs` drive the game or the venue preview page in headless Chrome (needs `playwright-core` and Chrome; they are developer tools, not part of the game)
-- `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
+## Not yet checked
+A real phone (touch feel, frame rate, safe-area insets, the portrait serve view), the gamepad on hardware, how the aids and the balance feel in the hand (Easy and the hold in particular), audio and the browser voice, and how motion looks. `CHANGELOG.md` lists what each change did not verify.
 
-## Upgrade
-The flagship upgrade (cricket's standard: camera, phone, timing, balance, then figures, broadcast and depth) is planned in `docs/Tennis roadmap.md`; `HANDOFF.md` says where it stands.
-
-## Scope
-Singles, doubles (one human plus an AI partner against two AI), two humans on one keyboard in singles, 3 line-call challenges a set with a broadcast review, and a four-slam Grand Slam tour with saved progress (`src/tour.js`). Keys: arrows or WASD move, J K L I O shots, X or Enter challenges; in two-player mode P1 is WASD with F G H T Y and X, P2 is the arrows with J K L I O and Enter.
-
-## Repo
-This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-tennis/. See `DEPLOY.md`, and `docs/` for the work plan. History before 0.8.0 is in the monorepo changelog copied below.
+## Repo and licence
+Uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). The build is published to GitHub Pages from this repo's `main`; see `DEPLOY.md`. Licence: [all rights reserved](LICENSE); you may play the published game. History before 0.8.0 is in the monorepo changelog at the end of `CHANGELOG.md`.

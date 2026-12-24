@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: README parity (slice 1.6 follow-up, R1)
+- `README.md` rewritten to golf's shape: Highlights (Play, Modes, Venues, Presentation, Made from code), Controls (keys, two players, gamepad, phone), Run it from source, Code map, Docs, Not yet checked, Repo and licence. The old stale controls and aids text is replaced by the one-choice difficulty table. The version line reads v0.8.0 until the release.
+- **No screenshots yet, on purpose** (Sego, Dec 24, 2026): the figures and the look change in R2, so images taken now would go stale. Add them when the look settles.
+- **Not verified:** every sentence was checked against the code or the docs by reading, not by playing; the venue table, controls and URL options come from the source, `QUICKSTART.md` and the menu text.
+
 ## Unreleased: grass skid (aces on grass, Dec 24, 2026)
 The open item from slice 1.6: aces on grass 10.7% of points. A sim change, done on Sego's "you recommend" after the numbers.
 - **Measured** (`tools/numbers/bal/aces.mjs`, AI v AI at Pro, whole sets, 30 to 60 per cell, error bar about 0.8 points; aces as a share of all points): Moretti v Petrovic hard 6.5, clay 7.1, grass 10.2 (about 20% of serve points); Holloway v Whitaker (big servers) 13.8, 14.4, 16.5; Nakagawa v Marchetti (returners) 4.7, 5.6, 7.8; Ferrer v Vasquez 6.4, 5.4, 8.4. Grass was 2 to 3.7 points above hard for every pair; first-serve percentage and double faults hardly moved. Rookie and Champion show the same pattern.
