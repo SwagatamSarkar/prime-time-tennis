@@ -41,7 +41,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | todo |
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | todo |
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | todo |
-| 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | todo; **bring a short plan and ask what to include first** |
+| 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | done Dec 24, 2026 (four events: Palm Springs, Monte Carlo, Tokyo indoor, Halle; engine terrain backdrops; picker with surface chips, world map and region zoom; see CHANGELOG, Slice 3.7) |
 | 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | todo; plan and ask first |
 | 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
 | 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | todo |
@@ -55,7 +55,7 @@ Visual polish, desktop first. Each item is judged on frames from `tools/lookshot
 - **Camera and lens:** anti-aliasing at the top tier, a light depth of field in replays and close-ups, a touch of motion blur on the ball in replays, a subtle lens vignette and grade per venue.
 - **Figures:** the rig's close-up pass for the top tier (more face and hand detail, cloth shading); kit variety.
 - **Crowd and arena:** denser, more varied crowd; banners, big screens and sponsor boards per venue; roofs, retractable roofs and sky variety.
-- **Venue picker:** a world-map pick for many venues (the fly-down left out in 3.2 for four venues; revisit with 3.7), a live preview per card, favourites.
+- **Venue picker:** the world map and filters are done (3.7). Still open: the fly-down animation from the map to the city (engine `mapzoom.js`; left out on purpose in 3.7), a live preview per card, favourites, search.
 - **Checks to add with it:** a frame-time budget per tier on the look tool, and a High-tier contact sheet per venue.
 - **Open from R2 (Sego's):** phone frame rate with and without shadows; hand play.
 

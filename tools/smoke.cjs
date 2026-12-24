@@ -39,7 +39,9 @@ const problems = [];
   if (!(await page.evaluate(() => document.activeElement && document.activeElement.closest('#menu')))) bad('nothing in the menu has focus on open');
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   if ((await screenOf()) !== 'setup') bad('arrow down then Enter did not open the setup screen, it is ' + await screenOf());
-  if ((await page.locator('#venues .vc').count()) !== 4) bad('setup does not show four venue cards');
+  if ((await page.locator('#venues .vc').count()) !== 8) bad('setup does not show eight venue cards');
+  if ((await page.locator('#vmap .pin').count()) < 8) bad('the venue map does not show a pin for each venue');
+  await page.click('[data-k=vfilter][data-v=indoor]'); if ((await page.locator('#venues .vc:not([hidden])').count()) > 2) bad('the Indoor chip does not filter the venue cards'); await page.click('[data-k=vfilter][data-v=all]');
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   if ((await screenOf()) !== 'home') bad('Escape did not go back to home');
   for (const [id, scr, probe] of [['goSettings', 'settings', '#settingsBody .seg'], ['goHelp', 'help', '#helpBody h3']]) {

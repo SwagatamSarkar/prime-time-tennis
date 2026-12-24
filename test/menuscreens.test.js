@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, SCREENS } from '../src/menuscreens.js';
-import { VENUES } from '../src/courts.js';
+import { ALL_VENUES as VENUES } from '../src/courts.js';
 
 test('screens open from home and go back to it', () => {
   for (const s of ['setup', 'settings', 'help']) { assert.equal(nextScreen('home', s), s); assert.equal(nextScreen(s, 'back'), 'home'); }

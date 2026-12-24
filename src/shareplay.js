@@ -3,11 +3,11 @@
 import { randomSeed } from '@prime-time/engine/core/rng.js';
 import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@prime-time/engine/modes/share.js';
 import { PLAYERS } from './roster.js';
-import { VENUES } from './courts.js';
+import { VENUES, ALL_VENUES } from './courts.js';
 
 export const SHARE_KEY = 'tennis';
 const FORMAT_IDS = ['quick', 'set', 'best3'];
-const pid = new Set(PLAYERS.map((p) => p.id)), vid = new Set(VENUES.map((v) => v.id));
+const pid = new Set(PLAYERS.map((p) => p.id)), vid = new Set(ALL_VENUES.map((v) => v.id));
 const pickFrom = (arr, seed, salt) => arr[(seed >>> (salt * 3)) % arr.length];
 
 /** Today's match: the same slam, draw and two players for everyone on the same date and build. */
