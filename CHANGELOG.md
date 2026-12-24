@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: engine pin v0.10.0 to v0.11.0 (Dec 24, 2026), the new figure face
+- `package.json` and the lock now pin engine v0.11.0 (a better face on the shared figure rig: hair off the brows, a cap peak on the rim, rounded brows, a soft mouth, nose, sideburns, catchlights). Look only; no tennis code changed. `npm test` 58 pass. Not verified: how the face looks at tennis camera distances, with tennis hats, headbands and hair (checked only in a golfer close-up in the engine).
+
 ## Unreleased: README parity (slice 1.6 follow-up, R1)
 - `README.md` rewritten to golf's shape: Highlights (Play, Modes, Venues, Presentation, Made from code), Controls (keys, two players, gamepad, phone), Run it from source, Code map, Docs, Not yet checked, Repo and licence. The old stale controls and aids text is replaced by the one-choice difficulty table. The version line reads v0.8.0 until the release.
 - **No screenshots yet, on purpose** (Sego, Dec 24, 2026): the figures and the look change in R2, so images taken now would go stale. Add them when the look settles.
