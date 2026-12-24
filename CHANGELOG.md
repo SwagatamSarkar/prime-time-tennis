@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: Easy aids against Champion (slice 1.6 follow-up)
+Asked for by the roadmap (Easy must not beat Champion by a wide margin); a sim change, done after Sego said yes on the numbers (Dec 24, 2026).
+- **Changed** (`TUNE.easyReach`, `TUNE.easyHelp` in `src/game.js`): Easy's extra reach 0.45 m to 0.3 m, its help toward the ball 0.7 to 0.5, and the Easy quality boost (`Q x 1.12 + 0.06`) removed. Standard and Pro are unchanged.
+- **Numbers** (`tools/numbers/bal/easyaids.mjs`; scripted human with reaction delay, lag and press error; 40 sets per cell, points won, error bar about 2 points): against Champion a good player 66 to 55% (matches won 24 of 24 to 30 of 40) and a casual one 49 to 34% (10 of 24 to 0 of 40). Against the Easy level's own opponent (Rookie) good 75 to 65%, casual 61 to 50% (matches 23 of 40).
+- **Grid** (reach / help, 24 sets: good v Champion, casual v Rookie): 0.2/0.3 43, 40; 0.3/0.3 49, 44; 0.2/0.5 53, 46; 0.3/0.5 56, 50 (chosen); 0.3/0.7 59, 54; today 66, 61. **No cell hits both aims** (a good player at most 53% against Champion, a casual one 55 to 60% against Rookie): the aids cannot tell the two players apart. Chosen as the middle: a good player still wins a modest majority against Champion; a casual player on Easy is level with Rookie rather than ahead of it (was 61%).
+- Fingerprints (26 of 26), determinism and the balance baseline do not move: none of them run a human on Easy. Tests 56 pass.
+- **Not verified:** how Easy feels by hand (a casual player's 50% against Rookie may feel flat: if so raise `easyHelp` to 0.7, which gives 54% and 59% against Champion for a good player); a real human's reaction and press error; doubles; the marker and ring are unchanged.
+
 ## Unreleased: slice 1.6, balance (flagship upgrade, R1)
 Decided by Sego (Dec 23, 2026): "go with your recommendation: dials A, pressure x6" (`docs/Slice 1.6 numbers.md`). The rest of that recommendation (looser forced rule, hold reward R4, re-tuned levels) was built as written; say if any should change.
 - **Dials** (`TUNE` in `src/game.js`): `err` 3.0 to 2.2, `aiAgg` 2.2 to 5, `vb` 3.0 to 3.1, `vs` 2.4 to 2.5, `serveErr` 5.6 to 4.9. The first three are candidate A; `vb`, `vs` and `serveErr` were re-solved after the level table moved (a negative skill and speed at Standard changes the AI-v-AI mix, so A's `vb` 2.6 no longer held).
