@@ -66,6 +66,11 @@ export function venueSceneSvg(venue, time = venue.time || 'day') {
       if (tall && (night || dusk)) for (let k = 0; k < 3; k++) p.push(`<rect x="${(x + 1.5).toFixed(1)}" y="${(hz - h + 3 + k * 5).toFixed(1)}" width="1.5" height="1.5" fill="#ffd98a"/>`);
     }
   }
+  if (tags.has('domes')) for (const [x, rad] of [[38, 11], [92, 6], [128, 8]]) p.push(`<rect x="${x - rad}" y="${hz - 12}" width="${rad * 2}" height="12" fill="${shade('#e6dac0', '#c89a80', '#3a3450')}"/><path d="M${x - rad} ${hz - 12}a${rad} ${rad * 1.2} 0 0 1 ${rad * 2} 0z" fill="${shade('#8a9aa4', '#7a6a80', '#4a5478')}"/><rect x="${x - 0.7}" y="${(hz - 16 - rad * 1.2).toFixed(1)}" width="1.4" height="5" fill="#d8b060"/>`);
+  if (tags.has('onion')) [[24, 24, '#d8b84a'], [34, 32, '#c0392b'], [44, 22, '#2f8a5a'], [122, 20, '#3a5ab0']].forEach(([x, h, c]) => p.push(`<rect x="${x - 2.5}" y="${hz - h}" width="5" height="${h}" fill="#9a3a30"/><path d="M${x - 3} ${hz - h}C${x - 7} ${hz - h - 5} ${x - 1} ${hz - h - 7} ${x} ${hz - h - 11}C${x + 1} ${hz - h - 7} ${x + 7} ${hz - h - 5} ${x + 3} ${hz - h}z" fill="${c}"/>`));
+  if (tags.has('spire')) p.push(`<polygon points="96,${hz} 100,${hz - 26} 101,${hz - 45} 102,${hz - 26} 106,${hz}" fill="${shade('#b8ccdc', '#a890a8', '#8aa0c8')}"/>`);
+  if (tags.has('pines')) for (let i = 0; i < 7; i++) { const x = 8 + i * 23 + r() * 8, h = 12 + r() * 7; p.push(`<rect x="${x.toFixed(1)}" y="${(hz - h).toFixed(1)}" width="1.2" height="${h.toFixed(1)}" fill="#5a3a2a"/><ellipse cx="${(x + 0.6).toFixed(1)}" cy="${(hz - h).toFixed(1)}" rx="7" ry="2.8" fill="${shade('#2f5a30', '#2a4a34', '#132c1c')}"/>`); }
+  if (tags.has('snow')) { p.push(`<rect y="${hz - 6}" width="${W}" height="3" fill="#eef2f8"/>`); for (let i = 0; i < 40; i++) p.push(`<circle cx="${(r() * W).toFixed(0)}" cy="${(r() * hz).toFixed(0)}" r="0.6" fill="#fff" opacity="0.7"/>`); }
   if (tags.has('tower')) p.push(`<polygon points="104,${hz} 108,${hz - 44} 112,${hz}" fill="${shade('#b84a2a', '#8a3a32', '#3a2030')}"/><rect x="106" y="${hz - 24}" width="4" height="2" fill="#f4eee4"/>`);
   if (tags.has('palms') || tags.has('park')) for (let i = 0; i < 9; i++) { const x = 5 + r() * 150, palm = tags.has('palms'); p.push(palm ? `<rect x="${x.toFixed(1)}" y="${hz - 9}" width="1" height="10" fill="#7a5a3a"/><ellipse cx="${(x + 0.5).toFixed(1)}" cy="${hz - 9}" rx="4" ry="1.6" fill="${shade('#3f7a3a', '#35603a', '#173a22')}"/>` : `<ellipse cx="${x.toFixed(1)}" cy="${hz - 3}" rx="5" ry="6" fill="${shade('#3f7a3a', '#35603a', '#173a22')}"/>`); }
   p.push(`<rect y="${hz - 4}" width="${W}" height="30" fill="${hex(L.stand ?? 0x2d3a4e)}"/>`);
@@ -79,4 +84,4 @@ export function venueSceneSvg(venue, time = venue.time || 'day') {
 }
 
 /** Short words for a card: the backdrop tags as a sentence fragment ("Desert, mountains, palms"). */
-export const backdropWords = (venue) => { const t = (venue.backdrop || []).map((x) => ({ yachts: 'harbour', bay: 'bay' }[x] || x)); return t.length ? t[0][0].toUpperCase() + t.join(', ').slice(1) : ''; };
+export const backdropWords = (venue) => { const t = (venue.backdrop || []).map((x) => ({ yachts: 'harbour', onion: 'onion domes', pines: 'umbrella pines' }[x] || x)); return t.length ? t[0][0].toUpperCase() + t.join(', ').slice(1) : ''; };

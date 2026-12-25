@@ -15,12 +15,12 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | done (Dec 25, 2026) |
 | E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | done (Dec 25, 2026) |
 | F | Recorded CC0 sounds | done (Dec 25, 2026; needs judging by ear) |
-| F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Moscow (Sego, Dec 25, 2026) | todo |
-| F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Belgrade, Munich (Sego, Dec 25, 2026) | todo |
+| F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Moscow (Sego, Dec 25, 2026) | done (Dec 25, 2026), 0.12.0 |
+| F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Belgrade, Rio de Janeiro (in place of Munich; Sego, Dec 25, 2026) | todo |
 | G | 3.7b venue signatures and crowd | todo |
 | H | 3.8 laptop light and grade | todo |
 
-**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F. Each later step is its own minor version.
+**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F; 0.11.1 renames Halle to Leipzig; 0.12.0 is F2. Each later step is its own minor version.
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
 

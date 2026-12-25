@@ -8,7 +8,7 @@ import { venueSceneSvg, backdropWords } from '../src/menuscreens.js';
 import { dailyGame, gameFromLink, linkFor } from '../src/shareplay.js';
 
 test('the four slams stay the tour; the events are extra, with their own skylines', () => {
-  assert.equal(VENUES.length, 4); assert.ok(EVENTS.length >= 3 && EVENTS.length <= 5); assert.equal(ALL_VENUES.length, VENUES.length + EVENTS.length);
+  assert.equal(VENUES.length, 4); assert.ok(EVENTS.length === 10); assert.equal(ALL_VENUES.length, VENUES.length + EVENTS.length);
   assert.equal(new Set(ALL_VENUES.map((v) => v.id)).size, ALL_VENUES.length, 'unique ids');
   assert.equal(new Set(ALL_VENUES.map((v) => v.skyline)).size, ALL_VENUES.length, 'each venue has its own backdrop');
   for (const v of ALL_VENUES) assert.deepEqual(validateVenue(v), [], v.id);

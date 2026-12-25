@@ -166,6 +166,7 @@
     #vmap .pin[aria-pressed=true]::before{background:var(--gold);transform:scale(1.5);box-shadow:0 0 0 3px #d9ee3c55}
     #vmap .pin.dim::before{opacity:.35}
     #vmap .pin b{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);white-space:nowrap;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#0b1018e6;color:#fff;pointer-events:none}
+    #vmap .pin.under b{top:auto;bottom:-4px;transform:translate(-50%,100%)}   /* a pin near the top edge: its name goes underneath */
     #vmap .pin:not([aria-pressed=true]) b{display:none}
     #vregion{margin-top:6px}
     #setupBody,#settingsBody{display:flex;flex-direction:column;gap:14px}

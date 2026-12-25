@@ -5,9 +5,10 @@
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output', 'venues'), PORT = process.env.PORT || 5199;
-const VENUES = (process.env.VENUES || 'melbourne,paris,london,newyork,palmsprings,montecarlo,tokyo,leipzig').split(','), TIME = process.env.TIME || '', WX = process.env.WEATHER || 'clear', Q = process.env.QUALITY || 'standard';
+const VENUES = (process.env.VENUES || '').split(',').filter(Boolean), TIME = process.env.TIME || '', WX = process.env.WEATHER || 'clear', Q = process.env.QUALITY || 'standard';
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  if (!VENUES.length) VENUES.push(...(await import('../src/courts.js')).ALL_VENUES.map((v) => v.id));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   p.on('pageerror', (e) => { console.error('page error:', e.message); process.exitCode = 1; });

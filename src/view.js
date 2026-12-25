@@ -23,7 +23,7 @@ export const CHAIR = { x: NET_HALF + 1.1, z: 0, seatY: 2.15 };                 /
 export const BENCH = [[-(BX - 1.5), -3.6], [-(BX - 1.5), 3.6]];               // the players' chairs, facing +x
 export const ROOF_Y = 38;
 
-const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058, palmsprings: 0xb8a37c, montecarlo: 0xa89c88, tokyo: 0x3c4048, leipzig: 0x6a8a52 };
+const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058, palmsprings: 0xb8a37c, montecarlo: 0xa89c88, tokyo: 0x3c4048, leipzig: 0x6a8a52, miami: 0xc9bc9c, madrid: 0xb0987a, rome: 0xa8906c, dubai: 0xc0a880, shanghai: 0x44464e, moscow: 0xb8c0cc };
 const SPONSORS = [['NOVAFLEX', '#e8322b'], ['AEROLINE', '#2f6fd8'], ['KITE BANK', '#10a58a'], ['ORBITAL', '#f2b705'], ['SOLIS ENERGY', '#ff7a1a'], ['PRIMEWATCH', '#8a4fd8'], ['ALTO MOTORS', '#d8d8de'], ['FJORD TEA', '#2fb25a']];
 
 // ------------------------------------------------------------ the court canvas
