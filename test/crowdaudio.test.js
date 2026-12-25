@@ -46,9 +46,14 @@ test('umpire calls', () => {
   assert.equal(lineJudge('out'), 'Out!'); assert.equal(lineJudge('nope'), '');
   assert.equal(scoreCall({ points: [0, 0], games: [0, 0], sets: [], tiebreak: false, server: 0 }, n).charAt(0), scoreCall({ points: [0, 0], games: [0, 0], sets: [], tiebreak: false, server: 0 }, n).charAt(0).toUpperCase());
 });
-import { sampleFor } from '../src/audio.js';
+import { existsSync } from 'node:fs';
+import { sampleFor, SAMPLE_PACK, SURFACE_TONE } from '../src/audio.js';
 test('sampleFor rotates variants and returns null when the pack has no such sound', () => {
   const pack = { hit: ['a.ogg', 'b.ogg'], cheer: 'c.ogg' };
   assert.equal(sampleFor(pack, 'hit', 0), 'a.ogg'); assert.equal(sampleFor(pack, 'hit', 3), 'b.ogg'); assert.equal(sampleFor(pack, 'cheer', 5), 'c.ogg');
   assert.equal(sampleFor(pack, 'gasp'), null); assert.equal(sampleFor({}, 'hit'), null); assert.equal(sampleFor(null, 'hit'), null);
+});
+test('every file in the sample pack exists, and every surface has a bounce and a slide sound', () => {
+  for (const f of Object.values(SAMPLE_PACK).flat()) assert.ok(existsSync('public/assets/sfx/' + f), f);
+  for (const s of ['hard', 'clay', 'grass']) { assert.ok(SURFACE_TONE.bounce[s]); assert.ok(SAMPLE_PACK[SURFACE_TONE.slide[s].name]); }
 });

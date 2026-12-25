@@ -35,6 +35,7 @@ import { Broadcast, teamData } from './broadcast.js';
 import { Commentator, normalizeCommentary, callAfter, COMMENTARY_LABEL, COMMENTARY_MODES, COMMENTARY_NOTE } from './commentary.js';
 import { Director, chooseShot, humanEnd, serveShot, playShot, CAMERAS, CAMERA_LABEL } from './director.js';
 import { SoundFX } from './audio.js';
+import { makeSlideWatch } from './footwork.js';
 import { reaction as crowdReaction, perform } from './crowdaudio.js';
 import { scoreCall, gameCall, setCall, matchCall, lineJudge } from './umpire.js';
 import { LENGTH, WIPE, wipeAt, keyStat } from './scenes.js';
@@ -75,6 +76,7 @@ if (sunShadows) {
 const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a replay (hidden otherwise)
 const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
 const sound = new SoundFX(); sound.loadPack();
+const feet = makeSlideWatch();
 const bc = new Broadcast($);
 const comm = new Commentator();
 const director = new Director();
@@ -825,6 +827,7 @@ function simulate(dtSim) {
   while (acc >= 1 / 120 && n++ < 24) {
     m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;
     for (const e of m.drain()) onEvent(e);
+    if (m.phase === 'flight') m.pl.forEach((p, i) => { const k = feet.step(i, simT, p.vx, p.vz); if (k) sound.slide(surfaceId(), k); });
     if (rec.recording && recEnd > 0 && simT > recEnd) { markReplayFlags(); rec.end(); recEnd = -1; }
     if (state !== 'game' && state !== 'over') break;
     if (m.phase === 'between' || st.cutscene) { acc = 0; break; }

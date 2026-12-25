@@ -1,12 +1,28 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 25, 2026, after step E (cutscenes, slice 3.6). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 25, 2026, after step F (recorded sounds). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen and portrait play (PR #44, step D), and the "short and clean" cutscenes (step E). Steps D and E are version 0.10.0.
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), and recorded sounds (step F, 0.11.0).
 
-## Next, in order (one branch and PR each)
-1. **F** recorded CC0 sounds: hits per surface, slides, crowd bed, gasps and applause (upgrade plan, "Visuals and cutscenes"). `SAMPLE_PACK` in `src/audio.js` is empty. Read each licence on the source's page; rows in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`; keep the total to a few hundred KB.
+## Next, in order (one branch, PR and minor version each)
+1. **F2** and **F3**: 20 venues in all (Sego, Dec 25: "some more popular venues", then "20 for parity"), six per release, as `EVENTS` in `src/courts.js`; each needs a backdrop, a look, a map pin (check Europe's crowding and the phone picker), README rows and new fingerprints (existing ones must not move). Names are invented. Sego swapped Turin, Mallorca and Newport for Moscow, Belgrade and Munich; then asked for more grass and fewer hard courts, so Montreal, Beijing and Munich are grass: the mix is 8 hard, 7 clay, 5 grass.
+
+| Release | City | Tournament, arena | Surface, month, session, roof | Backdrop |
+|---|---|---|---|---|
+| F2 | Miami | Biscayne Open, Palmetto Park Stadium | hard, March, day, open | ocean, white towers, palms |
+| F2 | Madrid | Meseta Open, Caja del Sol | clay, May, day, retractable | towers, plateau, far mountains |
+| F2 | Rome | Seven Hills Open, Campo dei Pini | clay, May, dusk, open | umbrella pines, domes, low hills |
+| F2 | Dubai | Gulf Tennis Championships, Creekside Stadium | hard, February, night, open | desert edge, tall spire, water |
+| F2 | Shanghai | Huangpu Masters, Magnolia Court | hard, October, night, retractable | river, lit skyscrapers |
+| F2 | Moscow | Winter Palace Cup, Sparrow Hills Arena | hard, October, night, indoor | onion domes, tiered towers, river, snow |
+| F3 | Barcelona | Catalan Open, Tibidabo Club | clay, April, day, open | spired skyline, hills, sea |
+| F3 | Buenos Aires | River Plate Open, Parque Palermo | clay, February, dusk, open | towers, obelisk, parkland |
+| F3 | Montreal | Laurentian Open, Mount Royal Stadium | grass, August, day, open | wooded hill, downtown, river |
+| F3 | Beijing | Northern Capital Open, Jade Court | grass, October, night, retractable | tiled roofs, towers, mountains |
+| F3 | Belgrade | Danube Open, Kalemegdan Courts | clay, April, day, open | hilltop fortress, two rivers |
+| F3 | Munich | Bavarian Open, Isar Park | grass, April, day, open | twin domed church towers, park, far Alps |
+
 2. **G** 3.7b venue signatures and crowd. **H** 3.8 laptop light and grade.
 
 Release 4 waits for Sego's hand play.
@@ -17,9 +33,10 @@ Release 4 waits for Sego's hand play.
 - Never push to `main`. Golf is frozen (bug fixes only; the shared plan's Status paragraph is the exception). Never touch the cricket repo.
 
 ## Owed by Sego (hand play, phone and laptop)
-Does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; do the cutscenes feel short and do they skip with one tap; frame rate (`?shadows=0` against `?shadows=1`); umpire calls, crowd and effects by ear; portrait serve view; gamepad.
+Does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; do the cutscenes feel short and do they skip with one tap; frame rate (`?shadows=0` against `?shadows=1`); the recorded sounds, umpire calls and crowd by ear (chosen without listening); portrait serve view; gamepad.
 
 ## Known gaps
+- The shared plan file (identical in all four repos) still says recorded sound and short cutscenes are left; it was not edited, since cricket is never touched from here.
 - Computer-v-computer winners are about 21% at Pro (plan target 25%).
 - Lob may be weak: about as good as drop shots only.
 - Figures' hands and faces are simple; the crowd reads as blocks from the match camera.

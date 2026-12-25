@@ -58,6 +58,10 @@ const problems = [];
 
   step('a serve');
   // The AI may serve first: then a press is a return, which can whiff for every try (the failure seen on main after PR #10). Play on until it is the human's serve.
+  // the recorded sounds: every file in the pack fetched and decoded, and the crowd loop started (nothing here can listen to them)
+  step('sound pack');
+  const pack = () => page.evaluate(() => { const s = window.__tennis.sound; return { want: new Set(Object.values(s._pack || {}).flat()).size, got: Object.keys(s._bufs || {}).length, bed: !!s._bed }; });
+  try { await page.waitForFunction(() => { const s = window.__tennis.sound; return s._pack && s._bed && Object.keys(s._bufs).length === new Set(Object.values(s._pack).flat()).size; }, null, { timeout: SLOW }); } catch { bad('the sound pack did not load: ' + JSON.stringify(await pack())); }
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'ready' && m.sBody === m.human && m.timer < 0.3));
   const before = await shots();
   for (let tries = 0; tries < 6 && (await shots()) <= before; tries++) {

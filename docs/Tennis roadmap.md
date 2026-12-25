@@ -14,11 +14,13 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 | C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in CHANGELOG) | done (Dec 25, 2026) |
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | done (Dec 25, 2026) |
 | E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | done (Dec 25, 2026) |
-| F | Recorded CC0 sounds | todo |
+| F | Recorded CC0 sounds | done (Dec 25, 2026; needs judging by ear) |
+| F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Moscow (Sego, Dec 25, 2026) | todo |
+| F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Belgrade, Munich (Sego, Dec 25, 2026) | todo |
 | G | 3.7b venue signatures and crowd | todo |
 | H | 3.8 laptop light and grade | todo |
 
-**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E. Each later step is its own minor version.
+**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F. Each later step is its own minor version.
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
 
@@ -57,7 +59,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.2 | Menu screens, quick start, pickers, settings, help; touch, keyboard and gamepad | cricket and engine `menu/` | no | done Dec 24, 2026 (Home, Setup, Settings, Help; Quick match, picture venue cards, keyboard and gamepad focus; `src/menuscreens.js`) |
 | 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | done Dec 24, 2026 (trace, bounce rings, rally chart, overhead angle, Shot or Point and speed chooser, reduced motion, phone bar) |
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | done Dec 24, 2026 (`src/commentary.js`, pure; Settings row; two-line card in the caption slot; tests 104) |
-| 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | partly done: calls and crowd built; recorded sounds are step F |
+| 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | done (calls and crowd Dec 24; recorded sounds Dec 25, step F) |
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | done Dec 25, 2026 (step E: short aerial intro, one-card breaks behind a wipe, winner with the cup and one result card; `tools/cutshots.cjs`) |
 | 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | done Dec 24, 2026 (four events: Palm Springs, Monte Carlo, Tokyo indoor, Halle; engine terrain backdrops; picker with surface chips, world map and region zoom; see CHANGELOG, Slice 3.7) |
 | 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | todo; plan and ask first |

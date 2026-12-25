@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.10.0
+# Prime Time Tennis v0.11.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): eight venues (four Grand Slams and four tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-A flagship upgrade is under way: play, looks and most of the broadcast layer are built; recorded sound, richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
 
 <table>
 <tr>
@@ -70,11 +70,11 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 ### Presentation
 - **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and short cutscenes: an aerial intro with name cards, one-card breaks behind a wipe, and the winner with the cup (full, short or off, chosen in the menu).
-- **Sound and speech:** code-made crowd, hits and ambience; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
+- **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
 - **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.
 
 ### Made from code
-- The venues, skylines, players, officials and sound are drawn or synthesised in code. The only third-party assets are two CC0 grain textures (`public/assets/CREDITS.md`).
+- The venues, skylines, players and officials are drawn in code. The only third-party assets are two CC0 grain textures and the CC0 sound recordings (`public/assets/CREDITS.md`).
 - Every match is seeded and replays exactly.
 
 ## Controls
@@ -111,7 +111,7 @@ npm run build
 - `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
-- `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound.
+- `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
 - `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, the habit players `habits.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
 
 The sim is deterministic: the same seed and the same inputs give the same match.
