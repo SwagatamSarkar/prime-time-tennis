@@ -19,8 +19,9 @@ export const SERVE_LAG = 0.10;
 export const HOLD_MAX = 0.30;
 export const HOLD_POWER = 0.45;          // power added by a full hold, on top of the stick's 0.55 + 0.25 * up/down
 export const POWER_TAP = 0.55;           // the power of a tap with the stick at rest
-// Slice 1.6: a gentler curve than 1.5's, so a full hold costs accuracy but a well-timed one pays (docs/Slice 1.6 numbers.md, option R4).
-export const riskErr = (p) => (0.9 + 0.3 * p * p) / (0.9 + 0.3 * POWER_TAP * POWER_TAP);   // 1 for a plain tap, about 1.2 at full power
+// Shot balance (outside review, Dec 2026): holding, flat shots and aiming are choices, not defaults. `risk` steepens the error with power, `holdErr` adds
+// error for the time a shot was held, `flat` is the flat shot's extra error, and `aiMove` is how much the AI's contact suffers when it is on the run.
+export const riskErr = (p) => (0.9 + TUNE.risk * p * p) / (0.9 + TUNE.risk * POWER_TAP * POWER_TAP);   // 1 for a plain tap, about 1.8 at full power
 /** The AI is worse against pace: its error grows by up to PACE_ERR as the ball it meets goes from 24 to 54 m/s. */
 export const PACE_ERR = 0.4;
 export const paceErr = (speed) => 1 + PACE_ERR * clamp(((speed || 25) - 24) / 30, 0, 1);
@@ -30,7 +31,7 @@ export const PRESSURE_GAIN = 6;
 export const AI_HIGH = 2.5, AI_SMASH_Z = 10, DEEPEST = 16;
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
-export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
+export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5, risk: 1.6, holdErr: 0.35, flat: 1.65, aiMove: 0.6 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -402,7 +403,7 @@ export class Match {
     // quality: spacing, height, running, and how hard the ball came
     const qSpace = clamp(1 - dist / (reachMax + 0.15), 0, 1), qH = clamp(1 - Math.max(0, Math.abs(y - 0.95) - 0.28) / 1.05, 0.1, 1);
     const moveFrac = clamp(Math.hypot(pl.vx, pl.vz) / pl.vmax, 0, 1), inSp = b.speed || 25;
-    let Q = Math.pow(qSpace, 0.7) * (0.5 + 0.5 * qH) * (1 - 0.18 * moveFrac) * (1 - clamp((inSp - 24) / 70, 0, 0.32));
+    let Q = Math.pow(qSpace, 0.7) * (0.5 + 0.5 * qH) * (1 - (pl.human ? 0.18 : TUNE.aiMove) * moveFrac) * (1 - clamp((inSp - 24) / 70, 0, 0.32));
     Q = clamp(Q, 0.05, 1);
     // the shot: the AI chooses, the human has chosen
     let plan;
@@ -424,7 +425,7 @@ export class Match {
     const b = this.ball, K = KINDS[plan.kind] || KINDS.topspin, opp = this.pl[1 - pl.team];
     const rating = side === 'fh' ? pl.r.fh : pl.r.bh, skill = plan.kind === 'volley' || plan.kind === 'smash' ? pl.r.vol * 0.55 + rating * 0.45 : rating;
     const nerve = 1 + (1 - pl.r.focus) * this.pressure * 0.35;
-    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * nerve * TUNE.err * (pl.human ? riskErr(clamp(plan.power ?? 0.6, 0.15, 1)) : paceErr(b.speed));
+    const sig = (0.22 + 0.62 * (1 - Q) + 0.2 * clamp(dist / 1.5, 0, 1)) * (1.22 - 0.72 * skill) * K.err * (pl.human && plan.kind === 'flat' ? TUNE.flat : 1) * nerve * TUNE.err * (pl.human ? riskErr(clamp(plan.power ?? 0.6, 0.15, 1)) * (1 + TUNE.holdErr * (plan.hold || 0)) : paceErr(b.speed));
     const power = clamp(plan.power ?? 0.6, 0.15, 1);
     const tx = clamp(plan.x, -this.halfX + 0.3, this.halfX - 0.3) + gauss() * sig * 1.05;
     const dep = clamp(plan.depth * (0.9 + 0.1 * Q), 1.5, COURT.halfL - 0.35) + gauss() * sig * 1.35 - (1 - Q) * 0.9;
