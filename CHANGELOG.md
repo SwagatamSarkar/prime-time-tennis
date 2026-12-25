@@ -1,5 +1,11 @@
 # Changelog
 
+## Replay side view shows the players and the ball (outside review, Dec 25, 2026)
+View only; sim untouched. The side camera stood 9 m from the centre with a narrow lens, so it saw about 7 m of a 24 m court: the umpire's chair and the trail, no players.
+- It now sits above the near stand (18 m out, 12.5 m up) and zooms to the ball and the contact points either side of it (`sideSpan`, `sideFrame` in `src/replaymode.js`).
+- A tall screen gets the reverse angle from the other end instead.
+- **Not verified:** how the zoom feels in motion; frames were checked at 1280x720 and 390x844 in software rendering, London only.
+
 ## Floating touch stick (Sego's phone test, Dec 25, 2026)
 View and input only; sim untouched. The stick felt sticky: its centre was fixed, so a thumb that had slid off the ring had to travel back past the centre before the player turned.
 - The stick now appears wherever the left thumb lands in the lower left (40% of the width, 55% of the height), and its centre follows a thumb that runs past the edge. A small dead zone (`src/touchstick.js`, 3 tests); it lets go if the touch is lost or the window loses focus.

@@ -7,6 +7,7 @@ import { COURT } from './courts.js';
 import { CHAIR } from './view.js';
 import { broadcastFrame, SEE_SERVE, PORTRAIT } from './broadcastcam.js';
 import { splashPose } from './splash.js';
+import { SIDE, sideFrame } from './replaymode.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vfovFor = (hfovDeg, aspect) => 2 * Math.atan(Math.tan(hfovDeg * Math.PI / 360) / Math.max(0.3, aspect)) * 180 / Math.PI;
@@ -70,7 +71,11 @@ export const SHOTS = {
   // the trophy ceremony, from the front
   podium: (c, t) => ({ pos: [Math.sin(t * 0.25) * 1.6, 1.8, 10.6], look: [0, 1.35, 4.0], hfov: 34, noFlip: true }),
   // replay angles
-  replaySide: (c) => ({ pos: [-9.2, 2.2, c.ball.z * 0.55], look: [0, 1.0, c.ball.z * 0.9], hfov: 44, ease: [3, 5, 2], noFlip: true }),
+  // from above the near stand, zoomed to the ball and the contact points either side of it; a tall screen cannot hold that, so it gets the reverse angle from the other end
+  replaySide: (c) => {
+    if ((c.aspect || 16 / 9) < PORTRAIT) { const s = SHOTS.broadcast(c), f = -(c.flip ?? 1); return { ...s, pos: [s.pos[0] * f, s.pos[1], s.pos[2] * f], look: [s.look[0] * f, s.look[1], s.look[2] * f], noFlip: true }; }
+    const q = sideFrame(c.span || [c.ball.z, c.ball.z]); return { pos: [SIDE.x, SIDE.y, q.mid], look: [0, SIDE.look, q.mid], hfov: q.hfov, ease: [2.5, 3, 2], noFlip: true };
+  },
   replayHigh: (c) => SHOTS.tv(c),
   // straight down on the court for the end of the point, with the trace and the bounce marks in view; the long side runs up the screen
   replayTop: (c) => ({ pos: [0, 32, 1.2], look: [0, 0, 0], hfov: topFov(c.aspect || 16 / 9), noFlip: true }),
