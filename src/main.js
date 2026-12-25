@@ -158,8 +158,8 @@ function introScene() {
   const a = nm(0), b = nm(1);
   if (cfg.cuts === 'off') { director.cut(serveCam()); m.begin(); return; }
   const D = dur(LENGTH.intro);
-  director.cut('aerial', { roof: !!venue.roof, reduce: reduceMotion });
   if (venue.signature === 'roof' && weather === 'rain' && arena.roof && !reduceMotion) { arena.roof.set(false, true); arena.roof.set(true); }   // London's signature: the roof rolls shut as the rain starts
+  director.cut('aerial', { roof: !!arena.roof && arena.roof.state.to === 1, reduce: reduceMotion });
   sound.sting('open'); sound.setPressure(0.2);
   scene_({
     block: true, dur: D,
@@ -883,6 +883,7 @@ function frame(now) {
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
   if (arena) arena.crowd.uni.uHide.value = nearSeatsHidden(director.name, aspect);
+  if (arena && arena.roof) arena.roof.group.visible = !(director.name === 'aerial' && arena.roof.state.to === 0);   // an open roof's panels and masts would hide the bowl from the aerial
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);

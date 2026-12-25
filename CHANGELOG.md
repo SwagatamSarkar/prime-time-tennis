@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1: fewer oohs, a tighter intro (Dec 25, 2026)
+From Sego's play on a phone ("the sounds are good"; "too much oohs"; "the opening cutscene does not look good"). View and sound only; fingerprints match.
+- **Oohs:** none on a first-serve fault or a close call (the gasp stays); in a long rally one at the 16th shot, not on every shot from the 14th. A net cord still draws one.
+- **Intro:** the camera looks steeply down on the stadium, which fills the frame with only a little of what lies beyond; it sits above the title card and follows the screen's shape. An open roof's panels are hidden for it; a shut roof is still seen from underneath.
+- **Not verified:** how the new intro and the quieter crowd feel on a phone.
+
 ## 0.14.0: crowd and venue signatures (step G, 3.7b, Dec 25, 2026)
 View and sound only; fingerprints match (90 of 90).
 - The crowd are now seated figures with a torso, lap, arms and head (the same number as before).

@@ -48,11 +48,11 @@ export function reaction(kind, ctx = {}) {
       const f = ctx.flags; if (!f || f.who === null || f.who === undefined) break;
       push(out, { do: 'suspense', sec: f.matchPoint ? 2.6 : f.setPoint ? 2.2 : 1.8 }); push(out, { do: 'mood', k: 'tense' }); break;
     }
-    case 'fault': push(out, { do: 'ooh', v: 0.2 }); break;
+    case 'fault': break;                                          // too common for a reaction (Sego, on a phone: too many oohs)
     case 'cord': push(out, { do: 'ooh', v: 0.35 }); break;
-    case 'rally': if (e.n >= 9) push(out, { do: 'mood', k: 'tense' }); if (e.n >= 14) push(out, { do: 'ooh', v: 0.4 }); break;
+    case 'rally': if (e.n >= 9) push(out, { do: 'mood', k: 'tense' }); if (e.n === 16) push(out, { do: 'ooh', v: 0.4 }); break;   // once a rally, not on every later shot
     case 'bigserve': push(out, { do: 'mood', k: 'tense' }); break;
-    case 'close': push(out, { do: 'gasp' }); push(out, { do: 'ooh', v: q(0.4 + 0.4 * clamp01(1 - (e.close ?? 0.05) / 0.05)) }); break;      // a line call within 5 cm
+    case 'close': push(out, { do: 'gasp' }); break;                // a line call within 5 cm
     case 'verdict':                                              // e.team challenged; overturned means they were right
       if (e.overturn) { push(out, { do: 'cheer', v: loud(e.team, 0.5) }); push(out, { do: 'clap', n: 3, span: 0.5 }); } else push(out, { do: 'groan' });
       break;
