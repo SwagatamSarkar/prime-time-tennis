@@ -4,12 +4,12 @@
 // changes no game file. Judge a change on this sheet, and with QS="&post=0" too (a harsh grade can look like a bad model).
 // Needs the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`, and Playwright (PLAYWRIGHT, default the
 // cricket repo's copy, read-only). Software GL is slow: allow a few minutes.
-// Usage: OUT=dir node tools/lookshots.cjs   (env PORT, PLAYWRIGHT, VENUES=melbourne,paris, WEATHER=clear,rain, TIME=day,night, DESK=1, CAM=broadcast|gameplay, SECS=6, QS="&post=0")
+// Usage: OUT=dir node tools/lookshots.cjs   (env PORT, PLAYWRIGHT, VENUES=melbourne,paris, WEATHER=clear,rain, TIME=day,night, DESK=1, QUALITY=high, CAM=broadcast|gameplay, SECS=6, QS="&post=0")
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output'), DESK = !!process.env.DESK, PORT = process.env.PORT || 5199;
 const VENUES = (process.env.VENUES || 'melbourne,paris,london,newyork').split(','), WEATHERS = (process.env.WEATHER || 'clear').split(','), TIMES = (process.env.TIME || 'day').split(',');
-const CAM = process.env.CAM || 'broadcast', SECS = Number(process.env.SECS || 6);
+const QUALITY = process.env.QUALITY || (DESK ? 'standard' : 'low'), CAM = process.env.CAM || 'broadcast', SECS = Number(process.env.SECS || 6);
 const W = DESK ? 1280 : 844, H = DESK ? 720 : 390;
 
 (async () => {
@@ -22,7 +22,7 @@ const W = DESK ? 1280 : 844, H = DESK ? 720 : 390;
   await page.addInitScript(() => localStorage.removeItem('tennis-cfg'));   // saved settings must not change the frame; the URL sets everything
   for (const venue of VENUES) for (const time of TIMES) for (const wx of WEATHERS) {
     // a new page load per frame keeps each one independent (the arena, the haze and the camera all rebuild)
-    await page.goto(`http://localhost:${PORT}/?quality=${DESK ? 'standard' : 'low'}&venue=${venue}&time=${time}&weather=${wx}&cuts=off&camera=${CAM}&autostart=watch&dt=0.0167${process.env.QS || ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`http://localhost:${PORT}/?quality=${QUALITY}&venue=${venue}&time=${time}&weather=${wx}&cuts=off&camera=${CAM}&autostart=watch&dt=0.0167${process.env.QS || ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__tennis && window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 180000 });
     await page.evaluate((s) => window.__tennis.until((m) => m.t > s && m.phase === 'flight', 120 * 120), SECS);   // the same moment of the same match
     await page.waitForTimeout(DESK ? 2500 : 3500);

@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { createPost } from '@prime-time/engine/render/post.js';
+import { GRAPHICS, tierFor, canChooseGraphics, sunShadowFor, exposureLift, POST_OPTS } from './graphics.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { FxClock } from '@prime-time/engine/render/fxclock.js';
 import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
@@ -53,9 +55,9 @@ const canvas = $('c');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
-const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
-setCharacterDetail(tier !== 'low'); setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the low tier skips the fine face; reduced motion stills the springs
-renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
+const bootTier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));   // what Standard and High share is set once from this
+setCharacterDetail(bootTier !== 'low'); setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the low tier skips the fine face; reduced motion stills the springs
+renderer.setPixelRatio(pixelRatioFor(bootTier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
 const guard = createGlGuard(canvas, { onRestored() { /* the arena is rebuilt on the next match */ } });
 
 const scene = new THREE.Scene();
@@ -67,10 +69,10 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add
 const rim = new THREE.DirectionalLight(0xfff0d8, 0.55); rim.visible = params.get('rim') !== '0'; scene.add(rim); scene.add(rim.target);
 if (params.get('tone') !== '0') renderer.toneMapping = THREE.NeutralToneMapping;
 // Slice 2.2: sun shadows from the four players and the ball (not the low tier: it keeps the blobs). `?shadows=0` switches them off, `?shadows=1` forces them on.
-const sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : tier !== 'low';
+const sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : bootTier !== 'low';
 if (sunShadows) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  sun.castShadow = true; sun.shadow.mapSize.set(1024, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.5;
+  sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
 }
 // Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
@@ -90,7 +92,7 @@ const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, hints: 'on', commentary: 'key' };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', graphics: 'standard', cuts: 'full', speech: 'off', volume: 80, hints: 'on', commentary: 'key' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -109,6 +111,17 @@ const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!pl
 };
 fixCfg();
 
+// ------------------------------------------------------------ graphics (step H): High adds bloom and grade, a finer sun shadow and, in view.js, floodlight glow and a net shadow
+const gfx = () => ({ url: params.get('quality'), saved: cfg.graphics, phone: startsLowUa(navigator.userAgent) });
+let tier = tierFor(gfx()), post = null;
+function applyGraphics() {
+  tier = tierFor(gfx());
+  if (tier === 'high' && !post) post = createPost(renderer, scene, camera, POST_OPTS);   // made on first use: Standard and Low never pay for it
+  const s = sunShadowFor(tier); sun.shadow.mapSize.set(s.w, s.h); sun.shadow.radius = s.radius;
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }   // rebuilt at the new size on the next frame
+}
+applyGraphics();
+
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
 let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, acts = new CrowdActs(), waveT = -1, waveDur = 0, thunderAt = 1e9;
@@ -122,7 +135,8 @@ function applyLook() {
   scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear ?? 200, look.fogFar ?? 900);
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
   sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0); sun.shadow.intensity = look.shadow ?? 0.8; flood.intensity = (look.flood || 0) * (look.roofShut ? 0.6 : 1);
-  renderer.toneMappingExposure = look.exposure ?? 1;
+  renderer.toneMappingExposure = (look.exposure ?? 1) * exposureLift(tier, time);
+  if (post) { post.setFinish(true, false); post.setLook(venue.indoor ? 'day' : time); }   // the split-tone, no depth of field (the engine's is set for a cricket ground)
 }
 function buildScene(v, aId, bId, seed, wx, tm) {
   if (arena) { scene.remove(arena.group); arena.dispose(); }
@@ -634,6 +648,7 @@ function renderMenu() {
   } else if (screen === 'settings') {
     $('settingsBody').innerHTML = [
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
+      ...(canChooseGraphics(gfx()) ? [seg('graphics', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd. Go back to Standard if play stutters.')] : []),
       seg('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
       seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
@@ -652,8 +667,9 @@ function setCfg(k, v) {
   cfg[k] = k === 'volume' ? Number(v) : v;
   if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
   saveCfg();
+  if (k === 'graphics') applyGraphics();
   refocus(() => renderMenu());
-  if (k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
+  if (k === 'graphics' || k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
 }
 let setupShape = null;
 window.addEventListener('resize', () => { const n = `${window.matchMedia('(max-width:640px)').matches}${compactSetup()}`; if (setupShape !== null && n !== setupShape && screen === 'setup' && menuOpen()) refocus(() => renderMenu()); setupShape = n; });   // the setup screen is laid out for the screen's shape
@@ -822,7 +838,7 @@ function drawChallengePrompt() {
 }
 
 // ------------------------------------------------------------ the frame
-function resize() { renderer.setSize(innerWidth, innerHeight, false); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
 
 function simulate(dtSim) {
@@ -891,7 +907,7 @@ function frame(now) {
   { const on = state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused; if (on || aids.mark.visible || aids.tgt.visible || aids.wordT > 0) { camera.updateMatrixWorld(); aids.update(m, camera, level, on, raw); } }
   if (rim.visible) { rim.target.position.set(0, 1, 0); rim.position.set(-camera.position.x, 0, -camera.position.z).setLength(30).setY(14); } // behind the court as the camera sees it
   tickCoach(raw);
-  renderer.render(scene, camera);
+  if (tier === 'high') post.render(raw); else renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
@@ -906,7 +922,7 @@ if (linked) {
 window.__tennis = {
   get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
-  aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
+  aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },

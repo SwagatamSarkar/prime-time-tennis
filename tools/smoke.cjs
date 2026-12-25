@@ -102,6 +102,14 @@ const problems = [];
   if (!(restored && gl2)) bad('the WebGL context did not come back after restoreContext');
   await frames(8); await shot('context-restored');
 
+  step('the High graphics switch');
+  await page.goto(`http://localhost:${process.env.PORT || 5199}/?time=night&weather=clear&cuts=off&nosplash=1`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis && window.__tennis.state === 'menu', null, { timeout: SLOW * 2 });
+  await page.locator('#goSettings').click(); await page.click('[data-k=graphics][data-v=high]'); await page.waitForTimeout(1500); await frames(8); await shot('high');
+  if ((await page.evaluate(() => window.__tennis.tier)) !== 'high') bad('choosing High did not switch the tier');
+  await page.click('[data-k=graphics][data-v=standard]'); await page.waitForTimeout(800); await frames(5);
+  if ((await page.evaluate(() => window.__tennis.tier)) !== 'standard') bad('choosing Standard did not switch back');
+
   step('an old venue id');
   await page.goto(BASE + '&venue=halle&nosplash=1', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });

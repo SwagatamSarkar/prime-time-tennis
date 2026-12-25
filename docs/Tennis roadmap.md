@@ -18,9 +18,9 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 | F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Moscow (Sego, Dec 25, 2026) | done (Dec 25, 2026), 0.12.0 |
 | F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Belgrade, Rio de Janeiro (in place of Munich; Sego, Dec 25, 2026) | done (Dec 25, 2026), 0.13.0 |
 | G | 3.7b venue signatures and crowd | done (Dec 25, 2026), 0.14.0 |
-| H | 3.8 laptop light and grade | todo |
+| H | 3.8 laptop light and grade: the High tier | done (Dec 25, 2026), 0.15.0 |
 
-**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F; 0.11.1 renames Halle to Leipzig; 0.12.0 is F2; 0.13.0 is F3; 0.14.0 is step G. Each later step is its own minor version.
+**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F; 0.11.1 renames Halle to Leipzig; 0.12.0 is F2; 0.13.0 is F3; 0.14.0 is step G; 0.15.0 is step H. Each later step is its own minor version.
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
 
@@ -62,13 +62,13 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | done (calls and crowd Dec 24; recorded sounds Dec 25, step F) |
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | done Dec 25, 2026 (step E: short aerial intro, one-card breaks behind a wipe, winner with the cup and one result card; `tools/cutshots.cjs`) |
 | 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | done Dec 24, 2026 (four events: Palm Springs, Monte Carlo, Tokyo indoor, Halle (Leipzig since 0.11.1); engine terrain backdrops; picker with surface chips, world map and region zoom; see CHANGELOG, Slice 3.7) |
-| 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | todo; plan and ask first |
+| 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | done Dec 25, 2026 (step H: High in Settings with bloom and grade, finer sun shadow, net shadow, floodlight glow and cones; the rest of the backlog stays open) |
 | 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
 | 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | todo |
 | 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | todo |
 
 ## Backlog (not scheduled; Sego asked for these Dec 24, 2026)
-Visual polish, desktop first. Each item is judged on frames from `tools/lookshots.cjs` (`DESK=1`) and must not move the fingerprints. The phone tiers keep their budget: anything heavy is behind the new tier only.
+Visual polish, desktop first. Built in 0.15.0: the High tier, its light and shadow items and bloom and grade. Still open: everything else below (surfaces, depth of field, motion blur, per-venue grades, figures, boards). Each item is judged on frames from `tools/lookshots.cjs` (`DESK=1`) and must not move the fingerprints. The phone tiers keep their budget: anything heavy is behind the new tier only.
 - **A higher desktop tier ("High", above Standard):** off by default on phones; chosen from the quality setting, with `?quality=high` for the look tools.
 - **Light and shadow:** softer, higher-resolution sun shadows with contact shadows under players, ball and net; floodlight glow and light cones at dusk and night; a gentle bloom on lights and the sun.
 - **Surfaces:** sharper court and crowd textures (CC0, added to the asset manifest), wet-court sheen and puddles in rain, clay dust where the ball bounces, grass that shows wear and mowing stripes.
