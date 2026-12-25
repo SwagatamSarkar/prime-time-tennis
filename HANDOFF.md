@@ -6,7 +6,7 @@ Last updated Dec 25, 2026, after step F (recorded sounds). Read this, then `CLAU
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), and recorded sounds (step F, 0.11.0).
 
 ## Next, in order (one branch, PR and minor version each)
-1. **F2** and **F3**: 20 venues in all (Sego, Dec 25: "some more popular venues", then "20 for parity"), six per release, as `EVENTS` in `src/courts.js`; each needs a backdrop, a look, a map pin (check Europe's crowding and the phone picker), README rows and new fingerprints (existing ones must not move). Names are invented. Sego swapped Turin, Mallorca and Newport for Moscow, Belgrade and Munich; then asked for more grass and fewer hard courts, so Montreal, Beijing and Munich are grass: the mix is 8 hard, 7 clay, 5 grass.
+1. **F2** and **F3**: 20 venues in all (Sego, Dec 25: "some more popular venues", then "20 for parity"), six per release, as `EVENTS` in `src/courts.js`; each needs a backdrop, a look, a map pin (check Europe's crowding and the phone picker), README rows and new fingerprints (existing ones must not move). Names are invented. Sego swapped Turin, Mallorca and Newport for Moscow, Belgrade and Munich; then asked for more grass and fewer hard courts, so Montreal, Beijing and Munich are grass: Belgrade is **grass, not clay** (Sego, Dec 25), so the final mix is **8 hard, 6 clay, 6 grass**. Halle became Leipzig (Saxony Grass Open) in 0.11.1.
 
 | Release | City | Tournament, arena | Surface, month, session, roof | Backdrop |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ The outside review (Dec 24) said not to start release 4. Done since: lob defence
 | F3 | Buenos Aires | River Plate Open, Parque Palermo | clay, February, dusk, open | towers, obelisk, parkland |
 | F3 | Montreal | Laurentian Open, Mount Royal Stadium | grass, August, day, open | wooded hill, downtown, river |
 | F3 | Beijing | Northern Capital Open, Jade Court | grass, October, night, retractable | tiled roofs, towers, mountains |
-| F3 | Belgrade | Danube Open, Kalemegdan Courts | clay, April, day, open | hilltop fortress, two rivers |
+| F3 | Belgrade | Danube Open, Kalemegdan Courts | grass, April, day, open | hilltop fortress, two rivers |
 | F3 | Munich | Bavarian Open, Isar Park | grass, April, day, open | twin domed church towers, park, far Alps |
 
 2. **G** 3.7b venue signatures and crowd. **H** 3.8 laptop light and grade.

@@ -102,6 +102,12 @@ const problems = [];
   if (!(restored && gl2)) bad('the WebGL context did not come back after restoreContext');
   await frames(8); await shot('context-restored');
 
+  step('an old venue id');
+  await page.goto(BASE + '&venue=halle&nosplash=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });
+  const renamed = await page.evaluate(() => window.__tennis.cfg.venue);
+  if (renamed !== 'leipzig') bad('?venue=halle did not open Leipzig, the setting is ' + renamed);
+
   await browser.close();
   console.log(problems.length ? `\nSMOKE FAILED: ${problems.length} problem(s)` : '\nSmoke run clean.');
   process.exit(problems.length ? 1 : 0);

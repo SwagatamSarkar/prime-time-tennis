@@ -3,7 +3,7 @@
 import { randomSeed } from '@prime-time/engine/core/rng.js';
 import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@prime-time/engine/modes/share.js';
 import { PLAYERS } from './roster.js';
-import { VENUES, ALL_VENUES } from './courts.js';
+import { VENUES, ALL_VENUES, venueId } from './courts.js';
 
 export const SHARE_KEY = 'tennis';
 const FORMAT_IDS = ['quick', 'set', 'best3'];
@@ -24,7 +24,7 @@ export function gameFromLink(text) {
   const r = readShareParams(text, SHARE_KEY);
   if (!r) return null;
   const get = (k) => (r.params && typeof r.params.get === 'function' ? r.params.get(k) : null);
-  const y = get('y'), o = get('o'), v = get('v'), f = get('f');
+  const y = get('y'), o = get('o'), v = venueId(get('v')), f = get('f');
   return { kind: 'shared', seed: r.seed, build: r.build, you: pid.has(y) ? y : null, opp: pid.has(o) ? o : null, venue: vid.has(v) ? v : null, format: FORMAT_IDS.includes(f) ? f : null, time: get('t') || null, weather: get('w') || null, difficulty: get('d') || null };
 }
 export { dateKey, shareNote };

@@ -100,7 +100,7 @@ for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null
 if (params.get('difficulty') && !params.get('level')) cfg.level = levelFromDifficulty(params.get('difficulty')) || cfg.level;   // the old URL option (rookie, pro, champion)
 if (!LEVEL_IDS.includes(cfg.level)) cfg.level = DEFAULT_LEVEL;
 level = levelOf(cfg.level);
-const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!playerById(cfg.opp) || cfg.opp === cfg.you) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; if (!venueById(cfg.venue)) cfg.venue = DEFAULTS.venue; if (!FORMATS[cfg.format]) cfg.format = 'set';
+const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!playerById(cfg.opp) || cfg.opp === cfg.you) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id; cfg.venue = venueById(cfg.venue).id; if (!FORMATS[cfg.format]) cfg.format = 'set';
   if (!['singles', 'doubles', 'versus'].includes(cfg.mode)) cfg.mode = 'singles';
   const pool = PLAYERS.filter((p) => p.draw === playerById(cfg.you).draw).map((p) => p.id), taken = [cfg.you, cfg.opp];
   if (!pool.includes(cfg.partner) || taken.includes(cfg.partner)) cfg.partner = pool.find((id) => !taken.includes(id)); taken.push(cfg.partner);

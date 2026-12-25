@@ -263,13 +263,15 @@ export function buildSkyline(style, look, rnd, tier = 'standard') {
       round(N(60), -100, 100, 220, 300, 0.8, [0x3a6a3a, 0x2f5a30]);
       makeLife(); break;
     }
-    case 'halle': {
+    case 'leipzig': {
       ground(0x56803f, 900);
-      if (!low) { land('rolling-hills', -0.4, 620, 1.2); land('rolling-hills', 0.9, 600, 1.2); land('patchwork-fields', -1.3, 560, 1.1); land('patchwork-fields', 0.25, 760, 1.5); }
+      if (!low) { land('patchwork-fields', -1.3, 560, 1.1); land('patchwork-fields', 0.25, 760, 1.5); land('tree-line', 0.95, 620, 1.2); }   // flat country
+      water(0x4a6a80, -50, 20, 345, 390);                                                        // a lake beyond the town
       round(N(220), -100, 100, 150, 330, 1.25, [0x3f6e38, 0x4a7a3c, 0x365f30, 0x5a8a3a]); trees(N(70), -100, 100, 190, 330, 1.1, [0x2a5a30, 0x366a38]);
-      blocks(N(60), -95, 95, 230, 330, 6, 11, 10, 20, [0xf2ead8, 0xe8dcc0, 0xd8b898, 0xf0e0c8], 0xa8482c);        // a small town: pale walls, red roofs
-      { const [x, z] = P(-0.5, 290); box(14, 24, 14, x, 12, z, 0xe6dcc4); box(10, 30, 28, x + 14, 15, z, 0xe6dcc4); cone(7.5, 24, x, z, 0x4e5e52, 4, 24); box(6, 14, 6, x - 12, 7, z, 0xe6dcc4); cone(4.5, 14, x - 12, z, 0x4e5e52, 4, 14); }   // a church with a spire
-      { const [x, z] = P(0.55, 260); cyl(6, 6, 22, x, 11, z, 0xcfc4ac, 12); cone(7, 9, x, z, 0xa8482c, 12, 22); }  // a grain silo
+      blocks(N(70), -95, 95, 230, 330, 8, 16, 10, 20, [0xf2ead8, 0xe8dcc0, 0xd8b898, 0xf0e0c8], 0xa8482c);        // the old town: pale walls, red roofs
+      { const [x, z] = P(-0.5, 290); box(14, 24, 14, x, 12, z, 0xe6dcc4); box(10, 30, 28, x + 14, 15, z, 0xe6dcc4); cone(7.5, 24, x, z, 0x4e5e52, 4, 24); }   // a church with a spire
+      tower(20, 130, 20, 0.14, 420, 0x8a96a4); { const [x, z] = P(0.14, 420); cone(14, 14, x, z, 0x5a6470, 4, 130); }   // a tall tower with a pointed top
+      { const [x, z] = P(0.6, 330), stone = 0x8c7e6a; box(62, 8, 44, x, 4, z, stone, -0.6); box(36, 30, 30, x, 23, z, stone, -0.6); cyl(13, 17, 26, x, 51, z, stone, 8); cyl(8, 12, 10, x, 69, z, stone, 8); }   // a massive stone monument
       turbines(N(6), -70, -40, 560, 660, 55);
       makeLife(); break;
     }
