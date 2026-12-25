@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.8.0
+# Prime Time Tennis v0.9.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
-**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues on hard, clay and grass, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues and four more stops on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-The v0.9.0 release (end of the first stage of the flagship upgrade) is in preparation. The screenshots are from the game as it stands after the second stage, the splash and the menu; the menu is the home screen (Dec 24, 2026).
+A flagship upgrade is under way: play, looks and most of the broadcast layer are built; cutscenes, recorded sound, richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
 
 <table>
 <tr>
@@ -21,7 +21,7 @@ The v0.9.0 release (end of the first stage of the flagship upgrade) is in prepar
 
 ### Play
 - **Five shots:** topspin, flat, slice, lob and drop shot. Move with the stick or keys; the stick also aims.
-- **Hold to add power:** tap a shot key to hit, or hold it up to 0.3 s for more power and let go to swing. More power is more risk of an error, and the AI is worse against pace. On a phone, slide your thumb off the button to cancel.
+- **Hold to add power:** tap a shot key to hit, or hold it up to 0.3 s for more power and let go to swing. More power and a longer hold are more risk of an error, and the AI is worse against pace. Flat is the fast, risky shot. On a phone, slide your thumb off the button to cancel.
 - **A serve you time:** tap to toss, tap again as the ball reaches the top. The stick aims; Easy and Standard show where it is aiming (a dot, and on Standard the scatter), Pro shows nothing.
 - **One difficulty choice sets the opponent and the aids:**
 
@@ -31,6 +31,7 @@ The v0.9.0 release (end of the first stage of the flagship upgrade) is in prepar
 | Standard (default) | Pro, an even match | a brief marker after the opponent's hit, the ring, light help |
 | Pro | Champion, plays to its full rating | no marker, no ring, no help |
 
+- **Replays** of the last shot or the whole point, with the ball trail, bounce marks and a rally chart.
 - **A word after every swing** on every level: Perfect, Good, Early, Late, Stretched or Cramped.
 - **A tennis-shaped match:** the AI mixes serves, rallies, winners, forced and unforced errors and aces; pressure on break points, set points and tie-breaks makes errors more likely. Surfaces play differently (grass is fast and low, clay slow and high).
 
@@ -51,7 +52,7 @@ The v0.9.0 release (end of the first stage of the flagship upgrade) is in prepar
 | London Championships | Southfields Centre Court | grass | July, day, roof |
 | New York Open | Meadows Stadium | hard | September, night, roof |
 
-Each has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen (or left on Auto, which draws from the venue's climate).
+Four more stops (Palm Springs, Monte Carlo, Tokyo indoor, Halle) are on the venue map. Each has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
 - **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with cuts) are on C.
@@ -60,7 +61,7 @@ Each has its own skyline, stands, crowd and sound; day, dusk or night and clear,
 - **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.
 
 ### Made from code
-- The venues, skylines, players, officials and sound are drawn or synthesised in code. There are no third-party assets yet.
+- The venues, skylines, players, officials and sound are drawn or synthesised in code. The only third-party assets are two CC0 grain textures (`public/assets/CREDITS.md`).
 - Every match is seeded and replays exactly.
 
 ## Controls
@@ -81,7 +82,7 @@ Each has its own skyline, stands, crowd and sound; day, dusk or night and clear,
 
 **On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges.
 
-URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
+URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|halle`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
 ## Run it from source
 You only need this to work on the code. Install the engine from git, then run:
@@ -98,7 +99,7 @@ npm run build
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound.
-- `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
+- `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, the habit players `habits.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
 
 The sim is deterministic: the same seed and the same inputs give the same match.
 

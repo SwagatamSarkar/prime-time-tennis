@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.8.0, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.9.0, upgrade in progress)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -34,7 +34,8 @@ All of these run in CI (`.github/workflows/checks.yml`). The first two need no b
 | --- | --- | --- |
 | `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 15 s |
 | `node tools/fingerprints.mjs` | 42 hashes of venue data (eight venues), ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
-| `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors). Reports only; the baseline and drift check arrive in slice 1.6 | seconds |
+| `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors); `--check` compares with `tools/balance.baseline.json` (CI), `--update` re-records | 1 min |
+| `node tools/habits.mjs [matches]` | scripted players that keep one habit (lob only, hold for power, flat only, aim); `--check` (CI) fails if a habit beats plain play | 3 min |
 | `node tools/smoke.cjs` | the splash (a key skips it), the menu screens by keyboard, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |
 | `node tools/mobile.cjs` | emulated phone (844x390, 932x430, 667x375, portrait): controls on screen and not overlapping, the commentary card clear of them, players not off screen or under the HUD, a touch on a shot button. **A gate since slice 1.3: zero findings** | 1.5 min |
 | `node tools/venueshots.cjs` | backdrop sheet: the city cutaway at three angles and a fly-over frame for each venue (`VENUES=`, `TIME=`, `WEATHER=`, `QUALITY=low`). Judge a backdrop change here |
