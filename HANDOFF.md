@@ -1,15 +1,14 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 25, 2026, at v0.9.0. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 25, 2026, after step D (v0.9.0 plus the phone setup screen). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick from Sego's phone test (PR #41), replay side view (PR #42), shot balance and v0.9.0.
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick from Sego's phone test (PR #41), replay side view (PR #42), shot balance and v0.9.0, phone setup screen and portrait play (step D).
 
 ## Next, in order (one branch and PR each)
-1. **D, phone setup screen:** venue cards first, the map behind a button (at 844x390 the cards are hidden behind the map and the Play bar). Also from the review, portrait play: near sidelines outside the frame, two large courtside figures behind the stick and buttons.
-2. **E, slice 3.6 cutscenes**, "short and clean": the table and rules under "Visuals and cutscenes" in the upgrade plan. No new acted animation, no sim change, no figure above the in-play size cap. Judge on frame sheets.
-3. **F** recorded CC0 sounds (`SAMPLE_PACK` in `src/audio.js` is empty; licence read on the source's page, rows in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`).
-4. **G** 3.7b venue signatures and crowd. **H** 3.8 laptop light and grade.
+1. **E, slice 3.6 cutscenes**, "short and clean": the table and rules under "Visuals and cutscenes" in the upgrade plan. No new acted animation, no sim change, no figure above the in-play size cap. Judge on frame sheets.
+2. **F** recorded CC0 sounds (`SAMPLE_PACK` in `src/audio.js` is empty; licence read on the source's page, rows in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`).
+3. **G** 3.7b venue signatures and crowd. **H** 3.8 laptop light and grade.
 
 Release 4 waits for Sego's hand play.
 

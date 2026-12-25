@@ -56,3 +56,13 @@ test('only a tall screen gets the serve shot, and the lens glides in and out', (
   for (let i = 0; i < 120; i++) d.update(0.016, ctx); assert.ok(d.hfov < wide * 0.75, 'it settles on the tighter lens');
   assert.ok(SHOTS.broadcastServe);
 });
+
+// Review, Dec 24, 2026: on a tall phone, two large near-stand figures sat behind the stick and buttons
+import { nearSeatsHidden, NEAR_SEATS, POS } from '../src/broadcastcam.js';
+test('a tall screen drops the seats nearest the play camera, and only then', () => {
+  for (const shot of ['broadcast', 'broadcastServe', 'replaySide']) assert.equal(nearSeatsHidden(shot, 0.46), NEAR_SEATS, shot);
+  assert.equal(nearSeatsHidden('broadcast', 16 / 9), 0); assert.equal(nearSeatsHidden('tv', 0.46), 0); assert.equal(nearSeatsHidden('orbit', 0.46), 0);
+  const d = (x, y, z) => Math.hypot(x - POS[0], y - POS[1], z - POS[2]);
+  assert.ok(d(0, 1.3, 21.7) < NEAR_SEATS, 'the front row behind the near baseline is hidden');
+  assert.ok(d(0, 1.3, -21.7) > NEAR_SEATS && d(12.5, 1.3, 0) > NEAR_SEATS, 'the far end and the side stands level with the net stay');
+});

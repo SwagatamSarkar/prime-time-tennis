@@ -85,6 +85,13 @@ async function run(browser, sz) {
     const wide = await page.evaluate(() => document.getElementById('menu').scrollWidth - document.getElementById('menu').clientWidth);
     if (wide > 2) note(`menu ${scr}: scrolls sideways by ${wide}px`);
     if (scr === 'setup') {
+      // step D: venue cards first, the map behind a button
+      const v = await page.evaluate(() => { const bar = document.querySelector('#s-setup .bar').getBoundingClientRect(), c = document.querySelector('#venues .vc').getBoundingClientRect(); return { card: c.bottom, bar: bar.top, map: !!document.getElementById('vmap') }; });
+      if (v.card > v.bar + 1) note(`setup: the first venue card is behind the Play bar (card ends ${Math.round(v.card)}, bar starts ${Math.round(v.bar)})`);
+      if (v.map) note('setup: the map is open before its button is tapped');
+      await page.locator('#vmapbtn').tap(); await page.waitForTimeout(300);
+      if (await page.locator('#vmap .pin').count() < 1) note('setup: the Map button did not show the map');
+      await shot('menu-setup-map'); await page.locator('#vmapbtn').tap(); await page.waitForTimeout(300);
       const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
       if (room > 20) {
         const st = await page.evaluate(() => { const m = document.getElementById('menu'); return { oy: getComputedStyle(m).overflowY, ta: getComputedStyle(m).touchAction }; });
