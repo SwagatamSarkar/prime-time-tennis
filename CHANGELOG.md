@@ -1,5 +1,22 @@
 # Changelog
 
+## Cutscenes, "short and clean" (step E, slice 3.6, Dec 25, 2026)
+View and menu only; sim untouched (fingerprints match).
+
+| Scene | Now | Length |
+| --- | --- | --- |
+| Intro | An aerial of the venue with the title and matchup, then the Broadcast view with a name card at each end | 6 s (was 10.5) |
+| Changeover | The wide view, one card with the games and one stat, then the ends swap behind a wipe | 3 s (was 5) |
+| Set break | The wide view, one card with the set score and the match stats, then the wipe | 4 s (was 6.6) |
+| Match end | The winner at mid-distance holds the cup in both hands, then one result card beside them | 4.5 s (was 13.5) |
+
+- Nobody walks during a scene: the walk to the chairs and to the trophy are gone.
+- The close-up shots are deleted, and the Classic camera no longer cuts to a player after a point. The line-call review camera stands further back. Every shot is now under the 260 px figure cap (`test/figuresize.test.js`) except the Gameplay and Classic serve views, which are cameras the player picks.
+- One tap or Space skips. The skip hint is at the top, clear of the buttons; the score bug and touch controls step aside during a scene and behind the result card.
+- Cutscenes "short" and "off" still work; reduced motion stills the aerial and turns the wipe into a fade.
+- New: `src/scenes.js` (lengths, the wipe, the changeover's stat; `test/scenes.test.js`), `tools/cutshots.cjs` (frame sheet of every scene: phone, portrait or desktop). `tools/closeshots.cjs` and `venueshots.cjs` place their own camera (`free`).
+- **Not verified:** how the scenes move (frames only: Melbourne, Paris doubles and Tokyo in software rendering), sound timing, a real phone, reduced motion by eye.
+
 ## Phone setup screen and portrait play (step D, Dec 25, 2026)
 View and menu only; sim untouched (fingerprints match).
 - On a phone, the venue cards come first and the world map opens from a **Map** button. At 844x390 no card was visible before; a whole row is now. A phone on its side gets a tighter header and shorter cards. A laptop keeps the map open above the cards.

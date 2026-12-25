@@ -1,5 +1,5 @@
-// Backdrop contact sheet (slice 3.7): the skyline, mountains and sea of each venue as the city cutaway and the opening fly-over show them,
-// one row per venue (three angles round the horizon plus a wide fly-over frame), desktop standard tier (or QUALITY=low). Read-only.
+// Backdrop contact sheet (slice 3.7): the skyline, mountains and sea of each venue seen from the top of the stadium and from outside,
+// one row per venue (three angles round the horizon plus a wide frame from outside), desktop standard tier (or QUALITY=low). Read-only.
 // Needs the dev server (`npm run dev -- --port 5199`) and Playwright (PLAYWRIGHT env). Software GL is slow: allow a few minutes.
 // Usage: OUT=dir node tools/venueshots.cjs   (env PORT, PLAYWRIGHT, VENUES=melbourne,paris, TIME=day|dusk|night, WEATHER=clear|rain, QUALITY=standard|low, QS="&post=0")
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
@@ -17,9 +17,9 @@ const VENUES = (process.env.VENUES || 'melbourne,paris,london,newyork,palmspring
     await p.goto(`http://localhost:${PORT}/?quality=${Q}&venue=${venue}${TIME ? '&time=' + TIME : ''}&weather=${WX}&cuts=off&camera=gameplay&autostart=watch&dt=0.012${process.env.QS || ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await p.waitForFunction(() => window.__tennis && window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 180000 });
     const files = [];
-    for (const [name, shot, opts] of [['left', 'city', { a0: -0.95, rate: 0 }], ['mid', 'city', { a0: 0, rate: 0 }], ['right', 'city', { a0: 0.95, rate: 0 }], ['fly', 'flyover', { dur: 8 }]]) {
-      await p.evaluate(([s, o]) => window.__tennis.lock(s, o), [shot, opts]);
-      if (name === 'fly') await p.evaluate(() => { const d = window.__tennis.director; d.t = 2.2; });
+    const city = (a) => ({ pos: [0, 58, 30], look: [Math.sin(a) * 400, 66, -Math.cos(a) * 400], hfov: 46 });
+    for (const [name, opts] of [['left', city(-0.95)], ['mid', city(0)], ['right', city(0.95)], ['fly', { pos: [-83, 68, 135], look: [0, 24.5, -41], hfov: 55 }]]) {
+      await p.evaluate((o) => window.__tennis.lock('free', o), opts);
       await p.waitForTimeout(2200);
       const f = path.join(OUT, `${venue}-${name}.png`); await p.screenshot({ path: f }); files.push(f); console.log(path.basename(f));
     }

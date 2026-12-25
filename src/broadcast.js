@@ -1,7 +1,6 @@
-// The TV graphics: score bug (sets, games, points, serve marker), win-probability bar, serve-speed tag, player cards, point and break banners,
+// The TV graphics: score bug (sets, games, points, serve marker), win-probability bar, serve-speed tag, point and break banners,
 // the line-call graphic, stat cards, bumpers, the replay tag, a caption and the commentary card (caller and analyst). Plain DOM; nothing here touches the sim.
 import { esc } from '@prime-time/engine/core/esc.js';
-import { statLine } from './roster.js';
 import * as R from './rules.js';
 
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -56,9 +55,9 @@ export class Broadcast {
   // ------------------------------------------------------------ cards
   lower(html, ms = 4600) { const el = this.$('lower'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.lowerT); this.lowerT = setTimeout(() => el.classList.remove('show'), ms); }
   hideLower() { clearTimeout(this.lowerT); this.$('lower').classList.remove('show'); }
-  playerCard(p, extra = '', ms = 4600) {
-    this.lower(`<div class="chip" style="background:${hex(p.look.kit)};color:${p.look.kit2 === 0xffffff ? '#222' : '#fff'}">${esc(p.cc)}</div><div><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span></div><em>${esc(extra || p.tag)}</em>`, ms);
-  }
+  /** The changeover or set-break card, at the side of the wide view. */
+  side(html, kind = '') { const el = this.$('side'); el.innerHTML = html; el.className = `hud show ${kind}`.trim(); }
+  hideSide() { this.$('side').classList.remove('show'); }
   serveTag(kmh, no, kind) {
     const el = this.$('pinfo'); el.innerHTML = `<b>${kmh}</b><small>KM/H</small><span>${no === 2 ? '2nd' : '1st'} serve · ${esc(kind)}</span>`; el.classList.add('show');
     clearTimeout(this.tagT); this.tagT = setTimeout(() => el.classList.remove('show'), 3200);
@@ -67,6 +66,7 @@ export class Broadcast {
   banner(text, kind = '', ms = 1700) {
     const el = this.$('banner'); el.className = 'show ' + kind; el.innerHTML = `<span>${esc(text)}</span>`; clearTimeout(this.bannerT); this.bannerT = setTimeout(() => { el.className = ''; }, ms);
   }
+  hideBanner() { clearTimeout(this.bannerT); this.$('banner').className = ''; }
   caption(text, ms = 3200) {
     if (!text || (text === this.lastCap && this.capT)) return; this.lastCap = text;
     const el = this.$('cap'); clearTimeout(this._capSwap); this.commentT = 0; el.className = 'hud show'; el.textContent = text; clearTimeout(this.capT); this.capT = setTimeout(() => { el.classList.remove('show'); this.lastCap = ''; this.capT = 0; }, ms);

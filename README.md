@@ -4,7 +4,7 @@
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues and four more stops on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-A flagship upgrade is under way: play, looks and most of the broadcast layer are built; cutscenes, recorded sound, richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
+A flagship upgrade is under way: play, looks and most of the broadcast layer are built; recorded sound, richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
 
 <table>
 <tr>
@@ -55,8 +55,8 @@ A flagship upgrade is under way: play, looks and most of the broadcast layer are
 Four more stops (Palm Springs, Monte Carlo, Tokyo indoor, Halle) are on the venue map. Each has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
-- **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with cuts) are on C.
-- **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and cutscenes (full, short or off, chosen in the menu).
+- **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
+- **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and short cutscenes: an aerial intro with name cards, one-card breaks behind a wipe, and the winner with the cup (full, short or off, chosen in the menu).
 - **Sound and speech:** code-made crowd, hits and ambience; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
 - **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.
 

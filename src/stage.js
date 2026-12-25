@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { buildBall } from './ball.js';
 import { buildFigure, dress, uniform, pose, setCasting } from './rigfigures.js';
 import { COURT } from './courts.js';
-import { CHAIR, BENCH } from './view.js';
+import { CHAIR } from './view.js';
+import { WINNER_SPOT } from './broadcastcam.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -62,7 +63,7 @@ export class Stage {
     this.marks = [0, 1].map((i) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 28), new THREE.MeshBasicMaterial({ color: i ? 0x4cc3ff : 0xffd23a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.visible = false; this.group.add(r); return r; });
     this.ball = buildBall(); this.group.add(this.ball.group);
     this.sunShadows = false; this.setSunShadows(false);
-    this.ballPos = new THREE.Vector3(0, 1, 0); this.t = 0; this.seat = null; this.fx = null; this.lastMode = ['', ''];
+    this.ballPos = new THREE.Vector3(0, 1, 0); this.t = 0; this.fx = null; this.lastMode = ['', ''];
     this.view = null; this.ballLive = false; this.spin = 0;
     this.cer = null; this.cup = this._cup(); this.cup.visible = false; this.group.add(this.cup);
   }
@@ -82,21 +83,23 @@ export class Stage {
     const pts = [[0.0, 0], [0.11, 0], [0.11, 0.05], [0.05, 0.09], [0.035, 0.2], [0.06, 0.26], [0.14, 0.34], [0.17, 0.46], [0.15, 0.5], [0.12, 0.48], [0.0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
     const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), gold); g.add(body);
     for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI), gold); h.position.set(sx * 0.17, 0.4, 0); h.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(h); }
-    g.scale.setScalar(1.5); return g;
+    g.scale.setScalar(1.15); return g;
   }
-  /** The trophy ceremony: the winner and the runner-up walk to the middle, the winner lifts the cup. */
+  /** The end of the match: the winner stands at mid-court facing the camera, arms up, then holds the cup. Everyone is placed at once: nobody walks. */
   startCeremony(winner) { this.cer = { winner, t: 0 }; }
   stopCeremony() { this.cer = null; this.cup.visible = false; }
   _ceremony(m, dt) {
-    const c = this.cer; c.t += dt; const W = c.winner;
+    const c = this.cer; c.t += dt; const W = c.winner, lift = c.t >= 1.6, [sx, , sz] = WINNER_SPOT;
     this.players.forEach((f, i) => {
       if (!m.pl[i]) return;
-      const team = i % 2, tx = (team === W ? 0.9 : -1.1) + (i >= 2 ? (team === W ? 1.2 : -1.2) : 0), tz = 4.0, dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz);
-      if (d > 0.08) { const k = Math.min(d, 5.5 * dt) / d; f.x += dx * k; f.z += dz * k; f.root.rotation.y += angDiff(f.root.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 7); pose(f, 'walk', { v: 0, dt, t: this.t }); }
-      else { f.root.rotation.y += angDiff(f.root.rotation.y, 0.2 * (team === W ? -1 : 1)) * Math.min(1, dt * 5); pose(f, i === W ? 'trophy' : 'wave', { dt, t: this.t, p: 1 }); }
-      f.root.position.set(f.x, 0, f.z); f.shadow.position.set(f.x, 0.012, f.z);
+      const won = i % 2 === W, second = i >= 2;
+      f.x = won ? sx + (second ? 1.5 : 0) : (second ? 2.8 : -2.8); f.z = won ? sz : -6; f.sitting = false;
+      f.root.position.set(f.x, 0, f.z); f.root.rotation.y = 0; f.shadow.position.set(f.x, 0.012, f.z);
+      pose(f, !won ? 'dejected' : lift ? (i === W ? 'trophy' : 'wave') : 'celebrate', { dt, t: this.t });
     });
-    const w = this.players[W]; this.cup.visible = true; this.cup.position.set(w.x + 0.05, 2.0 + Math.sin(this.t * 3) * 0.03, w.z + 0.12); this.cup.rotation.y = this.t * 0.8;
+    const w = this.players[W]; this.cup.visible = lift; if (!lift) return;
+    const l = w.rig.joints.armL.c, r = w.rig.joints.armR.c;   // the hands the rig reached: the cup sits between them, held by the bowl
+    this.cup.position.set((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.44, (l.z + r.z) / 2); this.cup.rotation.y = w.root.rotation.y;
   }
   _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
   get roots() { return [this.group]; }
@@ -126,29 +129,12 @@ export class Stage {
     if (e.type === 'half' || e.type === 'dress') this.dressAll(m);
   }
 
-  _seatTick(m, dt) {                        // the players walk to their chairs for the changeover
-    if (!this.seat) this.seat = { t: 0 };
-    const s = this.seat; s.t += dt;
-    this.players.forEach((f, i) => {
-      if (!m.pl[i]) return;
-      const [bx, bz0] = BENCH[i % 2], bz = bz0 + (i >= 2 ? (bz0 > 0 ? -1.1 : 1.1) : 0), dx = bx + 0.45 - f.x, dz = bz - f.z, d = Math.hypot(dx, dz), sp = 4.2;
-      if (d > 0.1) { const k = Math.min(d, sp * dt) / d; f.x += dx * k; f.z += dz * k; f.root.rotation.y += angDiff(f.root.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 7); pose(f, 'walk', { v: 0, dt, t: this.t }); f.root.position.y = 0; }
-      else { f.root.rotation.y += angDiff(f.root.rotation.y, Math.PI / 2) * Math.min(1, dt * 6); pose(f, i >= 2 ? 'idle' : s.t > 4 ? 'sit' : 'sitTowel', { dt, t: this.t }); f.root.position.y = -0.0; f.sitting = i < 2; }
-      f.root.position.x = f.x; f.root.position.z = f.z; f.shadow.position.set(f.x, 0.012, f.z);
-    });
-  }
-
   /** Place everything for this frame. */
   update(m, dt, fx) {
     this.t += dt; this.fx = fx || this.fx;
-    const between = m.phase === 'between' && !this.holdSim;
-    if (this.cer) { this._ceremony(m, dt); }
-    else if (between) { this._seatTick(m, dt); }
-    else {
-      if (this.seat) { this.seat = null; this.players.forEach((f, i) => { if (m.pl[i]) { f.x = m.pl[i].x; f.z = m.pl[i].z; } f.sitting = false; }); }
-      this.players.forEach((f, i) => { if (m.pl[i]) this._player(f, m.pl[i], m, dt, i); });
-    }
-    const showMarks = (m.doubles || m.humans.length > 1) && !this.cer && !between;                       // a ring under each person's player when more than one body is on court
+    if (this.cer) this._ceremony(m, dt);
+    else this.players.forEach((f, i) => { if (m.pl[i]) this._player(f, m.pl[i], m, dt, i); });
+    const showMarks = (m.doubles || m.humans.length > 1) && !this.cer && m.phase !== 'between';                       // a ring under each person's player when more than one body is on court
     this.marks.forEach((r, k) => { const hi = m.humans[k]; r.visible = showMarks && hi !== undefined; if (r.visible) r.position.set(m.pl[hi].x, 0.02, m.pl[hi].z); });
     // the umpire follows the ball with his head
     const bz = m.ball.visible ? m.ball.z : 0, ym = -Math.PI / 2 + clamp(bz / 14, -0.9, 0.9) * 0.9;
@@ -178,6 +164,7 @@ export class Stage {
     if (m.phase === 'result' && !p.swing && (mode === 'stroke' || mode === 'volley' || mode === 'smash')) { mode = 'ready'; opts.p = 0; }
     if (mode === 'serve') { opts.p = a.p; opts.kind = a.kind; }
     if (mode === 'smash') opts.p = a.p;
+    if (m.phase === 'between') { mode = 'idle'; f.root.rotation.y = p.end > 0 ? Math.PI : 0; }   // the break: stand where the point ended until the wipe
     pose(f, mode, opts); f.lastMode = mode;
     f.shadow.position.set(p.x, 0.012, p.z); f.shadow.scale.set(1, 0.8, 1);
   }
