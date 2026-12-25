@@ -38,6 +38,7 @@ import { reaction as crowdReaction, perform } from './crowdaudio.js';
 import { scoreCall, gameCall, setCall, matchCall, lineJudge } from './umpire.js';
 import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
 import { canChange } from './states.js';
+import { stickDown, stickMove } from './touchstick.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
 const BUILD = '0.7.0';
@@ -502,13 +503,17 @@ function togglePause() { if (state === 'menu' || state === 'over') return; pause
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
 
-// the touch stick and shot buttons
-{ const el = $('stick'), knob = el.firstElementChild; let id = null;
-  const move = (e) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = -(e.clientY - r.top - r.height / 2) / (r.height / 2), d = Math.hypot(x, y) || 1, k = Math.min(1, d) / d; stick.x = x * k; stick.y = y * k; knob.style.transform = `translate(${stick.x * 28}px,${-stick.y * 28}px)`; };
-  el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); stick.on = true; move(e); });
-  el.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
-  const up = (e) => { if (e.pointerId === id) { id = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; } };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+// the touch stick (src/touchstick.js) and shot buttons: the stick starts wherever the thumb lands in the lower left (#stickzone)
+{ const zone = $('stickzone'), el = $('stick'), knob = el.firstElementChild; let id = null, s = null;
+  const draw = () => { el.style.left = `${s.ox - el.offsetWidth / 2}px`; el.style.top = `${s.oy - el.offsetHeight / 2}px`; el.style.bottom = 'auto'; knob.style.transform = `translate(${stick.x * 28}px,${-stick.y * 28}px)`; };
+  const move = (e) => { s = stickMove(s, e.clientX, e.clientY); stick.x = s.x; stick.y = s.y; draw(); };
+  const drop = () => { id = null; stick.on = false; stick.x = stick.y = 0; el.style.left = el.style.top = el.style.bottom = knob.style.transform = ''; };
+  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); skipOrEnd(); id = e.pointerId; zone.setPointerCapture(id); stick.on = true; s = stickDown(e.clientX, e.clientY); draw(); });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  const up = (e) => { if (e.pointerId === id) drop(); };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, up);
+  addEventListener('blur', drop); }
+function showStick(on) { $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
@@ -563,7 +568,7 @@ const field = (id, label, items, value) => `<label class="field"><span class="lb
 const playerItems = () => PLAYERS.map((p) => [p.id, `${p.name} (${p.cc}, ${p.draw === 'men' ? 'men' : 'women'}, No. ${p.rank})`]);
 const firstRun = (() => { try { return !('level' in JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { return true; } })();   // no level ever saved: nothing has been chosen yet
 function helpHtml() {
-  const touch = `<h3>Touch</h3><p>Drag the stick (bottom left) to move and aim. Tap a shot button as the ball reaches you; hold it a moment for more power and more risk, slide off to cancel. To serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right.</p>`;
+  const touch = `<h3>Touch</h3><p>Use both thumbs. Left: put it down anywhere on the lower left and drag to move and aim. Right: tap a shot button (on Easy the game swings for you; you still tap to serve). Tap a shot button as the ball reaches you; hold it a moment for more power and more risk, slide off to cancel. To serve, tap once to toss and again as the ball reaches the top. Tap the gold banner to challenge a line call. Camera, Replay, Sound and Menu are at the top right.</p>`;
   const keys = `<h3>Keyboard</h3><p><kbd>Arrows</kbd> or <kbd>WASD</kbd> move you and aim. <kbd>J</kbd> topspin, <kbd>K</kbd> flat, <kbd>L</kbd> slice, <kbd>I</kbd> lob, <kbd>O</kbd> drop shot; hold a key for power. To serve, press J, K or L to toss, then again as the ball reaches the top. <kbd>X</kbd> challenges a line call (3 a set), <kbd>R</kbd> replays, <kbd>C</kbd> changes camera, <kbd>Esc</kbd> pauses. Two players: P1 WASD and F G H T Y, P2 arrows and J K L I O.</p>`;
   const pad = `<h3>Gamepad</h3><p>Stick or D-pad moves; A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop shot, left bumper challenge, Select camera, Start pause. In the menus the D-pad moves, A selects and B goes back.</p>`;
   const read = `<h3>Reading the court</h3><p>A gold marker shows where the ball will first bounce (Easy: until it bounces; Standard: briefly). A ring closes on the ball at the moment to swing (Easy and Standard). After each swing a word tells you how it went: Perfect, Good, Early, Late, Stretched or Cramped. Pro shows only the word. Easy also gives a short hint now and then; turn that off in Settings.</p><h3>Doubles</h3><p>You control the ring; your partner is AI.</p>`;
@@ -691,9 +696,9 @@ function openMenuFromSplash() {
   const v = venueById(cfg.venue), wx = menuWeather(v);
   if (v.id !== SPLASH.venue || timeFor(v, cfg.time) !== SPLASH.time || wx !== SPLASH.weather) buildPreview();   // the splash's own scene already is the preview when the choice matches
 }
-function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') $('stick').style.display = isTouch() ? 'block' : 'none'; }
+function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') showStick(isTouch()); }
 addEventListener('resize', applyTouch); applyTouch();
-function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); $('stick').style.display = isTouch() ? 'block' : 'none'; }
+function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); showStick(isTouch()); }
 const begin = (setup) => startGame(setup);
 const modeSetup = () => ({ mode: cfg.mode, partner: cfg.partner, opp2: cfg.opp2 });
 $('qm').onclick = quick;

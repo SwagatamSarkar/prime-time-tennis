@@ -1,5 +1,12 @@
 # Changelog
 
+## Floating touch stick (Sego's phone test, Dec 25, 2026)
+View and input only; sim untouched. The stick felt sticky: its centre was fixed, so a thumb that had slid off the ring had to travel back past the centre before the player turned.
+- The stick now appears wherever the left thumb lands in the lower left (40% of the width, 55% of the height), and its centre follows a thumb that runs past the edge. A small dead zone (`src/touchstick.js`, 3 tests); it lets go if the touch is lost or the window loses focus.
+- Help text, README and QUICKSTART say to use both thumbs; on Easy the game swings for you.
+- `tools/mobile.cjs` checks the stick at every size.
+- **Not verified:** the feel on a real phone.
+
 ## Lob defence (first fix from the outside review, Dec 24, 2026)
 **Sim change** (fingerprints and `tools/balance.baseline.json` re-recorded). Lobbing every ball beat the computer at every level. The cause: it planned to meet a lob about 18 m from the net but cannot move past 16 m, so it swung 1.7 to 2.6 m short (251 misses in 655 lobs at Pro; now 0 in 691).
 - The computer no longer plans a contact it cannot stand at, or one after the second bounce.
