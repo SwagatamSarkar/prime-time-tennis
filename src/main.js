@@ -13,7 +13,7 @@ import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/came
 import { PointLog, chartOf } from './pointlog.js';
 import { createReplayFx } from './replayfx.js';
 import { chartSvg, chartLine } from './replaychart.js';
-import { LEAD, planOf, advance, shotFor } from './replaymode.js';
+import { LEAD, planOf, advance, shotFor, sideSpan } from './replaymode.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { padKeys, padDiff } from '@prime-time/engine/core/pad.js';
 import { touchOnly } from '@prime-time/engine/core/layout.js';
@@ -821,7 +821,7 @@ function updateInput() {
 
 const camCtx = () => {
   const b = rplay ? stage.ball.group.position : m ? m.ball : { x: 0, y: 0, z: 0 };
-  return { aspect: innerWidth / innerHeight, ball: { x: b.x, y: b.y, z: b.z }, flip: m ? humanEnd(m) : 1, srv: m ? m.pl[m.server].end : 1, m, pl: m ? m.pl : [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] };
+  return { aspect: innerWidth / innerHeight, span: rplay ? sideSpan(plog.hits, rplay.t, b.z) : null, ball: { x: b.x, y: b.y, z: b.z }, flip: m ? humanEnd(m) : 1, srv: m ? m.pl[m.server].end : 1, m, pl: m ? m.pl : [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] };
 };
 
 function frame(now) {

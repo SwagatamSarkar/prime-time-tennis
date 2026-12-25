@@ -10,7 +10,7 @@ Updated Dec 23, 2026. This is the working list for the tennis upgrade; the reaso
 | Step | Work | Status |
 | --- | --- | --- |
 | A | Lob defence, lob-only and reference players in CI | done (Dec 25, 2026) |
-| B | Replay side view frames the hitter and the ball | todo |
+| B | Replay side view frames the hitter and the ball | done (Dec 25, 2026) |
 | C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in the PR) | todo |
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | todo |
 | E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | todo |

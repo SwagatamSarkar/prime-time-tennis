@@ -76,3 +76,15 @@ test('the call under the chart reads as words', () => {
   L.finish(1, { reason: 'out', label: 'out-forced', shots: 3 }); assert.equal(chartOf(L).label, 'Out, forced');
   L.finish(1, { reason: 'ace', label: 'ace', shots: 1 }); assert.equal(chartOf(L).label, 'Ace');
 });
+
+test('the side replay frames the ball and both contact points, with a lens that holds them', async () => {
+  const { sideSpan, sideFrame, SIDE } = await import('../src/replaymode.js');
+  const hits = [{ t: 0, z: 13 }, { t: 1, z: -12 }, { t: 2, z: 11 }];
+  assert.deepEqual(sideSpan(hits, 1.4, -3), [-12, 11]);
+  assert.deepEqual(sideSpan(hits, 2.5, 4), [4, 11]);
+  assert.deepEqual(sideSpan([], 0, 5), [5, 5]);
+  const wide = sideFrame([-12, 13]), near = sideFrame([4, 11]);
+  assert.ok(wide.hfov > near.hfov && near.hfov >= SIDE.min && wide.hfov <= SIDE.max);
+  const dist = Math.hypot(SIDE.x, SIDE.y - SIDE.look), halfSeen = dist * Math.tan(wide.hfov * Math.PI / 360);
+  assert.ok(halfSeen >= 12.5 + 1.5, `sees ${halfSeen} m either side of the middle`);
+});

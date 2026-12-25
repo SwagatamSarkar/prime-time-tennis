@@ -24,3 +24,17 @@ export function shotFor(t, hitAt, lastBounceT) {
   if (hitAt !== null && t > hitAt + 0.5) return 'replayHigh';
   return 'replaySide';
 }
+
+/** The stretch of court the side view must show at time `t`, as [zMin, zMax]: the ball, where it was last struck and where it is struck next. */
+export function sideSpan(hits, t, ballZ) {
+  let prev = null, next = null;
+  for (const h of hits) { if (h.t <= t) prev = h; else { next = h; break; } }
+  const zs = [ballZ, prev?.z, next?.z].filter(Number.isFinite).map((z) => Math.max(-17, Math.min(17, z)));
+  return [Math.min(...zs), Math.max(...zs)];
+}
+/** The side camera for that span: how far along the court it looks, and a horizontal lens that holds the span with room for the players. */
+export const SIDE = { x: -18, y: 12.5, look: 1, margin: 2.5, min: 40, max: 78 };
+export function sideFrame([z0, z1]) {
+  const mid = (z0 + z1) / 2, half = (z1 - z0) / 2 + SIDE.margin, dist = Math.hypot(SIDE.x, SIDE.y - SIDE.look);
+  return { mid, hfov: Math.max(SIDE.min, Math.min(SIDE.max, 2 * Math.atan(half / dist) * 180 / Math.PI)) };
+}
