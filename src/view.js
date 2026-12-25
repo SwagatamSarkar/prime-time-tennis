@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { splitFor, sideOf } from '@prime-time/engine/stadium/crowd.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COURT, NET_HALF, netHeight } from './courts.js';
 import { lookFor } from './look.js';
 import { buildSky, buildRain, buildSkyline } from './skyline.js';
@@ -181,18 +182,29 @@ const CROWD_COUNT = { low: 1600, standard: 5200, high: 9000 };
 function crowdMaterial(uni) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave; sh.uniforms.uHide = uni.uHide;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; uniform vec3 uMood; uniform float uTime; uniform float uWave; uniform float uHide; varying vec3 vHair; varying float vPart;')
+    sh.uniforms.uStand = uni.uStand; sh.uniforms.uClap = uni.uClap; sh.uniforms.uHush = uni.uHush; sh.uniforms.uSimple = uni.uSimple; sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave; sh.uniforms.uHide = uni.uHide;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; attribute float aPart; uniform vec3 uStand; uniform float uClap; uniform float uHush; uniform float uSimple; uniform vec3 uMood; uniform float uTime; uniform float uWave; uniform float uHide; varying vec3 vHair; varying float vPart;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // slice 2.2: a head's top is hair (five colours, by seat); the lower third of a body is darker (trousers)
         vHair = aHair < 0.5 ? vec3(0.08, 0.06, 0.05) : aHair < 1.5 ? vec3(0.28, 0.17, 0.09) : aHair < 2.5 ? vec3(0.78, 0.6, 0.3) : aHair < 3.5 ? vec3(0.66, 0.66, 0.68) : vec3(0.55, 0.2, 0.1);
-        vPart = position.y > 0.72 ? (position.y > 0.93 ? 1.0 : 0.0) : (position.y < 0.3 ? -1.0 : 0.0);
+        vPart = aPart > 1.5 ? -1.0 : (position.y > 0.93 ? 1.0 : 0.0);
         float m = aSide < 0.5 ? uMood.z : (aSide < 1.5 ? uMood.x : uMood.y);
         float up = max(m, 0.0) * abs(sin(uTime * 7.0 + aPhase)) * 0.34;
         float down = min(m, 0.0) * 0.14;
         float dw = abs(mod(aAng - uWave + 3.14159, 6.28318) - 3.14159);
         float wave = max(0.0, 1.0 - dw * 5.0) * 0.55;
-        transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up + down + wave);
+        // step G: stand on big points (arms up, legs under them), clap after a point, sit still and lean in before the serve
+        float st = aSide < 0.5 ? uStand.z : (aSide < 1.5 ? uStand.x : uStand.y);
+        st = clamp(st * 1.4 - fract(aPhase * 0.159) * 0.4, 0.0, 1.0);
+        if (aPart > 0.5 && aPart < 1.5) {                                  // an arm, turned about its shoulder
+          float sx = sign(position.x), dy = position.y - 0.7, th = st * 2.6;
+          transformed.y = 0.7 + dy * cos(th); transformed.x -= sx * dy * sin(th) * 0.7;
+          float cl = uClap * (1.0 - st) * (1.0 - uSimple);
+          if (position.y < 0.55) { transformed.z += 0.24 * cl; transformed.y += 0.12 * cl; transformed.x -= sx * cl * (0.17 + 0.06 * sin(uTime * 15.0 + aPhase * 3.0)); }
+        }
+        if (aPart > 1.5) { transformed.z *= 1.0 - 0.65 * st; if (position.y > 0.27) transformed.y += st * 0.34; }
+        else if (position.y > 0.3) { transformed.y += st * 0.34; transformed.z += 0.07 * uHush; }
+        transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up * (1.0 - 0.85 * uHush) * (1.0 - 0.5 * st) + down + wave);
         if (distance(instanceMatrix[3].xyz, cameraPosition) < uHide) transformed = vec3(0.0);   // a seat this close to the camera is not drawn`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHair; varying float vPart;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb = vPart > 0.5 ? vHair : (vPart < -0.5 ? diffuseColor.rgb * 0.42 : diffuseColor.rgb);');
@@ -209,9 +221,13 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
     }
   }
   const keep = Math.min(1, per / seats.length), n = Math.max(240, Math.min(seats.length, Math.round(seats.length * keep)));
-  const body = new THREE.BoxGeometry(0.46, 0.62, 0.34).translate(0, 0.4, 0), head = new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0);
+  // a seated figure: torso, lap and two arms in one geometry (`aPart` 0, 2, 1), and a head
+  const part = (g, p) => g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(p), 1));
+  const body = mergeGeometries([part(new THREE.BoxGeometry(0.4, 0.46, 0.26).translate(0, 0.53, 0), 0), part(new THREE.BoxGeometry(0.38, 0.16, 0.46).translate(0, 0.24, 0.1), 2),
+    ...[-1, 1].map((s) => part(new THREE.BoxGeometry(0.1, 0.38, 0.12).translate(s * 0.26, 0.53, 0.02), 1))]);
+  const head = part(new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0), 0);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
-  const uni = { uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
+  const uni = { uStand: { value: new THREE.Vector3() }, uClap: { value: 0 }, uHush: { value: 0 }, uSimple: { value: tier === 'low' ? 1 : 0 }, uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
   const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a, 0xe8e2d4, 0x22262e], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
@@ -311,6 +327,10 @@ function buildLights(venue, look) {
     const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel); post.position.set(x, y - 3, z); grp.add(post);
   }
+  if (venue.signature === 'floodlights' && on > 0.3) {             // New York's floodlit night: a glare round every bank
+    const mat = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xfff0c8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    for (let i = 0; i < n; i++) { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(17, 11, 1); grp.add(s); }
+  }
   return grp;
 }
 
@@ -374,6 +394,7 @@ function buildFx(venue, look) {
     /** A slide mark from a player's feet on clay. */
     slide(x, z, dx, dz, surface) {
       if (surface !== 'clay' || Math.abs(x) > MW / 2 - 0.1 || Math.abs(z) > MH / 2 - 0.1) return;
+      if (venue.signature === 'clay-dust' && !look.rain) this.puff(x, 0.06, z, { color: 0xd9895a, size: 0.75, life: 1, up: 0.5, n: 3, a: 0.45 });
       g.strokeStyle = 'rgba(110,40,18,0.2)'; g.lineWidth = 0.14 * px; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x + dx), Z(z + dz)); g.stroke(); dirty = true;
     },
     clearMarks() { g.clearRect(0, 0, cv.width, cv.height); mtex.needsUpdate = true; },
@@ -452,7 +473,9 @@ function groundMaterial(tex, surface) {
  * Build the whole arena. `opts`: { tier, time, weather, aId, bId, homeId, seed }. Returns { group, look, crowd, fx, roof, rain, board, step(now, mood, wave), setWeather, dispose }.
  */
 export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut } = {}) {
-  const shut = roofShut ?? (!!venue.roof && (!!venue.indoor || weather === 'rain')), look = lookFor(time, weather, shut, !!venue.indoor), grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
+  const shut = roofShut ?? (!!venue.roof && (!!venue.indoor || weather === 'rain')), base = lookFor(time, weather, shut, !!venue.indoor);
+  // Melbourne's evening session: on a clear night the last of the sunset still sits along the horizon
+  const look = venue.signature === 'evening' && time === 'night' && weather === 'clear' ? { ...base, mid: 0x1b1f48, horizon: 0x8a4058, fog: 0x2c1e34 } : base, grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   grp.add(buildNet(venue), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look));
@@ -468,7 +491,8 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const rain = look.rain ? buildRain(tier) : null; if (rain) grp.add(rain.group);
   return {
     group: grp, look, crowd, fx, roof, rain, board: vb, sky,
-    step(now, mood, wave, dt = 0.016, cam = null) {
+    step(now, mood, wave, dt = 0.016, cam = null, acts = null) {
+      if (acts) { crowd.uni.uStand.value.set(acts.a, acts.b, acts.neutral); crowd.uni.uClap.value = acts.clap; crowd.uni.uHush.value = acts.hush; }
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
       sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
     },

@@ -129,7 +129,8 @@ export class Stage {
       const surf = this.venue.surface, q = e.close < 0.07, col = surf === 'clay' ? 0xd9895a : surf === 'grass' ? 0xcfe0b0 : 0xe8ecf4;
       const v = this.ballVel || [0, 0, 1];
       fxx.fx.mark(e.x, e.z, v[0], v[2], surf, Math.hypot(v[0], v[2]));
-      if (q || surf === 'clay') fxx.fx.puff(e.x, 0.04, e.z, { color: q ? 0xffffff : col, size: q ? 0.55 : 0.4, life: 0.7, up: 0.5, n: q ? 3 : 1, a: q ? 0.7 : 0.35 });
+      const dusty = this.venue.signature === 'clay-dust' && !q && !(fxx.look && fxx.look.rain);     // Paris: every bounce throws up the red dust
+      if (q || surf === 'clay') fxx.fx.puff(e.x, 0.04, e.z, { color: q ? 0xffffff : col, size: q ? 0.55 : dusty ? 0.7 : 0.4, life: dusty ? 1 : 0.7, up: 0.5, n: q || dusty ? 3 : 1, a: q ? 0.7 : dusty ? 0.45 : 0.35 });
     }
     if (e.type === 'fault' || (e.type === 'point' && (e.reason === 'out' || e.reason === 'net'))) {
       const bx = (m.ball.lastBounce ? m.ball.lastBounce.x : m.ball.x), bz = (m.ball.lastBounce ? m.ball.lastBounce.z : m.ball.z);

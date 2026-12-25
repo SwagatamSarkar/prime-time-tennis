@@ -8,6 +8,7 @@ import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js
 import { FxClock } from '@prime-time/engine/render/fxclock.js';
 import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
 import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
+import { CrowdActs } from './crowdacts.js';
 import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
 import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
 import { PointLog, chartOf } from './pointlog.js';
@@ -110,7 +111,7 @@ fixCfg();
 
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
-let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, waveT = -1, waveDur = 0, thunderAt = 1e9;
+let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, acts = new CrowdActs(), waveT = -1, waveDur = 0, thunderAt = 1e9;
 const st = { camera: 'broadcast', cutscene: false, lock: false };
 let pendingAfter = null, scenes = [], rplay = null, recEnd = -1, flags = 0, simAdvanced = 0, autoReplayAt = -1, previewTimer = 0, lastHitT = -1, rallyN = 0, lastPoint = null, matchRound = 'Final';
 const keys = new Set(), stick = { x: 0, y: 0, on: false };
@@ -129,6 +130,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   venue = v; weather = wx; time = tm;
   arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
   look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook();
+  acts.clear();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
     bigA: { a: 1, b: -0.7, neutral: 0.9, hold: 4 }, bigB: { a: -0.7, b: 1, neutral: 0.9, hold: 4 },
@@ -157,6 +159,7 @@ function introScene() {
   if (cfg.cuts === 'off') { director.cut(serveCam()); m.begin(); return; }
   const D = dur(LENGTH.intro);
   director.cut('aerial', { roof: !!venue.roof, reduce: reduceMotion });
+  if (venue.signature === 'roof' && weather === 'rain' && arena.roof && !reduceMotion) { arena.roof.set(false, true); arena.roof.set(true); }   // London's signature: the roof rolls shut as the rain starts
   sound.sting('open'); sound.setPressure(0.2);
   scene_({
     block: true, dur: D,
@@ -292,7 +295,7 @@ function refreshBug() {
   arena.board.draw({ rows });
 }
 /** The crowd (slice 3.5): one place that turns a moment into cheers, groans and the CrowdMood. */
-const crowd = (kind, ctx = {}) => { if (!m || !sound) return; perform(crowdReaction(kind, { human: m.human, lev: R.leverage(m.sc), ...ctx }), sound, mood); };
+const crowd = (kind, ctx = {}) => { if (!m || !sound) return; perform(crowdReaction(kind, { human: m.human, lev: R.leverage(m.sc), ...ctx }), sound, mood, acts); };
 const names2 = () => [0, 1].map((i) => nm(i).short);
 const surfaceId = () => venue.surface;
 
@@ -855,7 +858,7 @@ function frame(now) {
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu' || state === 'splash') {
     const want = state === 'splash' ? 'splash' : 'orbit';
-    if (arena) { director.name !== want && director.cut(want, { reduce: reduceMotion }); director.opts.aspect = innerWidth / innerHeight; director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera); if (arena.rain) arena.rain.update(tsec, camera.position); }
+    if (arena) { director.name !== want && director.cut(want, { reduce: reduceMotion }); director.opts.aspect = innerWidth / innerHeight; director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera, acts.step(raw)); if (arena.rain) arena.rain.update(tsec, camera.position); }
   } else if (m && !paused) {
     if (state === 'game' || state === 'over') {
       runScenes(raw);
@@ -869,7 +872,10 @@ function frame(now) {
     director.update(raw, camCtx());
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.sc), allowWave: m.phase === 'ready' && state === 'game' && !st.cutscene }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
-    arena.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9, raw, camera);
+    // the hush: once the server has had a moment to settle, until the ball is struck
+    const hush = state === 'game' && !st.cutscene && (m.phase === 'toss' || (m.phase === 'ready' && m.timer > 0.6));
+    sound.hush(hush);
+    arena.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9, raw, camera, acts.step(raw, { hush }));
     if (arena.rain) arena.rain.update(tsec, camera.position);
     if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
     drawMeter(); drawChallengePrompt();
@@ -897,6 +903,7 @@ if (linked) {
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
 window.__tennis = {
+  get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
   aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,

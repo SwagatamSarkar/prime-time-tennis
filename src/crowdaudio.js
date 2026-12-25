@@ -12,6 +12,7 @@ export function sideScale(side, human) {
 const q = (v) => Math.round(v * 100) / 100;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const goodMood = (side, big) => (big ? 'big' : 'good') + (side === 0 ? 'A' : 'B');
+const standFor = (side, sec) => ({ do: 'stand', who: side === 0 ? 'A' : 'B', sec });
 
 /**
  * kind: 'point' | 'game' | 'set' | 'match' | 'ready' | 'fault' | 'cord' | 'rally' | 'close' | 'verdict' | 'bigserve'
@@ -28,20 +29,21 @@ export function reaction(kind, ctx = {}) {
       const ace = why === 'ace', big = ace || shots >= 13, win = why === 'winner' || why === 'passed';
       const v = ace ? 0.8 : big ? 0.75 : win ? (shots >= 9 ? 0.55 : 0.4) : 0;
       if (e.flags && e.flags.who === w && (e.flags.matchPoint || e.flags.setPoint)) { /* the deciding point of a set or match is always big */
-        push(out, { do: 'cheer', v: loud(w, Math.max(v, 0.7)) }); push(out, { do: 'clap', n: 6, span: 0.9 }); push(out, { do: 'mood', k: goodMood(w, true) }); break;
+        push(out, { do: 'cheer', v: loud(w, Math.max(v, 0.7)) }); push(out, { do: 'clap', n: 6, span: 0.9 }); push(out, { do: 'mood', k: goodMood(w, true) }); push(out, standFor(w, 4)); break;
       }
       if (v > 0) push(out, { do: 'cheer', v: loud(w, v) });
-      push(out, { do: 'clap', n: big ? 6 : 4, span: big ? 0.9 : 0.6 });
+      push(out, { do: 'clap', n: big ? 6 : 4, span: big ? 0.9 : 0.6, ...(shots >= 13 ? { show: 3.5 } : {}) });
       push(out, { do: 'mood', k: goodMood(w, big) });
+      if (shots >= 13) push(out, { do: 'stand', who: 'all', sec: 3 });
       break;
     }
     case 'game':
       push(out, { do: 'clap', n: 4, span: 0.7 });
       if (e.hold) push(out, { do: 'mood', k: goodMood(e.winner, false) });
-      else { push(out, { do: 'cheer', v: loud(e.winner, 0.6) }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); }
+      else { push(out, { do: 'cheer', v: loud(e.winner, 0.6) }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); push(out, standFor(e.winner, 2.5)); }
       break;
-    case 'set': push(out, { do: 'cheer', v: loud(e.winner, 0.8) }); push(out, { do: 'clap', n: 5, span: 0.8 }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); break;
-    case 'match': push(out, { do: 'cheer', v: 1 }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); break;
+    case 'set': push(out, { do: 'cheer', v: loud(e.winner, 0.8) }); push(out, { do: 'clap', n: 5, span: 0.8 }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); push(out, standFor(e.winner, 4)); break;
+    case 'match': push(out, { do: 'cheer', v: 1 }); push(out, { do: 'mood', k: goodMood(e.winner, true) }); push(out, { do: 'stand', who: 'all', sec: 9 }); push(out, { do: 'clap', n: 8, span: 1.4, show: 8 }); break;
     case 'ready': {
       const f = ctx.flags; if (!f || f.who === null || f.who === undefined) break;
       push(out, { do: 'suspense', sec: f.matchPoint ? 2.6 : f.setPoint ? 2.2 : 1.8 }); push(out, { do: 'mood', k: 'tense' }); break;
@@ -59,10 +61,12 @@ export function reaction(kind, ctx = {}) {
   return out;
 }
 
-/** Play steps on `sound` (the SoundFX) and `mood` (the CrowdMood); either may be missing. */
-export function perform(steps, sound, mood) {
+/** Play steps on `sound` (the SoundFX), `mood` (the CrowdMood) and `acts` (the CrowdActs: what the seated figures do); any may be missing. */
+export function perform(steps, sound, mood, acts) {
   for (const s of steps) {
     if (s.do === 'mood') { mood && mood.hit(s.k); continue; }
+    if (s.do === 'stand') { acts && acts.stand(s.who, s.sec); continue; }
+    if (s.do === 'clap' && acts) acts.clap(s.show ?? s.span + 0.8);
     if (!sound) continue;
     if (s.do === 'cheer') sound.cheer(s.v); else if (s.do === 'clap') sound.clap(s.n, s.span); else if (s.do === 'groan') sound.groan();
     else if (s.do === 'gasp') sound.gasp(); else if (s.do === 'ooh') sound.ooh(s.v); else if (s.do === 'suspense') sound.suspense(s.sec);
