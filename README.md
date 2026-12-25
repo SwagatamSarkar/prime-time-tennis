@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.14.0
+# Prime Time Tennis v0.14.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -81,7 +81,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 
 ### Presentation
 - **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
-- **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and short cutscenes: an aerial intro with name cards, one-card breaks behind a wipe, and the winner with the cup (full, short or off, chosen in the menu).
+- **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and short cutscenes: an intro over the stadium with name cards, one-card breaks behind a wipe, and the winner with the cup (full, short or off, chosen in the menu).
 - **Crowd and signatures:** seated figures who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof rolling shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
 - **Graphics tiers** (`?quality=low|med|high`): a phone starts on low, a laptop on standard.

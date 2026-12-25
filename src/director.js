@@ -32,8 +32,14 @@ export const SHOTS = {
   // a line-call review: from high behind the end the ball landed at, looking at the mark. The close look itself is the drawn mark (broadcast.js),
   // so this stays far enough back that no player is taller than the in-play cap.
   challengeCam: (c, t, o) => { const b = o.at || [c.ball.x, c.ball.z]; return { pos: [b[0] * 0.4, 25, (b[1] >= 0 ? 1 : -1) * 36], look: [b[0], 0.3, b[1]], hfov: 30, noFlip: true }; },
-  // the opening aerial: the whole venue from above, drifting slowly (still with `o.reduce`). A venue with a roof (`o.roof`) is seen from under it: open or shut, its panels would hide the court from higher up.
-  aerial: (c, t, o) => { const a = 0.5 + (o.reduce ? 0 : t * 0.05), r = o.roof ? 44 : 78; return { pos: [Math.sin(a) * r, o.roof ? 31 : 54, Math.cos(a) * r], look: [0, 0, 0], hfov: o.roof ? 62 : 52, noFlip: true }; },
+  // the opening aerial: the stadium from steeply above, filling the frame with little of what lies beyond, drifting slowly (still with `o.reduce`).
+  // A shut roof (`o.roof`) is seen from under it. The lens follows the screen's shape so the bowl's depth fits a wide phone too.
+  aerial: (c, t, o) => {
+    const a = 0.5 + (o.reduce ? 0 : t * 0.05), r = o.roof ? 38 : 66, h = o.roof ? 33 : 114;
+    const wide = (c.aspect || 16 / 9) >= 1, lens = 2 * Math.atan(Math.tan((o.roof ? 27 : 24) * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI;
+    const d = wide ? (o.roof ? 8 : 15) : 6;                       // aim nearer than the net, so the bowl sits above the title card
+    return { pos: [Math.sin(a) * r, h, Math.cos(a) * r], look: [Math.sin(a) * d, 0, Math.cos(a) * d], hfov: Math.max(o.roof ? 55 : 46, Math.min(o.roof ? 86 : 90, lens)), noFlip: true };
+  },
   // the winner with the cup, at mid-distance, facing the camera (stage.js places them). With `o.card` the frame makes room for the result card:
   // the winner moves to the left of a wide screen, or to the top of a tall one.
   winner: (c, t, o) => {

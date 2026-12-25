@@ -26,6 +26,11 @@ test('moments give the right kind of reaction', () => {
   assert.ok(reaction('game', { e: { winner: 1, hold: false } }).some((s) => s.do === 'cheer'));
   assert.ok(reaction('game', { e: { winner: 1, hold: true } }).every((s) => s.do !== 'cheer'));
 });
+test('an ooh is rare: not for a fault or a close call, and once in a long rally', () => {
+  const oohs = (kind, ctx) => reaction(kind, ctx).filter((s) => s.do === 'ooh').length;
+  assert.equal(oohs('fault', {}), 0); assert.equal(oohs('close', { e: { close: 0.001 } }), 0); assert.equal(oohs('cord', {}), 1);
+  let n = 0; for (let i = 1; i <= 40; i++) n += oohs('rally', { e: { n: i } }); assert.equal(n, 1);
+});
 test('levels stay within 0..1', () => {
   for (const kind of ['point', 'game', 'set', 'match', 'verdict']) for (const lev of [0, 1, 5]) for (const v of reaction(kind, { human: 0, lev, e: { winner: 0, reason: 'ace', shots: 20, hold: false, overturn: true, team: 0 } })) if (v.v !== undefined) assert.ok(v.v >= 0 && v.v <= 1);
 });
