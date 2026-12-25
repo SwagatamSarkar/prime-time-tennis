@@ -3,7 +3,7 @@
 Last updated Dec 25, 2026, after step E (cutscenes, slice 3.6). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen and portrait play (PR #44, step D), and the "short and clean" cutscenes (step E).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen and portrait play (PR #44, step D), and the "short and clean" cutscenes (step E). Steps D and E are version 0.10.0.
 
 ## Next, in order (one branch and PR each)
 1. **F** recorded CC0 sounds: hits per surface, slides, crowd bed, gasps and applause (upgrade plan, "Visuals and cutscenes"). `SAMPLE_PACK` in `src/audio.js` is empty. Read each licence on the source's page; rows in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`; keep the total to a few hundred KB.

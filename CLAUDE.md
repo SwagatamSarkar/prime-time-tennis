@@ -20,5 +20,6 @@ node tools/smoke.cjs   node tools/mobile.cjs   node tools/lookshots.cjs   # brow
 
 ## Working style
 - Run `npm test` and `npm run build` before finishing. Say plainly what could not be verified (audio, real-GPU speed, touch, how motion looks). Add a CHANGELOG entry per change with a "Not verified" line.
+- Docs and the version move with the change: every player-visible step is a release (see `DEPLOY.md`, "Releasing a version"), and the README, QUICKSTART, PROJECT_STATE, HANDOFF and roadmap must match the code before merging.
 - A visual change must not move `tools/fingerprints.mjs`. Change the sim first, record baselines after, looks last. Ask before any change to the sim's rules.
 - Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Golf is frozen: do not edit it.
