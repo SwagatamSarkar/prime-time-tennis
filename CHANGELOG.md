@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1: Halle is now Leipzig (Dec 25, 2026)
+No change to play: the four Leipzig match fingerprints equal Halle's old ones; only their keys and the venue-data hash (which includes the id) were re-recorded.
+- The fourth tour event is in Leipzig: **Saxony Grass Open** (was Westfield Grass Open), short code LEI, new map pin. Same arena name, surface and season.
+- The backdrop now shows flat fields, a lake, an old town with a church, a tall pointed tower and a massive stone monument (the hills and grain silo went).
+- Old share links, `?venue=halle` and saved settings still open this venue (`venueId` in `src/courts.js`). The smoke run checks it.
+- **Not verified:** the new backdrop on a real GPU or phone.
+
 ## 0.11.0: recorded sounds (step F, Dec 25, 2026)
 Sound only; sim untouched (fingerprints match).
 - 17 CC0 recordings from Freesound (164 KB): three racket hits and a serve, three bounces, shoe squeaks, a slide, a stadium murmur, applause, a cheer, a gasp, an "ooh" and a groan. Sources and cuts are in `public/assets/CREDITS.md`.

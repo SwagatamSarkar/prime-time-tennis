@@ -97,16 +97,19 @@ export const EVENTS = [
     whites: false,
   },
   {
-    id: 'halle', lon: 8.36, lat: 52.06, backdrop: ['park', 'town', 'hills'], tournament: 'Westfield Grass Open', short: 'HAL', venue: 'Parkland Tennis Garden', city: 'Halle', country: 'Germany', cc: 'DEU',
+    id: 'leipzig', lon: 12.37, lat: 51.34, backdrop: ['park', 'town', 'water'], tournament: 'Saxony Grass Open', short: 'LEI', venue: 'Parkland Tennis Garden', city: 'Leipzig', country: 'Germany', cc: 'DEU',
     month: 'June', surface: 'grass', time: 'day', roof: false, capacity: 0.6, climate: { clear: 0.5, overcast: 0.35, rain: 0.15 },
-    tagline: 'Grass in the park',  skyline: 'halle',
+    tagline: 'Grass in the park',  skyline: 'leipzig',
     look: { court: 0x5a9a42, surround: 0x3f7a35, lines: 0xffffff, wall: 0x24402c, board: 0x20402e, boardText: 0xf7f3e0, seat: 0x2d5a3e, seat2: 0xd8d2bc, stand: 0x6a6a62, trim: 0xd8b84a, net: 0x101010 },
     whites: false,
   },
 ];
 /** Every venue the picker, Surprise me and shared links know: the four slams, then the events. */
 export const ALL_VENUES = [...VENUES, ...EVENTS];
-export const venueById = (id) => ALL_VENUES.find((v) => v.id === id) || VENUES[0];
+/** Ids a venue used to have: old share links, URLs and saved settings still find it. */
+const RENAMED = { halle: 'leipzig' };
+export const venueId = (id) => (Object.hasOwn(RENAMED, id) ? RENAMED[id] : id);
+export const venueById = (id) => ALL_VENUES.find((v) => v.id === venueId(id)) || VENUES[0];
 export const isSlam = (v) => VENUES.includes(v);
 export const surfaceOf = (venue) => SURFACES[venue.surface];
 
@@ -117,7 +120,7 @@ export const matchesFilter = (v, f) => f === 'all' || (f === 'indoor' ? !!v.indo
 /** The round names, final first (a seeded draw picks how far into the draw this match is). */
 export const ROUNDS = ['Final', 'Semi-final', 'Quarter-final', 'Fourth round', 'Third round', 'Second round', 'First round'];
 
-export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'halle'];
+export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig'];
 
 /** Problems with a venue entry (an empty list means it is fine). Used by the tests. */
 export function validateVenue(v) {

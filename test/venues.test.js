@@ -47,6 +47,12 @@ test('a shared link to a new venue round-trips; an unknown venue is dropped', ()
   assert.equal(gameFromLink(linkFor({ seed: 1, build: 'x', venue: 'atlantis' })).venue, null);
 });
 
+test('a renamed venue: old ids in links, URLs and saved settings still find it', () => {
+  assert.equal(venueById('halle').id, 'leipzig');
+  assert.equal(gameFromLink(linkFor({ seed: 7, build: '0.11.0', venue: 'halle' })).venue, 'leipzig');
+  assert.ok(!ALL_VENUES.some((v) => v.id === 'halle'));
+});
+
 test('the map: every venue has a pin in the world view and in its own region view, regions zoom in, pins are apart', () => {
   for (const aspect of [ASPECT, 1.7]) { const world = mapView('world', ALL_VENUES, aspect); for (const v of ALL_VENUES) { const p = pinAt(v, world); assert.ok(p, v.id); assert.ok(p.left >= 0 && p.left <= 100 && p.top >= 0 && p.top <= 100, v.id); } }
   const world = mapView('world', ALL_VENUES);

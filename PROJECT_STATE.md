@@ -1,6 +1,6 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.11.0 (engine pin v0.15.0). R1 and R2 are built; R3 has splash, menu, replays, commentary, crowd and umpire calls, eight venues and the short cutscenes (3.6, step E, Dec 25, 2026); the recorded sounds (step F) are in but not yet judged by ear; more venues, 3.7b venue signatures and 3.8 laptop polish are left. The outside review of Dec 24 put release 4 on hold: the current order is in `docs/Tennis roadmap.md`, "Current order". No release gate is closed until Sego's hand play.
+**Current version:** app v0.11.1 (engine pin v0.15.0). R1 and R2 are built; R3 has splash, menu, replays, commentary, crowd and umpire calls, eight venues and the short cutscenes (3.6, step E, Dec 25, 2026); the recorded sounds (step F) are in but not yet judged by ear; more venues, 3.7b venue signatures and 3.8 laptop polish are left. The outside review of Dec 24 put release 4 on hold: the current order is in `docs/Tennis roadmap.md`, "Current order". No release gate is closed until Sego's hand play.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 

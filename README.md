@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.11.0
+# Prime Time Tennis v0.11.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -63,7 +63,7 @@ Eight venues in real cities, with invented tournament and arena names. All eight
 | Desert Valley Masters | Sunrise Valley Stadium, Palm Springs | hard | March, day, open air |
 | Riviera Open | Corniche Country Club, Monte Carlo | clay | April, day, open air |
 | Capital Indoor Cup | Bayside Dome, Tokyo | hard, indoor | October, night, roof always shut |
-| Westfield Grass Open | Parkland Tennis Garden, Halle | grass | June, day, open air |
+| Saxony Grass Open | Parkland Tennis Garden, Leipzig | grass | June, day, open air |
 
 The venue picker has surface filters and a world map. Each venue has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
@@ -95,7 +95,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 
 **On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges.
 
-URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|halle`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
+URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
 ## Run it from source
 You only need this to work on the code. Install the engine from git, then run:
