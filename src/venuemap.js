@@ -1,5 +1,5 @@
 // The venue picker's world map (slice 3.7), pure: continent outlines from the engine's worldmap (hand-simplified, for looks), the region views
-// (World, Americas, Europe, Asia, Oceania: a region zooms to its own venues so pins that sit close together stay tappable) and pin positions.
+// (World, North America, South America, Europe, Asia, Oceania: a region zooms to its own venues so pins that sit close together stay tappable) and pin positions.
 // Points are [lon, lat]; the map is drawn with x = lon and y = -lat, so a view is a plain viewBox.
 import { CONTINENTS } from '@prime-time/engine/menu/worldmap.js';
 
@@ -14,8 +14,8 @@ const ISLANDS = {
 };
 export const OUTLINES = { ...CONTINENTS, ...ISLANDS };
 
-export const REGIONS = [['world', 'World'], ['americas', 'Americas'], ['europe', 'Europe'], ['asia', 'Asia'], ['oceania', 'Oceania']];
-export const regionOf = (v) => (v.lon < -30 ? 'americas' : v.lon < 45 ? 'europe' : v.lat < 0 ? 'oceania' : 'asia');
+export const REGIONS = [['world', 'World'], ['namerica', 'N. America'], ['samerica', 'S. America'], ['europe', 'Europe'], ['asia', 'Asia'], ['oceania', 'Oceania']];
+export const regionOf = (v) => (v.lon < -30 ? (v.lat < 12 ? 'samerica' : 'namerica') : v.lon < 45 ? 'europe' : v.lat < 0 ? 'oceania' : 'asia');
 export const ASPECT = 3;                 // the wide map (laptop); a phone's is nearer square so the pins stay tappable: pass its aspect to `mapView`
 
 /** The visible box `{ x, y, w, h }` (lon, -lat) of a region: the world, or the bounding box of its venues with room round them, at the map's shape. */

@@ -346,6 +346,75 @@ export function buildSkyline(style, look, rnd, tier = 'standard') {
       trees(N(130), -100, 100, 150, 300, 0.9, [0x9ab0b4, 0x5a7a6a, 0xc8d4dc]);                       // snow-laden firs
       makeLife(); break;
     }
+    case 'barcelona': {
+      ground(0xa89c78, 900);
+      water(0x2a7a9a, 15, 100, 420, 900); boats(N(22), 30, 85, 440, 540, 0.4);                       // the sea to one side
+      land('pine-hills', -1.0, 560, 1.3, 1.2); if (!low) land('pine-hills', -0.15, 820, 1.6);       // the hills behind the city
+      blocks(N(130), -100, 80, 200, 390, 10, 18, 16, 24, [0xf0dcb8, 0xe0b890, 0xd8a078, 0xf4e8d0], 0xa8542c);
+      { const [x, z] = P(-0.16, 310), stone = 0xb8966a; box(48, 26, 30, x, 13, z, stone, 0.16);      // a basilica of tapering spires
+        for (const [dx, dz, h] of [[-19, 6, 82], [-7, 9, 100], [7, 9, 100], [19, 6, 82], [0, -8, 130]]) { cyl(2.6, 5, h * 0.7, x + dx, h * 0.35, z + dz, stone, 8); cone(2.6, h * 0.3, x + dx, z + dz, stone, 8, h * 0.7); const tip = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), lamb(0xd8b060)); tip.position.set(x + dx, h + 1, z + dz); grp.add(tip); } }
+      { const [x, z] = P(0.3, 380); const g = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 12), glass(0x7a90b8)); g.scale.set(1, 4.4, 1); g.position.set(x, 61, z); grp.add(g); }   // a rounded tower
+      palms(N(50), 0, 100, 150, 340); round(N(80), -100, 40, 150, 300, 0.85, [0x3f6e38, 0x4a7a3c]);
+      makeLife(); break;
+    }
+    case 'buenosaires': {
+      ground(0x6a7a50, 900);
+      water(0x6a6048, -100, 100, 560, 900);                                                        // the wide brown river
+      city(N(62), 45, 130, -100, 100, 390, 520, [pale, cream, tan, 0x8a96a8, 0x607890]);
+      { const [x, z] = P(-0.08, 310), white = 0xf2eee4; box(12, 130, 12, x, 65, z, white, 0.08); cone(8.5, 16, x, z, white, 4, 130); }   // the obelisk
+      blocks(N(90), -100, 100, 230, 370, 12, 26, 14, 26, [0xe8dcc0, 0xd8c4a8, 0xf0e8d8, 0xc8a890], 0x6a6a74);
+      round(N(210), -100, 100, 140, 290, 1.1, [0x3f6e38, 0x4a7a3c, 0x365f30, 0x8a6ab0]);             // parkland, some of it in purple flower
+      palms(N(30), -100, 100, 150, 260);
+      makeLife(); break;
+    }
+    case 'montreal': {
+      ground(0x4a7038, 900);
+      { const [x, z] = P(-0.62, 480); hemi(x, -8, z, 190, 0x35602f, 0.55); const g = []; for (let i = 0; i < N(150); i++) { const a = rnd() * TAU, u = 0.35 + rnd() * 0.62, rr = 190 * u; g.push({ x: x + Math.cos(a) * rr, y: -12 + 104 * Math.sqrt(1 - u * u), z: z + Math.sin(a) * rr, sx: R(5, 9), sy: R(6, 11), sz: R(5, 9), c: [0x2f5a30, 0x3f6e38, 0x5a7a34][(rnd() * 3) | 0] }); } insts(new THREE.SphereGeometry(1, 6, 5), g);
+        box(3, 34, 3, x, 112, z, 0xe8ecef); box(16, 3, 3, x, 119, z, 0xe8ecef, 0.62); }             // the wooded hill and its cross
+      city(N(48), 55, 170, -30, 60, 380, 500, [steel, dark, pale, 0x607890, 0x7c8a98]);
+      water(0x2f5a80, -10, 100, 300, 350); boats(N(12), 10, 80, 308, 342, 0.3);                       // the river
+      { const [x, z] = P(0.66, 372); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(34, 2), new THREE.MeshBasicMaterial({ color: 0xc8d0d8, wireframe: true, fog: true })); s.position.set(x, 30, z); grp.add(s); }   // a lattice dome
+      blocks(N(80), -100, 100, 200, 290, 8, 18, 12, 22, [0xc89078, 0xa86a54, 0xd8d0c0, 0xb8b4ac], 0x4a5a64);
+      round(N(140), -100, 100, 150, 300, 1, [0x3f6e38, 0x4a7a3c, 0x365f30, 0xa8582c]); trees(N(50), -100, 100, 180, 300, 1, [0x2a5a30, 0x366a38]);
+      makeLife(); break;
+    }
+    case 'beijing': {
+      ground(0x423c3a, 900);
+      if (!low) { land('jagged-alps', -0.7, 900, 1.2, 0.6); land('jagged-alps', 0.8, 900, 1.2, 0.6); }
+      city(N(52), 50, 150, -100, 100, 450, 580, [steel, dark, 0x607890, 0x2d3a48, 0x7a8896]);
+      { const [x, z] = P(-0.2, 300), blue = 0x2a4a9a, red = 0xb8382a; cyl(34, 38, 7, x, 3.5, z, 0xe8e4da, 24);   // a round temple with three blue roofs
+        [[22, 14, 7, 30], [16, 12, 23, 23], [11, 11, 38, 16]].forEach(([r, h, y, roof]) => { cyl(r, r, h, x, y + h / 2, z, red, 20); cone(roof, 9, x, z, blue, 24, y + h - 2); }); cyl(1, 2, 9, x, 58, z, 0xe8c04a, 8); }
+      for (const [ang, r, w] of [[0.16, 320, 70], [0.42, 350, 56], [-0.6, 330, 60], [0.85, 300, 44]]) { const [x, z] = P(ang, r); box(w * 1.2, 8, 26, x, 4, z, 0xe0dccf, -ang); box(w, 16, 18, x, 16, z, 0xa8322a, -ang);   // halls under golden tiled roofs
+        for (const [y, k] of [[27, 1.15], [38, 0.8]]) { const roofm = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.72, 1, 4).rotateY(Math.PI / 4), lamb(0xd8a030)); roofm.scale.set(w * k, 8, 30 * k); roofm.position.set(x, y, z); roofm.rotation.y = -ang; grp.add(roofm); } box(w * 0.55, 6, 12, x, 32, z, 0xa8322a, -ang); }
+      { const [x, z] = P(0.6, 440), c = 0x8aa0b8; for (const dx of [-22, 22]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(18, 170, 20), glass(c)); leg.position.set(x + dx, 85, z); leg.rotation.z = dx > 0 ? 0.1 : -0.1; grp.add(leg); } const top = new THREE.Mesh(new THREE.BoxGeometry(52, 22, 22), glass(c)); top.position.set(x, 172, z); grp.add(top); }   // a leaning, looped tower
+      blocks(N(110), -100, 100, 190, 270, 5, 9, 14, 30, [0x8a8a88, 0x9a4a3c, 0x7a7a7c], 0x4a5250);    // low courtyard houses
+      round(N(70), -100, 100, 150, 290, 0.8, [0x3a6a3a, 0x8a7a30]);
+      makeLife(); break;
+    }
+    case 'belgrade': {
+      ground(0x5a7a42, 900);
+      water(0x3a6a8a, -100, 100, 345, 385); water(0x5a7a78, -75, -5, 250, 278); boats(N(10), -60, 60, 352, 378, 0.3);   // the two rivers
+      { const [x, z] = P(-0.2, 315), wall = 0xb8a488, roof = 0x8a3a2a; cyl(62, 84, 26, x, 13, z, 0x4a6a34, 16); cyl(58, 62, 12, x, 32, z, wall, 10);   // a fortress on its hill
+        for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3, tx = x + Math.cos(a) * 58, tz = z + Math.sin(a) * 58; cyl(7, 8, 26, tx, 39, tz, wall, 10); cone(9, 12, tx, tz, roof, 10, 52); }
+        box(20, 34, 20, x, 55, z, wall, 0.2); cone(15, 14, x, z, roof, 4, 72); }
+      { const [x, z] = P(0.36, 430), white = 0xeeebe2; box(70, 40, 70, x, 20, z, white, -0.36); cyl(22, 24, 18, x, 49, z, white, 16); hemi(x, 58, z, 23, 0x5a8a7a, 1); strut([x, 80, z], [x, 92, z], 0.8, 0xd8b060);   // a great white church
+        for (const [dx, dz] of [[-28, -28], [28, -28], [-28, 28], [28, 28]]) { cyl(7, 7, 22, x + dx, 51, z + dz, white, 10); hemi(x + dx, 62, z + dz, 8, 0x5a8a7a, 1); } }
+      { const [x, z] = P(0.9, 520); for (const dx of [-9, 9]) strut([x + dx, 0, z], [x, 90, z], 1.6, 0xd8dce0); cyl(1.8, 1.8, 130, x, 130, z, 0xd8dce0, 8); cyl(9, 7, 12, x, 140, z, 0xe8ecef, 10); strut([x, 195, z], [x, 225, z], 0.6, 0xc8382a); }   // a broadcast tower
+      city(N(20), 30, 80, 40, 100, 440, 520, [pale, tan, steel]);
+      blocks(N(100), -100, 100, 200, 250, 6, 12, 12, 22, [0xf2ead8, 0xe8dcc0, 0xd8b898, 0xc8d0d8], 0xa8482c);
+      round(N(190), -100, 100, 150, 300, 1.1, [0x3f6e38, 0x4a7a3c, 0x365f30, 0x5a8a3a]);
+      makeLife(); break;
+    }
+    case 'rio': {
+      ground(0xd8c494, 900);
+      water(0x1f7aa0, -100, 100, 300, 900); boats(N(26), -60, 70, 320, 430, 0.4);                     // the bay
+      { const rock = 0x6a5e50, green = 0x2f5a30; const dome = (ang, r, rad, sy) => { const [x, z] = P(ang, r); hemi(x, -4, z, rad * 1.5, green, 0.3); hemi(x, -2, z, rad, rock, sy); }; dome(0.3, 440, 46, 3.1); dome(0.5, 420, 40, 1.5); }   // the rounded granite peaks
+      { const [x, z] = P(-0.13, 470), white = 0xeeeae0; cone(110, 96, x, z, 0x2f5a34, 9); cone(38, 36, x, z, 0x5a5248, 7, 66); box(9, 8, 9, x, 105, z, 0xb8b4ac, 0.13); box(7, 30, 6, x, 123, z, white, 0.13); box(32, 5, 5, x, 132, z, white, 0.13); hemi(x, 138, z, 4, white, 1.4); }   // a statue with open arms on the high peak
+      if (!low) land('pine-hills', -1.35, 560, 1.3, 1.2);
+      blocks(N(150), -100, 100, 185, 290, 8, 34, 10, 22, [0xfaf4ea, 0xf0d6c0, 0xcfe0ea, 0xf6e6b0, 0xe8e8ec], null);
+      palms(N(150), -100, 100, 130, 295); round(N(60), -100, -30, 180, 300, 1, [0x2f6a30, 0x3f7a34]);
+      makeLife(); break;
+    }
     default: ground(0x4a5a40, 700); city(12, 30, 90, -60, 60, 260, 340, [steel, pale]);
   }
   if (look.lights > 0.3) {                                                                         // warm street glow along the horizon at dusk and night

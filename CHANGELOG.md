@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0: 20 venues (F3, Dec 25, 2026)
+View and data only: the 66 earlier fingerprints are unchanged; 24 were added (90 in all).
+- **Barcelona** (Catalan Open, clay), **Buenos Aires** (River Plate Open, clay, dusk), **Montreal** (Laurentian Open, grass), **Beijing** (Northern Capital Open, grass, night, retractable roof), **Belgrade** (Danube Open, grass) and **Rio de Janeiro** (Guanabara Open, grass). Arena names are invented.
+- The mix is now 8 hard, 6 clay and 6 grass. The Grand Slam tour and the daily match stay on the four slams.
+- Map: the Americas view is now **N. America** and **S. America**, so northern pins stay apart.
+- **Not verified:** the new venues on a real GPU or phone, frame rate included; how close the pins are under a thumb on a phone's map.
+
 ## 0.12.0: six more venues, 14 in all (F2, Dec 25, 2026)
 View and data only: the 42 earlier fingerprints are unchanged; 24 were added for the new venues (66 in all).
 - **Miami** (Biscayne Open, hard), **Madrid** (Meseta Open, clay, retractable roof), **Rome** (Seven Hills Open, clay, dusk), **Dubai** (Gulf Tennis Championships, hard, night), **Shanghai** (Huangpu Masters, hard, night, retractable roof), **Moscow** (Winter Palace Cup, indoor hard). Arena names are invented.
