@@ -1,6 +1,6 @@
 {
   "name": "prime-time-tennis",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -13,7 +13,7 @@
     "build": "vite build",
     "test": "node --test \"test/*.test.js\""
   },
-  "description": "Prime Time Tennis: Four Grand Slam venues, singles, doubles, two players, a Grand Slam tour, challenges.",
+  "description": "Prime Time Tennis: Twenty venues, singles, doubles, two players, a Grand Slam tour, challenges.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SwagatamSarkar/prime-time-tennis.git"

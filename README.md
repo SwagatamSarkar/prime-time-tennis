@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.12.0
+# Prime Time Tennis v0.13.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
-**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): fourteen venues (four Grand Slams and ten tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-A flagship upgrade is under way: play, looks and the broadcast layer are built; richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; venue signatures, a laptop light pass and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
 
 <table>
 <tr>
@@ -45,7 +45,7 @@ A flagship upgrade is under way: play, looks and the broadcast layer are built; 
 - **Grand Slam tour:** a calendar year of the four slams, an eight-player draw at each (quarter-final, semi-final, final), with saved progress.
 
 ### Venues and the circuit
-Fourteen venues in real cities, with invented tournament and arena names. All of them work in Quick match, Match setup, Watch, Surprise me and share links.
+Twenty venues in real cities, with invented tournament and arena names. All of them work in Quick match, Match setup, Watch, Surprise me and share links.
 
 **Grand Slams** (the Grand Slam tour and the daily match use these four):
 
@@ -70,6 +70,12 @@ Fourteen venues in real cities, with invented tournament and arena names. All of
 | Gulf Tennis Championships | Creekside Stadium, Dubai | hard | February, night, open air |
 | Huangpu Masters | Magnolia Court, Shanghai | hard | October, night, retractable roof |
 | Winter Palace Cup | Sparrow Hills Arena, Moscow | hard, indoor | October, night, roof always shut |
+| Catalan Open | Tibidabo Club, Barcelona | clay | April, day, open air |
+| River Plate Open | Parque Palermo, Buenos Aires | clay | February, dusk, open air |
+| Laurentian Open | Mount Royal Stadium, Montreal | grass | August, day, open air |
+| Northern Capital Open | Jade Court, Beijing | grass | October, night, retractable roof |
+| Danube Open | Kalemegdan Courts, Belgrade | grass | April, day, open air |
+| Guanabara Open | Jardim Atlantico, Rio de Janeiro | grass | November, day, open air |
 
 The venue picker has surface filters and a world map. Each venue has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
@@ -101,7 +107,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 
 **On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges.
 
-URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
+URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow|barcelona|buenosaires|montreal|beijing|belgrade|rio`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
 ## Run it from source
 You only need this to work on the code. Install the engine from git, then run:
@@ -113,7 +119,7 @@ npm run build
 ```
 
 ## Code map (`src/`)
-- `courts.js`: the fourteen venues (`VENUES`, the four slams; `EVENTS`, the ten circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
+- `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
 - `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.

@@ -145,6 +145,48 @@ export const EVENTS = [
     look: { court: 0x2a6a9a, surround: 0x6a2430, lines: 0xffffff, wall: 0x1a1c28, board: 0x12141e, boardText: 0xf2f4ff, seat: 0x8a2a34, seat2: 0xd8d4cc, stand: 0x343844, trim: 0xd8b84a, net: 0x0a0a10 },
     whites: false,
   },
+  {
+    id: 'barcelona', lon: 2.17, lat: 41.39, backdrop: ['sea', 'hills', 'spires'], tournament: 'Catalan Open', short: 'BCN', venue: 'Tibidabo Club', city: 'Barcelona', country: 'Spain', cc: 'ESP',
+    month: 'April', surface: 'clay', time: 'day', roof: false, capacity: 0.8, climate: { clear: 0.65, overcast: 0.25, rain: 0.1 },
+    tagline: 'Clay between the hills and the sea', skyline: 'barcelona',
+    look: { court: 0xc0602e, surround: 0xaa4e28, lines: 0xf7f2e8, wall: 0x17406a, board: 0x123456, boardText: 0xfff2d0, seat: 0x1f5a90, seat2: 0xe0b040, stand: 0xd2c4a8, trim: 0xe8b43a, net: 0xf0eee6 },
+    whites: false,
+  },
+  {
+    id: 'buenosaires', lon: -58.38, lat: -34.6, backdrop: ['city', 'obelisk', 'park'], tournament: 'River Plate Open', short: 'BUE', venue: 'Parque Palermo', city: 'Buenos Aires', country: 'Argentina', cc: 'ARG',
+    month: 'February', surface: 'clay', time: 'dusk', roof: false, capacity: 0.9, climate: { clear: 0.62, overcast: 0.24, rain: 0.14 },
+    tagline: 'A loud crowd at dusk', skyline: 'buenosaires',
+    look: { court: 0xb85628, surround: 0xa04822, lines: 0xf7f2e8, wall: 0x2a5a8a, board: 0x1e486e, boardText: 0xf4fbff, seat: 0x6aa8d8, seat2: 0xeef4fa, stand: 0x8a8c94, trim: 0x8ac8f0, net: 0xf0eee6 },
+    whites: false,
+  },
+  {
+    id: 'montreal', lon: -73.57, lat: 45.5, backdrop: ['hills', 'city', 'water'], tournament: 'Laurentian Open', short: 'MTL', venue: 'Mount Royal Stadium', city: 'Montreal', country: 'Canada', cc: 'CAN',
+    month: 'August', surface: 'grass', time: 'day', roof: false, capacity: 0.85, climate: { clear: 0.55, overcast: 0.3, rain: 0.15 },
+    tagline: 'Summer grass under the hill', skyline: 'montreal',
+    look: { court: 0x4c9440, surround: 0x33702e, lines: 0xffffff, wall: 0x5a1f2a, board: 0x481822, boardText: 0xfbeee8, seat: 0x8a2a36, seat2: 0xe4ddd0, stand: 0x585c64, trim: 0xd84a4a, net: 0x101010 },
+    whites: false,
+  },
+  {
+    id: 'beijing', lon: 116.41, lat: 39.9, backdrop: ['mountains', 'roofs', 'city'], tournament: 'Northern Capital Open', short: 'PEK', venue: 'Jade Court', city: 'Beijing', country: 'China', cc: 'CHN',
+    month: 'October', surface: 'grass', time: 'night', roof: true, capacity: 1.0, climate: { clear: 0.72, overcast: 0.2, rain: 0.08 },
+    tagline: 'Jade and vermilion at night', skyline: 'beijing',
+    look: { court: 0x3f8a52, surround: 0x2a6440, lines: 0xffffff, wall: 0x7a1f1a, board: 0x621712, boardText: 0xffe8b0, seat: 0x9a2a22, seat2: 0xd8a838, stand: 0x3a3238, trim: 0xe8b840, net: 0x0a0a0a },
+    whites: false,
+  },
+  {
+    id: 'belgrade', lon: 20.46, lat: 44.82, backdrop: ['fortress', 'water', 'town'], tournament: 'Danube Open', short: 'BEG', venue: 'Kalemegdan Courts', city: 'Belgrade', country: 'Serbia', cc: 'SRB',
+    month: 'April', surface: 'grass', time: 'day', roof: false, capacity: 0.7, climate: { clear: 0.55, overcast: 0.3, rain: 0.15 },
+    tagline: 'Grass where two rivers meet', skyline: 'belgrade',
+    look: { court: 0x56983e, surround: 0x3b7834, lines: 0xffffff, wall: 0x1e3a5e, board: 0x182e4c, boardText: 0xf2f6ff, seat: 0x2a4a78, seat2: 0xb83a3a, stand: 0x8a887c, trim: 0xd8a840, net: 0x101010 },
+    whites: false,
+  },
+  {
+    id: 'rio', lon: -43.17, lat: -22.91, backdrop: ['peak', 'statue', 'bay'], tournament: 'Guanabara Open', short: 'RIO', venue: 'Jardim Atlantico', city: 'Rio de Janeiro', country: 'Brazil', cc: 'BRA',
+    month: 'November', surface: 'grass', time: 'day', roof: false, capacity: 0.9, climate: { clear: 0.6, overcast: 0.22, rain: 0.18 },
+    tagline: 'Grass between the peaks and the bay', skyline: 'rio',
+    look: { court: 0x46963c, surround: 0x2e742e, lines: 0xffffff, wall: 0x14506a, board: 0x0e4058, boardText: 0xfff6c8, seat: 0x1f7a5a, seat2: 0xf0cc3a, stand: 0xc8c0ac, trim: 0xf4cc2a, net: 0x101010 },
+    whites: false,
+  },
 ];
 /** Every venue the picker, Surprise me and shared links know: the four slams, then the events. */
 export const ALL_VENUES = [...VENUES, ...EVENTS];
@@ -162,7 +204,7 @@ export const matchesFilter = (v, f) => f === 'all' || (f === 'indoor' ? !!v.indo
 /** The round names, final first (a seeded draw picks how far into the draw this match is). */
 export const ROUNDS = ['Final', 'Semi-final', 'Quarter-final', 'Fourth round', 'Third round', 'Second round', 'First round'];
 
-export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig', 'miami', 'madrid', 'rome', 'dubai', 'shanghai', 'moscow'];
+export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig', 'miami', 'madrid', 'rome', 'dubai', 'shanghai', 'moscow', 'barcelona', 'buenosaires', 'montreal', 'beijing', 'belgrade', 'rio'];
 
 /** Problems with a venue entry (an empty list means it is fine). Used by the tests. */
 export function validateVenue(v) {

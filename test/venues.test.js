@@ -8,7 +8,7 @@ import { venueSceneSvg, backdropWords } from '../src/menuscreens.js';
 import { dailyGame, gameFromLink, linkFor } from '../src/shareplay.js';
 
 test('the four slams stay the tour; the events are extra, with their own skylines', () => {
-  assert.equal(VENUES.length, 4); assert.ok(EVENTS.length === 10); assert.equal(ALL_VENUES.length, VENUES.length + EVENTS.length);
+  assert.equal(VENUES.length, 4); assert.ok(EVENTS.length === 16); assert.equal(ALL_VENUES.length, VENUES.length + EVENTS.length);
   assert.equal(new Set(ALL_VENUES.map((v) => v.id)).size, ALL_VENUES.length, 'unique ids');
   assert.equal(new Set(ALL_VENUES.map((v) => v.skyline)).size, ALL_VENUES.length, 'each venue has its own backdrop');
   for (const v of ALL_VENUES) assert.deepEqual(validateVenue(v), [], v.id);
@@ -24,7 +24,8 @@ test('generic names: no real tournament names or brands in the new venues', () =
 
 test('the events cover hard, clay, grass and an indoor venue, in different parts of the world', () => {
   assert.deepEqual([...new Set(ALL_VENUES.map((v) => v.surface))].sort(), ['clay', 'grass', 'hard']);
-  assert.ok(EVENTS.some((v) => v.indoor)); assert.ok(new Set(ALL_VENUES.map(regionOf)).size === 4);
+  assert.ok(EVENTS.some((v) => v.indoor)); assert.ok(new Set(ALL_VENUES.map(regionOf)).size === 5);
+  assert.deepEqual(['hard', 'clay', 'grass'].map((s) => ALL_VENUES.filter((v) => v.surface === s).length), [8, 6, 6], 'the mix Sego chose');
   for (const f of SURFACE_FILTERS) assert.ok(ALL_VENUES.some((v) => matchesFilter(v, f)), f);
 });
 
