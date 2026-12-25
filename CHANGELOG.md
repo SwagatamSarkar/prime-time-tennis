@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0 (Dec 25, 2026)
+The first version number since the flagship upgrade began. It holds everything below down to 0.8.0: R1 (play and readability), R2 (looks), R3 slices 3.1 to 3.5 and 3.7, and the first fixes from the outside review of Dec 24. It does not close any release gate: hand play on a phone and a laptop is still owed.
+
+## Shot balance: holding, flat shots and aiming (outside review, Dec 25, 2026)
+**Sim change** (fingerprints and `tools/balance.baseline.json` re-recorded). Holding for power and hitting flat were close to automatic choices, and aiming was not worth much on Easy.
+- A human's error rises more steeply with power (`TUNE.risk` 0.3 to 1.6) and with the time a shot is held (`TUNE.holdErr` 0.35).
+- A human's flat shot has 1.65 times the error (`TUNE.flat`).
+- The computer's contact suffers more when it is on the run (`TUNE.aiMove` 0.18 to 0.6).
+- `tools/habits.mjs --check` (CI) now also fails if holding or flat-only beats plain topspin by more than 8 points, or if aiming at the open court is punished.
+
+| Points won by the scripted player, before / after | Easy | Standard | Pro |
+| --- | --- | --- | --- |
+| Plain topspin | 59% / 61% | 47% / 48% | 28% / 30% |
+| Flat only | 67% / 59% | 63% / 49% | 42% / 35% |
+| Hold for power | 73% / 62% | 62% / 50% | 42% / 36% |
+| Aim at the open court | 60% / 63% | 53% / 54% | 38% / 40% |
+| Aim deep | 65% / 60% | 57% / 49% | 35% / 37% |
+| Lob only | 49% / 51% | 26% / 28% | 17% / 19% |
+
+Computer against computer at Pro, Melbourne: unforced errors 50.7% to 50.1%, forced 18.2% to 20.3%, winners 23.4% to 21.5% (the plan's target is 25%), first serves 67.6% to 68.2%.
+- **Not verified:** hand play: whether holding now feels risky or just bad, and whether flat is worth using. Easy and Standard are 1 to 2 points kinder to the plain player than before.
+
 ## Replay side view shows the players and the ball (outside review, Dec 25, 2026)
 View only; sim untouched. The side camera stood 9 m from the centre with a narrow lens, so it saw about 7 m of a 24 m court: the umpire's chair and the trail, no players.
 - It now sits above the near stand (18 m out, 12.5 m up) and zooms to the ball and the contact points either side of it (`sideSpan`, `sideFrame` in `src/replaymode.js`).

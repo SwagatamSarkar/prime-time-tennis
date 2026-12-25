@@ -10,7 +10,7 @@ export const LEVELS = { easy: { difficulty: 'rookie', assist: 'easy' }, standard
 const PROFILE = { react: 0.20, tau: 0.08, posSd: 0.25, press: 40 };
 
 /** One quick match; the human is player 0 and always plays `kind`. Returns points won and played. */
-export function play(seed, { level = 'standard', kind = 'topspin', venue = 'melbourne' } = {}) {
+export function play(seed, { level = 'standard', kind = 'topspin', venue = 'melbourne', aim = 'none', hold = 0 } = {}) {
   const P = PROFILE;
   seedRandom(seed);
   const m = new Match({ venue: venueById(venue), players: [playerById('moretti'), playerById('petrovic')], format: 'quick', ...LEVELS[level], human: 0, firstServer: seed % 2 });
@@ -28,8 +28,10 @@ export function play(seed, { level = 'standard', kind = 'topspin', venue = 'melb
         const dx = h.plan.dest[0] + off[0] - h.x, dz = h.plan.dest[1] + off[1] - h.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, d * 4 / h.vmax);
         tx = dx / d * k * m.view; ty = -dz / d * k * m.view;
       }
-      m.inputs[0].aimX = 0; m.inputs[0].aimY = 0;
-      if (m.tFlight >= pressAt) m.press(kind, 0);
+      // 'open': toward the side the opponent is not on; 'deep': the stick held up. A held shot is charged for `hold` seconds and let go at the same moment a tap would be.
+      m.inputs[0].aimX = aim === 'open' ? -Math.sign(m.pl[1].x || 1) * m.view : 0; m.inputs[0].aimY = aim === 'deep' ? 1 : 0;
+      if (hold && !h.charge && m.tFlight >= pressAt - hold && m.tFlight < pressAt) m.hold(kind, 0);
+      if (m.tFlight >= pressAt) { if (h.charge) m.release(0); else m.press(kind, 0); }
     }
     const a = 1 - Math.exp(-dt / P.tau); sx += (tx - sx) * a; sy += (ty - sy) * a; m.inputs[0].x = sx; m.inputs[0].y = sy;
     if (m.phase === 'ready' && m.sBody === 0 && m.timer >= 0.55 && !m.toss) { m.serveKey('flat', 0); serveAt = null; }

@@ -22,10 +22,10 @@ function toIncoming(m, n = 60) {
   return false;
 }
 
-test('the risk curve: 1 for a plain tap, rising with power, about 1.2 at full (slice 1.6)', () => {
+test('the risk curve: 1 for a plain tap, rising with power, about 1.8 at full (shot balance)', () => {
   assert.ok(Math.abs(riskErr(POWER_TAP) - 1) < 1e-9);
   let last = 0; for (let p = 0.2; p <= 1.0001; p += 0.1) { const r = riskErr(p); assert.ok(r > last); last = r; }
-  assert.ok(riskErr(1) > 1.15 && riskErr(1) < 1.27, String(riskErr(1)));
+  assert.ok(riskErr(1) > 1.7 && riskErr(1) < 1.9, String(riskErr(1)));
   assert.equal(HOLD_MAX, 0.30);
 });
 test('hold charges, release swings with the power held, a hold past the limit caps', () => {
@@ -59,12 +59,12 @@ test('more hold, more power in the shot; the tap is unchanged', () => {
     if (!h.plan) return null;
     m.hold('topspin', 0); for (let i = 0; i < Math.round(hold * HOLD_MAX * 120); i++) tick(m); m.release(0);
     for (let i = 0; i < 120 * 2; i++) for (const e of tick(m)) if (e.type === 'hit' && e.player === 0 && !e.serve) return e; return null; };
-  let pairs = 0;                                                   // the plan is refined at the bounce, so a few seeds miss the timing; compare the ones that connect
+  let pairs = 0, tapSpeed = 0, heldSpeed = 0;                      // the plan is refined at the bounce, so a few seeds miss the timing; compare the ones that connect
   for (let seed = 21; seed < 33; seed++) {
     const a = speed(0, seed), b = speed(1, seed); if (!a || !b) continue; pairs++;
-    assert.equal(a.hold, 0); assert.ok(b.hold > 0.9); assert.ok(b.power > a.power + 0.3 && b.power <= 1, `${a.power} ${b.power}`); assert.ok(b.speed > a.speed, 'a full hold is a faster ball');
+    assert.equal(a.hold, 0); assert.ok(b.hold > 0.9); assert.ok(b.power > a.power + 0.3 && b.power <= 1, `${a.power} ${b.power}`); tapSpeed += a.speed; heldSpeed += b.speed;
   }
-  assert.ok(pairs >= 2, `pairs ${pairs}`);
+  assert.ok(pairs >= 2, `pairs ${pairs}`); assert.ok(heldSpeed > tapSpeed, `a full hold is a faster ball on average: ${heldSpeed / pairs} v ${tapSpeed / pairs}`);   // one seed's larger error can aim shorter, so compare the sum
 });
 test('Easy: the sim swings at the best moment with the power charged so far', () => {
   let seen = 0;

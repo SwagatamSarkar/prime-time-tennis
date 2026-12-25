@@ -11,12 +11,14 @@ Updated Dec 23, 2026. This is the working list for the tennis upgrade; the reaso
 | --- | --- | --- |
 | A | Lob defence, lob-only and reference players in CI | done (Dec 25, 2026) |
 | B | Replay side view frames the hitter and the ball | done (Dec 25, 2026) |
-| C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in the PR) | todo |
+| C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in CHANGELOG) | done (Dec 25, 2026) |
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | todo |
 | E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | todo |
 | F | Recorded CC0 sounds | todo |
 | G | 3.7b venue signatures and crowd | todo |
 | H | 3.8 laptop light and grade | todo |
+
+**Version 0.9.0** (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; the version column in the table further down is the original plan and was not followed one release at a time.
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
 
