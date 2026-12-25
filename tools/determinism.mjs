@@ -7,10 +7,11 @@
 import { createHash } from 'node:crypto';
 import { playMatch } from './lib/scripted.mjs';
 import { DIFFICULTY } from '../src/roster.js';
+import { ALL_VENUES } from '../src/courts.js';
 
 const SEEDS = Number(process.env.SEEDS || 3);
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
-const VENUES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig'];   // hard, clay, grass, hard, then the events: hard, clay, indoor hard, grass
+const VENUES = ALL_VENUES.map((v) => v.id);
 const jobs = [];
 for (const venue of VENUES) for (const difficulty of Object.keys(DIFFICULTY)) for (let i = 0; i < SEEDS; i++) jobs.push({ venue, difficulty, format: 'quick', seed: 1000 + i * 7919 });
 for (let i = 0; i < SEEDS; i++) { jobs.push({ venue: 'paris', difficulty: 'pro', format: 'set', seed: 5000 + i * 31 }); jobs.push({ venue: 'london', difficulty: 'pro', format: 'quick', doubles: true, seed: 9000 + i * 17 }); }

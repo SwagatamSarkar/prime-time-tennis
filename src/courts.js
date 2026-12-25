@@ -103,6 +103,48 @@ export const EVENTS = [
     look: { court: 0x5a9a42, surround: 0x3f7a35, lines: 0xffffff, wall: 0x24402c, board: 0x20402e, boardText: 0xf7f3e0, seat: 0x2d5a3e, seat2: 0xd8d2bc, stand: 0x6a6a62, trim: 0xd8b84a, net: 0x101010 },
     whites: false,
   },
+  {
+    id: 'miami', lon: -80.19, lat: 25.76, backdrop: ['sea', 'city', 'palms'], tournament: 'Biscayne Open', short: 'MIA', venue: 'Palmetto Park Stadium', city: 'Miami', country: 'United States', cc: 'USA',
+    month: 'March', surface: 'hard', time: 'day', roof: false, capacity: 0.9, climate: { clear: 0.65, overcast: 0.22, rain: 0.13 },
+    tagline: 'Sea breeze and white towers', skyline: 'miami',
+    look: { court: 0x3a6fc0, surround: 0x2f9a98, lines: 0xffffff, wall: 0x1c5a70, board: 0x164a5e, boardText: 0xf2fbff, seat: 0x2f9aa8, seat2: 0xf0906a, stand: 0xd8d4cc, trim: 0xff8a6a, net: 0x14181c },
+    whites: false,
+  },
+  {
+    id: 'madrid', lon: -3.7, lat: 40.42, backdrop: ['mountains', 'city', 'town'], tournament: 'Meseta Open', short: 'MAD', venue: 'Caja del Sol', city: 'Madrid', country: 'Spain', cc: 'ESP',
+    month: 'May', surface: 'clay', time: 'day', roof: true, capacity: 0.95, climate: { clear: 0.7, overcast: 0.22, rain: 0.08 },
+    tagline: 'Thin air on the plateau', skyline: 'madrid',
+    look: { court: 0xc25a2a, surround: 0xa84a26, lines: 0xf7f2e8, wall: 0x3a2a44, board: 0x2e2038, boardText: 0xffe6c0, seat: 0xc0392b, seat2: 0xe8a63a, stand: 0x6e6a72, trim: 0xf2b23a, net: 0xf0eee6 },
+    whites: false,
+  },
+  {
+    id: 'rome', lon: 12.5, lat: 41.9, backdrop: ['hills', 'domes', 'pines'], tournament: 'Seven Hills Open', short: 'ROM', venue: 'Campo dei Pini', city: 'Rome', country: 'Italy', cc: 'ITA',
+    month: 'May', surface: 'clay', time: 'dusk', roof: false, capacity: 0.85, climate: { clear: 0.68, overcast: 0.24, rain: 0.08 },
+    tagline: 'Umbrella pines at dusk', skyline: 'rome',
+    look: { court: 0xbc5830, surround: 0xa64a2a, lines: 0xf7f2e8, wall: 0x24503c, board: 0x1c4432, boardText: 0xf4efe0, seat: 0xd8d0ba, seat2: 0x2f5a44, stand: 0xc8bca4, trim: 0xd8b060, net: 0xf0eee6 },
+    whites: false,
+  },
+  {
+    id: 'dubai', lon: 55.3, lat: 25.2, backdrop: ['desert', 'spire', 'water', 'city'], tournament: 'Gulf Tennis Championships', short: 'DXB', venue: 'Creekside Stadium', city: 'Dubai', country: 'United Arab Emirates', cc: 'UAE',
+    month: 'February', surface: 'hard', time: 'night', roof: false, capacity: 0.85, climate: { clear: 0.92, overcast: 0.07, rain: 0.01 },
+    tagline: 'Night on the edge of the desert', skyline: 'dubai',
+    look: { court: 0x2e5fa8, surround: 0x1d7a8a, lines: 0xffffff, wall: 0x2a2440, board: 0x1f1b32, boardText: 0xffe9b0, seat: 0x8a6a3a, seat2: 0xc9a45a, stand: 0x8a7a68, trim: 0xf0c45a, net: 0x0c0c14 },
+    whites: false,
+  },
+  {
+    id: 'shanghai', lon: 121.47, lat: 31.23, backdrop: ['city', 'water'], tournament: 'Huangpu Masters', short: 'SHA', venue: 'Magnolia Court', city: 'Shanghai', country: 'China', cc: 'CHN',
+    month: 'October', surface: 'hard', time: 'night', roof: true, capacity: 1.0, climate: { clear: 0.6, overcast: 0.28, rain: 0.12 },
+    tagline: 'The river lit up', skyline: 'shanghai',
+    look: { court: 0x3550a8, surround: 0x4a2f78, lines: 0xffffff, wall: 0x221a3c, board: 0x1a1430, boardText: 0xf4ecff, seat: 0x6a3a8a, seat2: 0x9a4a9a, stand: 0x333040, trim: 0xe86ad8, net: 0x0a0a12 },
+    whites: false,
+  },
+  {
+    id: 'moscow', lon: 37.62, lat: 55.75, backdrop: ['city', 'onion', 'snow'], tournament: 'Winter Palace Cup', short: 'MOW', venue: 'Sparrow Hills Arena', city: 'Moscow', country: 'Russia', cc: 'RUS',
+    month: 'October', surface: 'hard', time: 'night', roof: true, indoor: true, capacity: 0.9, climate: { clear: 1, overcast: 0, rain: 0 },
+    tagline: 'Under the roof as the snow comes', skyline: 'moscow',
+    look: { court: 0x2a6a9a, surround: 0x6a2430, lines: 0xffffff, wall: 0x1a1c28, board: 0x12141e, boardText: 0xf2f4ff, seat: 0x8a2a34, seat2: 0xd8d4cc, stand: 0x343844, trim: 0xd8b84a, net: 0x0a0a10 },
+    whites: false,
+  },
 ];
 /** Every venue the picker, Surprise me and shared links know: the four slams, then the events. */
 export const ALL_VENUES = [...VENUES, ...EVENTS];
@@ -120,7 +162,7 @@ export const matchesFilter = (v, f) => f === 'all' || (f === 'indoor' ? !!v.indo
 /** The round names, final first (a seeded draw picks how far into the draw this match is). */
 export const ROUNDS = ['Final', 'Semi-final', 'Quarter-final', 'Fourth round', 'Third round', 'Second round', 'First round'];
 
-export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig'];
+export const SKYLINES = ['melbourne', 'paris', 'london', 'newyork', 'palmsprings', 'montecarlo', 'tokyo', 'leipzig', 'miami', 'madrid', 'rome', 'dubai', 'shanghai', 'moscow'];
 
 /** Problems with a venue entry (an empty list means it is fine). Used by the tests. */
 export function validateVenue(v) {

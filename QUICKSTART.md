@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.11.1, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.12.0, upgrade in progress)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -25,15 +25,15 @@ The page opens on a splash (a slow flight round Melbourne; any tap or key skips 
 
 Commentary (Settings: Off, Key moments, Full) puts a caller line and an analyst line on screen; Key moments is the default and no line repeats within a set. Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 
-URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
+URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?camera=broadcast|gameplay|classic`, `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
 
 ## Checks (slice 1.1)
 All of these run in CI (`.github/workflows/checks.yml`). The first two need no browser.
 
 | Command | What it checks | Time |
 | --- | --- | --- |
-| `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 15 s |
-| `node tools/fingerprints.mjs` | 42 hashes of venue data (eight venues), ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
+| `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 35 s |
+| `node tools/fingerprints.mjs` | 66 hashes of venue data (fourteen venues), ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
 | `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors); `--check` compares with `tools/balance.baseline.json` (CI), `--update` re-records | 1 min |
 | `node tools/habits.mjs [matches]` | scripted players that keep one habit (lob only, hold for power, flat only, aim); `--check` (CI) fails if a habit beats plain play | 3 min |
 | `node tools/smoke.cjs` | the splash (a key skips it), the menu screens by keyboard, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, no page errors | 30 s |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0: six more venues, 14 in all (F2, Dec 25, 2026)
+View and data only: the 42 earlier fingerprints are unchanged; 24 were added for the new venues (66 in all).
+- **Miami** (Biscayne Open, hard), **Madrid** (Meseta Open, clay, retractable roof), **Rome** (Seven Hills Open, clay, dusk), **Dubai** (Gulf Tennis Championships, hard, night), **Shanghai** (Huangpu Masters, hard, night, retractable roof), **Moscow** (Winter Palace Cup, indoor hard). Arena names are invented.
+- Each has its own backdrop, painted card, officials' clothes and map pin. The Grand Slam tour and the daily match stay on the four slams; Surprise me now picks from 14.
+- Map: Dubai is in the Asia view; the world view moved up slightly for Moscow, and a pin near the top edge puts its name underneath.
+- The determinism check and the backdrop sheet now take their venue list from `src/courts.js`.
+- **Not verified:** the new venues on a real GPU or phone, frame rate included; how close the pins are under a thumb on a phone's map (the cards work without it).
+
 ## 0.11.1: Halle is now Leipzig (Dec 25, 2026)
 No change to play: the four Leipzig match fingerprints equal Halle's old ones; only their keys and the venue-data hash (which includes the id) were re-recorded.
 - The fourth tour event is in Leipzig: **Saxony Grass Open** (was Westfield Grass Open), short code LEI, new map pin. Same arena name, surface and season.

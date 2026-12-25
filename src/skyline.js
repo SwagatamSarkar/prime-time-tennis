@@ -160,6 +160,13 @@ export function buildSkyline(style, look, rnd, tier = 'standard') {
   const steel = 0x8a96a4, pale = 0xcfd6dc, dark = 0x3a4452, brick = 0x8a4a3a, tan = 0xb8a890, cream = 0xd8cdb4, slate = 0x4e5a68;
   const glow = look.glass > 0.3;
   const gold = (h, ang, r, c) => { const t = tower(22, h, 22, ang, r, c); return t; };
+  const hemi = (x, y, z, r, c, sy = 1) => { const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, TAU, 0, Math.PI / 2), lamb(c)), x, y, z); m.scale.y = sy; return m; };
+  const onion = (x, y, z, r, c) => add(new THREE.Mesh(new THREE.LatheGeometry([[0.7, 0], [1, 0.45], [0.92, 0.85], [0.55, 1.25], [0.2, 1.6], [0.04, 2.1]].map(([a, b]) => new THREE.Vector2(a * r, b * r)), 12), lamb(c)), x, y, z);
+  const pines = (n, a0, a1, r0, r1) => {                         // umbrella pines: a tall bare trunk under a wide flat crown
+    const tr = [], cr = [];
+    for (let i = 0; i < n; i++) { const a = R(a0, a1) * Math.PI / 180, r = R(r0, r1), [x, z] = P(a, r), h = R(11, 19); tr.push({ x, z, sx: 0.7, sy: h, sz: 0.7, c: 0x6a4a34 }); cr.push({ x, y: h - 1, z, sx: R(6, 9), sy: 2.4, sz: R(6, 9), c: [0x2f5a30, 0x3a662e, 0x284e2a][(rnd() * 3) | 0] }); }
+    insts(new THREE.CylinderGeometry(0.7, 1, 1, 5).translate(0, 0.5, 0), tr); insts(new THREE.SphereGeometry(1, 8, 5).translate(0, 0.5, 0), cr);
+  };
 
   switch (style) {
     case 'melbourne': {
@@ -273,6 +280,70 @@ export function buildSkyline(style, look, rnd, tier = 'standard') {
       tower(20, 130, 20, 0.14, 420, 0x8a96a4); { const [x, z] = P(0.14, 420); cone(14, 14, x, z, 0x5a6470, 4, 130); }   // a tall tower with a pointed top
       { const [x, z] = P(0.6, 330), stone = 0x8c7e6a; box(62, 8, 44, x, 4, z, stone, -0.6); box(36, 30, 30, x, 23, z, stone, -0.6); cyl(13, 17, 26, x, 51, z, stone, 8); cyl(8, 12, 10, x, 69, z, stone, 8); }   // a massive stone monument
       turbines(N(6), -70, -40, 560, 660, 55);
+      makeLife(); break;
+    }
+    case 'miami': {
+      ground(0xd8c8a0, 900);
+      water(0x2a8aa8, -100, 100, 440, 900);                                                        // the ocean, out to the horizon
+      city(N(56), 45, 160, -90, 90, 300, 420, [0xf4f6f8, 0xe8eef2, 0xfaf4ea, 0xcfe0ea, 0xf2d8d0]);    // white towers along the shore
+      blocks(N(60), -100, 100, 190, 290, 5, 12, 12, 26, [0xf6d8c8, 0xc8e8e0, 0xf8ecc8, 0xfaf4ea], null);
+      palms(N(190), -100, 100, 130, 330); boats(N(26), -80, 80, 460, 560, 0.4);
+      makeLife(); break;
+    }
+    case 'madrid': {
+      ground(0xb89c70, 900);
+      land('desert-ridge', -1.1, 520, 1.1, 0.6); land('desert-ridge', 1.2, 540, 1.1, 0.6);          // the dry plateau
+      if (!low) { land('jagged-alps', -0.2, 900, 1.5, 0.7); land('snow-range', 0.8, 920, 1.2, 0.8); }  // the far sierra
+      for (const [ang, h] of [[0.18, 240], [0.26, 210], [0.34, 250], [0.42, 225]]) tower(26, h, 26, ang, 460, 0x8a9ab0);   // four tall towers
+      city(N(30), 30, 80, -80, 0, 330, 420, [cream, tan, 0xd8a878, pale]);
+      blocks(N(110), -100, 100, 200, 340, 9, 20, 12, 24, [0xf0e0c0, 0xe8c090, 0xd89a70, 0xf6ead0], 0xa8482c);
+      { const [x, z] = P(-0.55, 300); box(46, 24, 30, x, 12, z, 0xe8dcc4, 0.55); cyl(11, 11, 14, x, 31, z, 0xe8dcc4, 14); hemi(x, 38, z, 11, 0x5a6470, 1.3); }   // a domed palace
+      round(N(90), -100, 100, 170, 300, 0.8, [0x4a6a30, 0x5a7a38]);
+      makeLife(); break;
+    }
+    case 'rome': {
+      ground(0x8a8458, 900);
+      if (!low) { land('rolling-hills', -1.0, 620, 1.2, 0.8); land('rolling-hills', 0.9, 620, 1.2, 0.8); land('tree-line', 0, 700, 1.3); }
+      blocks(N(120), -100, 100, 210, 370, 9, 20, 12, 24, [0xe8b878, 0xd89460, 0xf0d0a0, 0xc87a50, 0xf4e4c4], 0x9a4a2c);   // ochre walls, terracotta roofs
+      { const [x, z] = P(-0.28, 380), stone = 0xe6dac0; box(80, 30, 44, x, 15, z, stone, 0.28); cyl(24, 24, 30, x, 45, z, stone, 18); hemi(x, 60, z, 25, 0x8a9aa4, 1.35); cyl(4, 4, 14, x, 98, z, stone, 8); cone(4, 9, x, z, 0xd8b060, 8, 105); }   // a great domed basilica
+      for (const [ang, r, rad] of [[0.34, 330, 13], [0.72, 360, 10], [-0.85, 340, 9]]) { const [x, z] = P(ang, r); cyl(rad, rad, 24, x, 12, z, 0xd8c4a0, 14); hemi(x, 24, z, rad, 0xb8a488, 0.9); }
+      for (const [ang, r] of [[0.1, 300], [0.55, 290]]) { const [x, z] = P(ang, r); box(8, 46, 8, x, 23, z, 0xd8a878); cone(6, 8, x, z, 0x9a4a2c, 4, 46); }   // bell towers
+      pines(N(95), -100, 100, 140, 300); trees(N(40), -100, 100, 170, 300, 0.8, [0x1f3a24, 0x2a4a2a]);
+      makeLife(); break;
+    }
+    case 'dubai': {
+      ground(0xc4a878, 900);
+      land('desert-ridge', -1.3, 540, 1.1, 0.7); land('desert-ridge', 1.35, 540, 1.1, 0.7);
+      city(N(40), 50, 150, -55, 70, 440, 540, [steel, pale, 0x607890, 0xb8a47c, 0x2d3a48]);
+      { const [x, z] = P(-0.12, 375); let y = 0; for (const [r, h] of [[24, 90], [18, 80], [13, 70], [8, 60], [4.5, 50]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r, h, 9), glass(0xb8ccdc)); s.position.set(x, y + h / 2, z); grp.add(s); y += h; } strut([x, y, z], [x, y + 90, z], 1.4, 0xe4e8ee); }   // a needle of a tower
+      { const [x, z] = P(0.55, 330); const sail = new THREE.Mesh(new THREE.ConeGeometry(30, 130, 3), lamb(0xf2f4f6)); sail.scale.z = 0.4; sail.position.set(x, 65, z); sail.rotation.y = -0.55; grp.add(sail); }   // a sail-shaped hotel
+      water(0x1c4a68, -100, 100, 300, 350); boats(N(16), -70, 70, 308, 342, 0.3);                        // the creek
+      blocks(N(60), -100, 100, 190, 285, 5, 12, 12, 24, [0xe8d6b4, 0xd9c29a, 0xf0e4cc, 0xcfa882], null);
+      palms(N(110), -100, 100, 130, 290);
+      makeLife(); break;
+    }
+    case 'shanghai': {
+      ground(0x343840, 900);
+      city(N(96), 45, 150, -100, 100, 450, 580, [steel, dark, pale, 0x607890, 0x2d3a48, 0x7a8896]);
+      water(0x1c2c4c, -100, 100, 320, 385); boats(N(18), -80, 80, 330, 375, 0.3);                        // the river
+      { const [x, z] = P(-0.24, 392), pink = 0xc84a8a; for (const [dx, dz] of [[-14, 8], [14, 8], [0, -14]]) strut([x + dx, 0, z + dz], [x, 70, z], 2.4, 0xb8bcc8); cyl(4, 4, 200, x, 100, z, 0xd0d4dc, 10);
+        for (const [y, r] of [[74, 20], [178, 14], [222, 6]]) add(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), lit(pink)), x, y, z); strut([x, 222, z], [x, 268, z], 0.8, 0xd0d4dc); }   // a tower of pink spheres
+      { const [x, z] = P(0.18, 420); const t = new THREE.Mesh(new THREE.CylinderGeometry(11, 26, 330, 6), glass(0x9fc0d0)); t.position.set(x, 165, z); grp.add(t); cyl(2, 10, 20, x, 340, z, 0xcfd6dc, 6); }   // the tallest, tapering
+      { const [x, z] = P(0.36, 430); for (const dx of [-12, 12]) { const s = new THREE.Mesh(new THREE.BoxGeometry(10, 270, 18), glass(0x8aa0b8)); s.position.set(x + dx, 135, z); grp.add(s); } box(34, 12, 18, x, 276, z, 0x8aa0b8); }   // a tower with a window at the top
+      blocks(N(60), -100, 100, 190, 300, 8, 26, 12, 22, [0x5a5e6a, 0x6a6470, 0x4a5262], null);
+      round(N(70), -100, 100, 160, 300, 0.8, [0x2f5a34, 0x3a6a3a]);
+      makeLife(); break;
+    }
+    case 'moscow': {
+      ground(0xd4dae4, 900);                                                                       // snow on the ground
+      city(N(44), 30, 100, -100, 100, 400, 520, [pale, tan, steel, 0x7c8a98]);
+      water(0x24344e, -100, 100, 305, 350);                                                        // the river
+      { const [x, z] = P(-0.22, 255), red = 0x9a3a30, tops = [0xd8b84a, 0x2f8a5a, 0x3a5ab0, 0xc0392b, 0x2f8a5a]; box(46, 16, 34, x, 8, z, red, 0.22);
+        [[0, 0, 7, 46], [-18, 8, 5, 30], [18, 8, 5, 34], [-15, -10, 4.5, 26], [15, -10, 4.5, 28]].forEach(([dx, dz, r, h], i) => { cyl(r * 0.7, r * 0.75, h, x + dx, h / 2, z + dz, i ? red : 0xe8dcc8, 10); onion(x + dx, h, z + dz, r, tops[i]); }); }   // a cathedral of onion domes
+      for (const [ang, r, k] of [[0.42, 430, 1], [-0.95, 420, 0.75]]) { const [x, z] = P(ang, r), stone = 0xd8d0c0; let y = 0; for (const [w, h] of [[90, 46], [44, 60], [28, 46], [16, 34]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, w * 0.6 * k), glass(stone)); m.position.set(x, y + h * k / 2, z); m.rotation.y = -ang; grp.add(m); y += h * k; } cone(6 * k, 44 * k, x, z, 0xd8b84a, 4, y); }   // tiered towers with spires
+      { const [x, z] = P(0.8, 280); box(130, 14, 6, x, 7, z, 0x9a3a30, -0.8); for (const dx of [-48, 0, 48]) { const cx = x + dx * Math.cos(0.8), cz = z + dx * Math.sin(0.8); box(12, 30, 12, cx, 15, cz, 0x9a3a30, -0.8); cone(9, 22, cx, cz, 0x2f6a4a, 4, 30); } }   // a red fortress wall with towers
+      blocks(N(80), -100, 100, 190, 300, 9, 20, 14, 28, [0xe8d8b0, 0xd8a890, 0xc8d8d0, 0xe0e4ec], 0xeef2f8);
+      trees(N(130), -100, 100, 150, 300, 0.9, [0x9ab0b4, 0x5a7a6a, 0xc8d4dc]);                       // snow-laden firs
       makeLife(); break;
     }
     default: ground(0x4a5a40, 700); city(12, 30, 90, -60, 60, 260, 340, [steel, pale]);

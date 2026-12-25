@@ -15,12 +15,12 @@ const ISLANDS = {
 export const OUTLINES = { ...CONTINENTS, ...ISLANDS };
 
 export const REGIONS = [['world', 'World'], ['americas', 'Americas'], ['europe', 'Europe'], ['asia', 'Asia'], ['oceania', 'Oceania']];
-export const regionOf = (v) => (v.lon < -30 ? 'americas' : v.lon < 60 ? 'europe' : v.lat < 0 ? 'oceania' : 'asia');
+export const regionOf = (v) => (v.lon < -30 ? 'americas' : v.lon < 45 ? 'europe' : v.lat < 0 ? 'oceania' : 'asia');
 export const ASPECT = 3;                 // the wide map (laptop); a phone's is nearer square so the pins stay tappable: pass its aspect to `mapView`
 
 /** The visible box `{ x, y, w, h }` (lon, -lat) of a region: the world, or the bounding box of its venues with room round them, at the map's shape. */
 export function mapView(region, venues, aspect = ASPECT) {
-  if (region === 'world' || !region) { const h = 300 / aspect; return { x: -135, y: -7 - h / 2, w: 300, h }; }   // the venues run from 52 N to 38 S: centred on 7 N
+  if (region === 'world' || !region) { const h = 316 / aspect; return { x: -135, y: -9 - h / 2, w: 316, h }; }   // the venues run from 56 N to 38 S: centred on 9 N
   const vs = venues.filter((v) => regionOf(v) === region); if (!vs.length) return mapView('world', venues, aspect);
   const lo = (f) => Math.min(...vs.map(f)), hi = (f) => Math.max(...vs.map(f)), cx = (lo((v) => v.lon) + hi((v) => v.lon)) / 2, cy = (lo((v) => -v.lat) + hi((v) => -v.lat)) / 2;
   let w = Math.max(hi((v) => v.lon) - lo((v) => v.lon), (hi((v) => -v.lat) - lo((v) => -v.lat)) * aspect) * 1.5, h = w / aspect;
