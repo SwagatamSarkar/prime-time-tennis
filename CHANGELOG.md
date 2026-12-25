@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0: crowd and venue signatures (step G, 3.7b, Dec 25, 2026)
+View and sound only; fingerprints match (90 of 90).
+- The crowd are now seated figures with a torso, lap, arms and head (the same number as before).
+- They **stand** with arms up for a set, a match, a break of serve, a deciding point and any point of 13 shots or more (your side, or everyone); **clap** after points, longer after long rallies; and **sit still** and go quiet once the server has settled, with the recorded murmur dropping.
+- A low-tier phone gets the same figures and standing, without the clapping motion.
+- One signature for each slam: **Melbourne** twilight along the horizon on a clear night, **Paris** red dust from bounces and slides, **London** the roof rolls shut during the intro when it rains, **New York** glare round the floodlights.
+- **Not done:** skylines showing above the far stand from the match camera (it would mean changing the camera). The other 16 venues keep their landmark as their signature.
+- **Not verified:** motion by eye on a real screen, frame rate with the fuller figures (a phone especially), how the hush sounds, the London roof in play.
+
 ## 0.13.0: 20 venues (F3, Dec 25, 2026)
 View and data only: the 66 earlier fingerprints are unchanged; 24 were added (90 in all).
 - **Barcelona** (Catalan Open, clay), **Buenos Aires** (River Plate Open, clay, dusk), **Montreal** (Laurentian Open, grass), **Beijing** (Northern Capital Open, grass, night, retractable roof), **Belgrade** (Danube Open, grass) and **Rio de Janeiro** (Guanabara Open, grass). Arena names are invented.

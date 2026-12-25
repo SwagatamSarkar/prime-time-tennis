@@ -44,9 +44,14 @@ export class SoundFX extends BaseSoundFX {
   _startBed(buf) {
     if (this._bed || !this.crowdGain) return;
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = buf; src.loop = true; src.loopStart = BED.pad; src.loopEnd = BED.pad + BED.loop;
-    g.gain.value = BED.gain * this._amb(); src.connect(g); g.connect(this.crowdGain); src.start(0, BED.pad); this._bed = g;
+    g.gain.value = BED.gain * this._amb() * (this._hush || 1); src.connect(g); g.connect(this.crowdGain); src.start(0, BED.pad); this._bed = g;
   }
-  setAmbience(a) { super.setAmbience(a); if (this._bed) this._bed.gain.value = BED.gain * this._amb(); }
+  setAmbience(a) { super.setAmbience(a); if (this._bed) this._bed.gain.value = BED.gain * this._amb() * (this._hush || 1); }
+  /** The house goes quiet for the serve: the recorded murmur drops to under half, and comes back when the ball is struck. */
+  hush(on) {
+    const k = on ? 0.45 : 1; if (k === (this._hush || 1)) return;
+    this._hush = k; if (this._bed) this._bed.gain.setTargetAtTime(BED.gain * this._amb() * k, this.ctx.currentTime, on ? 0.35 : 0.1);
+  }
 
   /** A racket meeting the ball: q 0..1 is how cleanly (a crisp pock for a good one, a dull frame shot for a poor one); speed in m/s. */
   hit(q = 0.7, speed = 30, serve = false) {

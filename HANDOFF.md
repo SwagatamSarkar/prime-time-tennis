@@ -1,15 +1,14 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 25, 2026, after F3 (20 venues, 0.13.0). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 25, 2026, after step G (crowd and signatures, 0.14.0). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0) and six more (F3, 0.13.0).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), and the crowd with slam signatures (step G, 0.14.0).
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
 ## Next, in order (one branch, PR and minor version each)
-1. **G** 3.7b venue signatures and crowd.
-2. **H** 3.8 laptop light and grade.
+1. **H** 3.8 laptop light and grade (roadmap "Backlog": a High tier above Standard, off on phones; roadmap 3.8 says plan and ask first).
 
 Release 4 waits for Sego's hand play.
 
@@ -22,6 +21,8 @@ Release 4 waits for Sego's hand play.
 Does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; do the cutscenes feel short and do they skip with one tap; frame rate (`?shadows=0` against `?shadows=1`); the recorded sounds, umpire calls and crowd by ear (chosen without listening); portrait serve view; gamepad.
 
 ## Known gaps
+- Skylines still do not show above the far stand from the match camera (asked for in the upgrade plan; it needs a camera change).
+- The fuller crowd figures (four boxes each instead of one) have not been timed on a phone.
 - On a phone the map pins sit closer than a thumb (Europe above all); the venue cards are the main way to choose.
 - The newer venues have been seen only on software rendering: frame rate with their backdrops is unmeasured.
 - The shared plan file (identical in all four repos) still says recorded sound and short cutscenes are left; it was not edited, since cricket is never touched from here.
