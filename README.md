@@ -1,8 +1,8 @@
-# Prime Time Tennis v0.9.0
+# Prime Time Tennis v0.10.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
-**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four slam venues and four more stops on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): eight venues (four Grand Slams and four tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
 A flagship upgrade is under way: play, looks and most of the broadcast layer are built; recorded sound, richer venues and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
 
@@ -44,15 +44,28 @@ A flagship upgrade is under way: play, looks and most of the broadcast layer are
 - **Line-call challenges:** three a set, with a broadcast review.
 - **Grand Slam tour:** a calendar year of the four slams, an eight-player draw at each (quarter-final, semi-final, final), with saved progress.
 
-### Venues
-| Slam | Venue | Surface | Setting |
-|---|---|---|---|
-| Melbourne Open | Yarra Park Arena | hard | January, night, roof |
-| Paris Open | Stade du Bois | clay | June, day, open air |
-| London Championships | Southfields Centre Court | grass | July, day, roof |
-| New York Open | Meadows Stadium | hard | September, night, roof |
+### Venues and the circuit
+Eight venues in real cities, with invented tournament and arena names. All eight work in Quick match, Match setup, Watch, Surprise me and share links.
 
-Four more stops (Palm Springs, Monte Carlo, Tokyo indoor, Halle) are on the venue map. Each has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen (or left on Auto, which draws from the venue's climate).
+**Grand Slams** (the Grand Slam tour and the daily match use these four):
+
+| Tournament | Arena and city | Surface | Setting |
+|---|---|---|---|
+| Melbourne Open | Yarra Park Arena, Melbourne | hard | January, night, roof |
+| Paris Open | Stade du Bois, Paris | clay | June, day, open air |
+| London Championships | Southfields Centre Court, London | grass | July, day, roof |
+| New York Open | Meadows Stadium, New York | hard | September, night, roof |
+
+**Tour-circuit events** (ATP-style, single matches; they are not in the Grand Slam tour, and a ranked circuit season is planned for release 4):
+
+| Tournament | Arena and city | Surface | Setting |
+|---|---|---|---|
+| Desert Valley Masters | Sunrise Valley Stadium, Palm Springs | hard | March, day, open air |
+| Riviera Open | Corniche Country Club, Monte Carlo | clay | April, day, open air |
+| Capital Indoor Cup | Bayside Dome, Tokyo | hard, indoor | October, night, roof always shut |
+| Westfield Grass Open | Parkland Tennis Garden, Halle | grass | June, day, open air |
+
+The venue picker has surface filters and a world map. Each venue has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
 - **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
@@ -94,7 +107,7 @@ npm run build
 ```
 
 ## Code map (`src/`)
-- `courts.js`: the four slams and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
+- `courts.js`: the eight venues (`VENUES`, the four slams; `EVENTS`, the four circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
 - `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.

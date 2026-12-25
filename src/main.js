@@ -43,7 +43,7 @@ import { canChange } from './states.js';
 import { stickDown, stickMove } from './touchstick.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.7.0';
+const BUILD = __BUILD__;
 const FIXED_DT = Number(new URLSearchParams(location.search).get('dt')) || 0;   // test only: every frame advances this many seconds (a slow software renderer then plays at full game speed)
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');

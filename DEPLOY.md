@@ -7,7 +7,10 @@ Published by GitHub Pages from this repo: https://swagatamsarkar.github.io/prime
 2. Actions > "Deploy to GitHub Pages" > Run workflow. The first push fails at the deploy step until step 1 is done; that is expected.
 
 ## How it works
-`.github/workflows/pages.yml` runs on every push to `main` (or by hand): `npm ci`, `npm test`, `npm run build`, then publishes `dist/`. `checks.yml` runs the same tests and build on pull requests.
+`.github/workflows/pages.yml` runs on every push to `main` (or by hand): `npm ci`, `npm test`, `npm run build`, then publishes `dist/`. `checks.yml` runs the tests and build, the sim checks, the smoke run and the phone pass on pull requests, and `pages.yml` runs it again before publishing.
+
+## Releasing a version
+Set `version` in `package.json` and `package-lock.json` (the game reads it at build time), update the version in `README.md`, `QUICKSTART.md` and `PROJECT_STATE.md`, head the `CHANGELOG.md` entry with it, and tag the merge commit `vX.Y.Z`.
 
 ## Upgrading the engine
 `npm install github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm test` and `npm run build`, then push.
