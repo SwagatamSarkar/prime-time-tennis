@@ -24,6 +24,7 @@ import { HintCoach, HINTS, normalizeHints } from './hints.js';
 import { VENUES, ALL_VENUES, SURFACE_FILTERS, matchesFilter, isSlam, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById, statLine } from './roster.js';
 import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, backdropWords } from './menuscreens.js';
+import { nearSeatsHidden } from './broadcastcam.js';
 import { REGIONS, ASPECT, regionOf, mapView, mapSvg, pinAt } from './venuemap.js';
 import { FORMATS } from './rules.js';
 import * as R from './rules.js';
@@ -560,7 +561,8 @@ function drawMeter() {
 
 // ------------------------------------------------------------ the menu
 // ------------------------------------------------------------ the menu screens (slice 3.2): home, setup, settings, help
-let screen = 'home', fromPad = false, venueFilter = 'all', venueRegion = null;   // the picker's chips and map view (not saved)
+let screen = 'home', fromPad = false, venueFilter = 'all', venueRegion = null, mapOpen = false;   // the picker's chips and map view (not saved)
+const compactSetup = () => window.matchMedia('(max-width:640px), (max-height:500px)').matches;   // a phone either way up: venue cards first, the map behind a button
 const esc2 = (v) => esc(String(v));
 const FORMAT_SHORT = { quick: 'Quick set', set: 'One set', best3: 'Best of 3' };
 const seg = (k, label, items, value, sub) => `<div class="seg" role="group" aria-label="${label}"><span class="lbl">${label}</span><div>${items.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${esc2(v)}" aria-pressed="${String(v) === String(value)}">${esc(t)}</button>`).join('')}</div>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</div>`;
@@ -579,12 +581,15 @@ const menuWeather = (v) => (v.indoor ? 'clear' : cfg.weather === 'auto' ? Object
 const FILTER_LABEL = { all: 'All', hard: 'Hard', clay: 'Clay', grass: 'Grass', indoor: 'Indoor' };
 /** The venue picker (slice 3.7): surface chips, a world map with a pin for each venue (zoomed by region), and a picture card for each venue. */
 function venuePicker() {
-  const narrow = window.matchMedia('(max-width:640px)').matches, aspect = narrow ? 1.7 : ASPECT, region = venueRegion || (narrow ? regionOf(venueById(cfg.venue)) : 'world'), view = mapView(region, ALL_VENUES, aspect);
+  const compact = compactSetup(), narrow = window.matchMedia('(max-width:640px)').matches, aspect = narrow ? 1.7 : ASPECT, region = venueRegion || (narrow ? regionOf(venueById(cfg.venue)) : 'world'), view = mapView(region, ALL_VENUES, aspect);
   const pins = ALL_VENUES.map((x) => { const at = pinAt(x, view); return at ? `<button type="button" class="pin${matchesFilter(x, venueFilter) ? '' : ' dim'}" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}" aria-label="${esc(x.city)}, ${esc(x.tournament)}" style="left:${at.left}%;top:${at.top}%"><b>${esc(x.city)}</b></button>` : ''; }).join('');
   const chips = SURFACE_FILTERS.map((f) => `<button type="button" data-k="vfilter" data-v="${f}" aria-pressed="${f === venueFilter}">${FILTER_LABEL[f]}</button>`).join('');
   const regions = REGIONS.map(([id, t]) => `<button type="button" data-k="vregion" data-v="${id}" aria-pressed="${id === region}">${esc(t)}</button>`).join('');
   const cards = ALL_VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}"${matchesFilter(x, venueFilter) || x.id === cfg.venue ? '' : ' hidden'}>${venueSceneSvg(x, x.time)}${isSlam(x) ? '<i>Grand Slam</i>' : x.indoor ? '<i>Indoor</i>' : ''}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}${x.indoor ? ' · indoor' : ''}</span><em>${esc(backdropWords(x))}</em></button>`).join('');
-  return `<div><div class="vhead"><span class="lbl">Venue</span><div class="chips" role="group" aria-label="Filter venues">${chips}</div></div><div id="vmap" style="aspect-ratio:${aspect}/1">${mapSvg(view)}${pins}</div><div class="chips" id="vregion" role="group" aria-label="Map region">${regions}</div><div id="venues">${cards}</div></div>`;
+  const map = `<div id="vmap" style="aspect-ratio:${aspect}/1">${mapSvg(view)}${pins}</div><div class="chips" id="vregion" role="group" aria-label="Map region">${regions}</div>`;
+  const toggle = compact ? `<button type="button" id="vmapbtn" data-k="vmap" data-v="toggle" aria-pressed="${mapOpen}">Map</button>` : '';
+  const head = `<div class="vhead"><span class="lbl">Venue</span><div class="chips" role="group" aria-label="Filter venues">${chips}${toggle}</div></div>`;
+  return `<div id="vpick">${head}${compact ? `${mapOpen ? map : ''}<div id="venues">${cards}</div>` : `${map}<div id="venues">${cards}</div>`}</div>`;
 }
 function renderMenu() {
   fixCfg();
@@ -593,7 +598,7 @@ function renderMenu() {
   $('qmSub').textContent = `${you.short} v ${opp.short} · ${venueById(cfg.venue).city} · ${lv.label}`;
   if (screen === 'setup') {
     const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = menuWeather(v);
-    $('setupBody').innerHTML = [
+    const parts = [
       seg('mode', 'Match type', [['singles', 'Singles'], ['doubles', 'Doubles'], ['versus', 'Two players']], cfg.mode, { singles: 'You against the AI', doubles: 'You and an AI partner against two AI', versus: 'Two players, one keyboard' }[cfg.mode]),
       venuePicker(),
       `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(!v.indoor && cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.indoor ? ' · indoor, roof shut' : v.roof ? ' · roof' : ''}</div>`,
@@ -603,7 +608,9 @@ function renderMenu() {
       seg('format', 'Format', Object.values(FORMATS).map((f) => [f.id, FORMAT_SHORT[f.id] || f.label]), cfg.format, FORMATS[cfg.format].label),
       seg('level', 'Difficulty', LEVEL_IDS.map((k) => [k, LEVELS[k].label]), cfg.level, LEVELS[cfg.level].short),
       `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${v.indoor ? field('weather', 'Weather', [['clear', 'Indoors: none']], 'clear').replace('<select', '<select disabled') : field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
-    ].join('');
+    ];
+    if (compactSetup()) [parts[0], parts[1], parts[2]] = [parts[1], parts[2], parts[0]];   // venue and its line first, then the match type
+    $('setupBody').innerHTML = parts.join('');
   } else if (screen === 'settings') {
     $('settingsBody').innerHTML = [
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
@@ -621,15 +628,15 @@ function refocus(redraw) {
   redraw(); if (keep) { const e = $('menu').querySelector(keep); if (e) e.focus({ preventScroll: true }); }
 }
 function setCfg(k, v) {
-  if (k === 'vfilter' || k === 'vregion') { if (k === 'vfilter') venueFilter = v; else venueRegion = v; refocus(() => renderMenu()); return; }   // picker view only: nothing to save
+  if (k === 'vfilter' || k === 'vregion' || k === 'vmap') { if (k === 'vfilter') venueFilter = v; else if (k === 'vregion') venueRegion = v; else mapOpen = !mapOpen; refocus(() => renderMenu()); if (k === 'vmap' && mapOpen) $('vmap').scrollIntoView({ block: 'start' }); return; }   // picker view only: nothing to save
   cfg[k] = k === 'volume' ? Number(v) : v;
   if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
   saveCfg();
   refocus(() => renderMenu());
   if (k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
 }
-let mapNarrow = null;
-window.addEventListener('resize', () => { const n = window.matchMedia('(max-width:640px)').matches; if (mapNarrow !== null && n !== mapNarrow && screen === 'setup' && menuOpen()) refocus(() => renderMenu()); mapNarrow = n; });   // the map is drawn for the screen's shape
+let setupShape = null;
+window.addEventListener('resize', () => { const n = `${window.matchMedia('(max-width:640px)').matches}${compactSetup()}`; if (setupShape !== null && n !== setupShape && screen === 'setup' && menuOpen()) refocus(() => renderMenu()); setupShape = n; });   // the setup screen is laid out for the screen's shape
 const menuOpen = () => state === 'menu' && $('menu').style.display === 'flex';
 const menuControls = () => [...$('menu').querySelectorAll(`#s-${screen} button, #s-${screen} select, #s-${screen} summary`)].filter((e) => e.offsetParent !== null && !e.disabled);
 function focusFirst() { const sec = $('s-' + screen), e = sec.querySelector('[aria-pressed=true]') || sec.querySelector('button:not(.back)') || sec.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
@@ -852,6 +859,7 @@ function frame(now) {
   }
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
+  if (arena) arena.crowd.uni.uHide.value = nearSeatsHidden(director.name, aspect);
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);

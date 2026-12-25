@@ -1,5 +1,14 @@
 # Changelog
 
+## Phone setup screen and portrait play (step D, Dec 25, 2026)
+View and menu only; sim untouched (fingerprints match).
+- On a phone, the venue cards come first and the world map opens from a **Map** button. At 844x390 no card was visible before; a whole row is now. A phone on its side gets a tighter header and shorter cards. A laptop keeps the map open above the cards.
+- Portrait play: the crowd seats within 30 m of the camera are not drawn, so the large blocks behind the stick and buttons are gone (`nearSeatsHidden` in `src/broadcastcam.js`).
+- Portrait: a one-line call ("Love all") sat under the shot buttons; it now sits above them.
+- Near sidelines in portrait: they are out of frame only during the serve, by design (the far player is larger). The rally frame shows the whole court, and `tools/mobile.cjs` checks that the players and ball stay on screen.
+- `tools/mobile.cjs` also checks for a venue card above the Play bar and that the Map button works.
+- **Not verified:** a real phone; frames were checked in software rendering, Melbourne by day.
+
 ## 0.9.0 (Dec 25, 2026)
 The first version number since the flagship upgrade began. It holds everything below down to 0.8.0: R1 (play and readability), R2 (looks), R3 slices 3.1 to 3.5 and 3.7, and the first fixes from the outside review of Dec 24. It does not close any release gate: hand play on a phone and a laptop is still owed.
 

@@ -181,8 +181,8 @@ const CROWD_COUNT = { low: 1600, standard: 5200, high: 9000 };
 function crowdMaterial(uni) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; uniform vec3 uMood; uniform float uTime; uniform float uWave; varying vec3 vHair; varying float vPart;')
+    sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave; sh.uniforms.uHide = uni.uHide;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; uniform vec3 uMood; uniform float uTime; uniform float uWave; uniform float uHide; varying vec3 vHair; varying float vPart;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // slice 2.2: a head's top is hair (five colours, by seat); the lower third of a body is darker (trousers)
         vHair = aHair < 0.5 ? vec3(0.08, 0.06, 0.05) : aHair < 1.5 ? vec3(0.28, 0.17, 0.09) : aHair < 2.5 ? vec3(0.78, 0.6, 0.3) : aHair < 3.5 ? vec3(0.66, 0.66, 0.68) : vec3(0.55, 0.2, 0.1);
@@ -192,7 +192,8 @@ function crowdMaterial(uni) {
         float down = min(m, 0.0) * 0.14;
         float dw = abs(mod(aAng - uWave + 3.14159, 6.28318) - 3.14159);
         float wave = max(0.0, 1.0 - dw * 5.0) * 0.55;
-        transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up + down + wave);`);
+        transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up + down + wave);
+        if (distance(instanceMatrix[3].xyz, cameraPosition) < uHide) transformed = vec3(0.0);   // a seat this close to the camera is not drawn`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHair; varying float vPart;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb = vPart > 0.5 ? vHair : (vPart < -0.5 ? diffuseColor.rgb * 0.42 : diffuseColor.rgb);');
   };
@@ -210,7 +211,7 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
   const keep = Math.min(1, per / seats.length), n = Math.max(240, Math.min(seats.length, Math.round(seats.length * keep)));
   const body = new THREE.BoxGeometry(0.46, 0.62, 0.34).translate(0, 0.4, 0), head = new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
-  const uni = { uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 } };
+  const uni = { uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
   const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a, 0xe8e2d4, 0x22262e], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
