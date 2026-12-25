@@ -70,7 +70,7 @@ export function setCasting(f, on, cast) {
 // A small chest mark on the kit (the names are the ones on the advertising boards), in white on a dark shirt and dark on a light one.
 const MARKS = ['NOVAFLEX', 'AEROLINE', 'ORBITAL', 'FJORD TEA'];
 const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
-const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'long', bun: 'long', braids: 'long', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
+const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail', bun: 'bun', braids: 'braids', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
 
 /** Dress a figure: the player's colours, hair and skin, or whites when the venue has a dress code. */
 export function dress(f, look, { whites = false, woman = false, left = false } = {}) {

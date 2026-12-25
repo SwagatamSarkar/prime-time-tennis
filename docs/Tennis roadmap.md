@@ -20,9 +20,22 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 | G | 3.7b venue signatures and crowd | done (Dec 25, 2026), 0.14.0 |
 | H | 3.8 laptop light and grade: the High tier | done (Dec 25, 2026), 0.15.0 |
 
-**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F; 0.11.1 renames Halle to Leipzig; 0.12.0 is F2; 0.13.0 is F3; 0.14.0 is step G; 0.15.0 is step H. Each later step is its own minor version.
+**Versions:** 0.9.0 (Dec 25, 2026) covers steps A to C, the floating touch stick and everything built before them; 0.10.0 covers steps D and E; 0.11.0 is step F; 0.11.1 renames Halle to Leipzig; 0.12.0 is F2; 0.13.0 is F3; 0.14.0 is step G; 0.15.0 is step H; 0.16.0 is the tied hairstyles. Each later step is its own minor version.
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
+
+## Release 4 order (Sego, Dec 25, 2026)
+The optional items come first, one branch, PR and minor version each:
+
+| Order | Work | Note |
+| --- | --- | --- |
+| R4a | Net tape flicker; map pins easier to tap on a phone | |
+| R4b | Skylines above the far stand during play | camera change: show Sego frames before merging |
+| R4c | Visual polish: wet courts and puddles, replay blur and depth of field, faces and hands, banners and screens, venue fly-down | the backlog below |
+| R4d | Balance: computer winners (about 21%, target 25%) and the lob | **moves the sim: numbers to Sego first** |
+| R4e | 4.1 tutorial and ball machine, then 4.2 learning opponents (**numbers first**), then 4.3 career | |
+
+Sego's hand play is still wanted; this order was chosen without waiting for it. Not in scope unless asked: mixed doubles, a different body shape for women.
 
 ## Flagship means (all must hold)
 1. A new player serves and holds a five-shot rally in their first session, on phone or laptop.
