@@ -13,7 +13,7 @@ Updated Dec 23, 2026. This is the working list for the tennis upgrade; the reaso
 | B | Replay side view frames the hitter and the ball | done (Dec 25, 2026) |
 | C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in CHANGELOG) | done (Dec 25, 2026) |
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | done (Dec 25, 2026) |
-| E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | todo |
+| E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | done (Dec 25, 2026) |
 | F | Recorded CC0 sounds | todo |
 | G | 3.7b venue signatures and crowd | todo |
 | H | 3.8 laptop light and grade | todo |
@@ -58,7 +58,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.3 | Replay director with ball trace, shot placement and rally charts | cricket replay | no | done Dec 24, 2026 (trace, bounce rings, rally chart, overhead angle, Shot or Point and speed chooser, reduced motion, phone bar) |
 | 3.4 | Commentary (caller and analyst, text; Off, Key moments, Full; no repeat in a set) | cricket `commentary.js` | no | done Dec 24, 2026 (`src/commentary.js`, pure; Settings row; two-line card in the caption slot; tests 104) |
 | 3.5 | Umpire calls, crowd that follows pressure, recorded CC0 sounds | cricket `crowdaudio.js` | no | built (no sound files yet) |
-| 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | todo |
+| 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | done Dec 25, 2026 (step E: short aerial intro, one-card breaks behind a wipe, winner with the cup and one result card; `tools/cutshots.cjs`) |
 | 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | done Dec 24, 2026 (four events: Palm Springs, Monte Carlo, Tokyo indoor, Halle; engine terrain backdrops; picker with surface chips, world map and region zoom; see CHANGELOG, Slice 3.7) |
 | 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | todo; plan and ask first |
 | 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
@@ -117,7 +117,7 @@ Unforced errors at most 50% of points (today 74%), winners at least 25% (today 1
 
 ## Open questions for Sego (defaults shown; none blocks 1.1 to 1.3)
 1. ~~Golfer's face~~ decided Dec 23, 2026: at the start of R2, before 2.1 (see Decisions).
-2. ~~Figure-size cap~~ set in 1.2 (260 px); the over-cap close-ups are exempt in the test, with reasons, until 3.3 and 3.6.
+2. ~~Figure-size cap~~ set in 1.2 (260 px); the over-cap close-ups were removed in 3.6; only the two close serve views stay exempt.
 3. ~~Sim changes~~ decided Dec 23, 2026: each is brought with numbers first (see Decisions).
 4. **Cricket extraction (engine phase 2) and golf's season code into the engine.** Not needed for tennis; default: leave open, revisit after R2.
 5. **Golf hand play.** Still owed by Sego; golf stays frozen meanwhile.

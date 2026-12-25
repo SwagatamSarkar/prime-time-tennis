@@ -208,7 +208,7 @@ const HELD = {
   stand: (o) => { HELD.idle(o, 0, { phase: 0 }); },
   ready: (o, t, f) => { Object.assign(o, { hipsY: 0.76 + Math.sin(t * 3 + f.phase) * 0.012 }); },
   celebrate: (o, t, f) => { const w = Math.sin(t * 7 + f.phase) * 0.12, h = Math.abs(Math.sin(t * 5 + f.phase)); Object.assign(o, { hipsY: 0.88 + 0.05 * h, pitch: -0.18, gx: -0.3 + w, gy: 2.1, gz: 0.1, dx: 0, dy: 1, dz: 0.1, nx: 1, ny: 0, nz: 0, two: 0, lx: 0.3 - w, ly: 2.05, lz: 0.1, frx: -0.2, flx: 0.2, fry: 0.03 * h, fly: 0.03 * (1 - h) }); },
-  trophy: (o) => { Object.assign(o, { hipsY: 0.88, pitch: -0.08, gx: -0.2, gy: 1.9, gz: 0.2, dx: 0, dy: 1, dz: 0, two: 0, lx: 0.2, ly: 1.9, lz: 0.2, frx: -0.18, flx: 0.18 }); },
+  trophy: (o) => { Object.assign(o, { hipsY: 0.88, pitch: -0.08, gx: -0.2, gy: 1.46, gz: 0.42, dx: 0, dy: 1, dz: 0, two: 0, lx: 0.2, ly: 1.46, lz: 0.42, frx: -0.18, flx: 0.18 }); },
   dejected: (o) => { Object.assign(o, { hipsY: 0.86, pitch: 0.4, gx: -0.26, gy: 0.62, gz: 0.08, dx: 0, dy: -1, dz: 0.1, nx: 1, ny: 0, nz: 0, two: 0, lx: 0.26, ly: 0.65, lz: 0.05, frx: -0.14, flx: 0.14, frz: 0, flz: 0 }); },
   bow: (o) => { Object.assign(o, { hipsY: 0.88, pitch: 0.6, gx: -0.26, gy: 0.7, gz: 0.05, two: 0, lx: 0.26, ly: 0.7, lz: 0.05, frx: -0.14, flx: 0.14, frz: 0, flz: 0 }); },
   wave: (o, t) => { const w = Math.sin(t * 6); Object.assign(o, { hipsY: 0.88, pitch: 0.0, gx: -0.38 + 0.1 * w, gy: 2.0, gz: 0.1, dx: -0.2, dy: 1, dz: 0, two: 0, lx: 0.26, ly: 0.75, lz: 0.05, frx: -0.14, flx: 0.14, frz: 0, flz: 0 }); },

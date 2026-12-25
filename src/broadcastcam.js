@@ -8,12 +8,14 @@ export const SEE = { halfX: 6.4, nearZ: 15.2, farZ: -14.6, top: 2.6 };
 // The tighter box for a serve on a tall (portrait) screen, where the width is what limits the frame: both players stand within 1.5 m of the centre mark at the
 // toss, so the sides can come in. The lens eases back out to SEE once the ball is hit (src/director.js).
 export const SEE_SERVE = { halfX: 3.4, nearZ: 14.2, farZ: -14.2, top: 3.2 };
+/** Where the winner stands with the cup at the end of a match (x, y, z): stage.js places them there and director.js's `winner` shot looks at it. */
+export const WINNER_SPOT = [0, 0, 4];
 /** A screen this tall and narrow (width / height) gets the serve frame. */
 export const PORTRAIT = 0.85;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.
 // Seats closer than this to the camera (metres) are not drawn while one of these shots is up.
 export const NEAR_SEATS = 30;
-export const nearSeatsHidden = (shot, aspect) => (aspect < PORTRAIT && ['broadcast', 'broadcastServe', 'replaySide'].includes(shot) ? NEAR_SEATS : 0);
+export const nearSeatsHidden = (shot, aspect) => (aspect < PORTRAIT && ['broadcast', 'broadcastServe', 'replaySide', 'winner'].includes(shot) ? NEAR_SEATS : 0);
 // Safe margins as a fraction of the screen: top, bottom, each side (the score bug sits top-left, the shot buttons bottom-centre).
 export const MARGIN = { top: 0.06, bottom: 0.1, side: 0.04 };
 
