@@ -17,6 +17,6 @@ test('every manifest row points at a file that exists, except those marked as ad
 });
 test('every third-party file is credited in CREDITS.md as CC0', () => {
   const credits = readFileSync('public/assets/CREDITS.md', 'utf8');
-  for (const f of rows.filter((r) => /\/(tex|sky)\//.test(r))) assert.ok(credits.includes(f.replace('public/assets/', '')), f + ' is not in CREDITS.md');
+  for (const f of rows.filter((r) => /\/(tex|sky|sfx)\//.test(r))) assert.ok(credits.includes(f.replace('public/assets/', '')), f + ' is not in CREDITS.md');
   assert.match(credits, /CC0/);
 });

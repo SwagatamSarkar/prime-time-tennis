@@ -1,18 +1,18 @@
 # Project State: Prime Time Tennis
 
-**Current version:** app v0.10.0 (engine pin v0.15.0). R1 and R2 are built; R3 has splash, menu, replays, commentary, crowd and umpire calls, eight venues and the short cutscenes (3.6, step E, Dec 25, 2026); recorded sounds, 3.7b venue signatures and 3.8 laptop polish are left. The outside review of Dec 24 put release 4 on hold: the current order is in `docs/Tennis roadmap.md`, "Current order". No release gate is closed until Sego's hand play.
+**Current version:** app v0.11.0 (engine pin v0.15.0). R1 and R2 are built; R3 has splash, menu, replays, commentary, crowd and umpire calls, eight venues and the short cutscenes (3.6, step E, Dec 25, 2026); the recorded sounds (step F) are in but not yet judged by ear; more venues, 3.7b venue signatures and 3.8 laptop polish are left. The outside review of Dec 24 put release 4 on hold: the current order is in `docs/Tennis roadmap.md`, "Current order". No release gate is closed until Sego's hand play.
 **Goal:** a TV-broadcast-style 3D tennis game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag in `package.json`), brought to cricket's standard.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Players and venues are fictional (generic names, no real logos).
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md`, the top of `CHANGELOG.md`, and the roadmap.
-2. `npm install --allow-git=all && npm test` (123 pass).
+2. `npm install --allow-git=all && npm test` (127 pass).
 3. Skim `src/main.js` (browser side), `src/game.js` (the pure sim) and the module you will change.
 4. A sim change moves the fingerprints: put before and after numbers in the PR and CHANGELOG (Sego, Dec 25, 2026: merge without asking once CI is green).
 
 ## Architecture
 Pure (no three.js, no DOM, seeded through the engine's `core/rng.js`, fixed step 120 Hz, tested): `physics.js` (ball flight, spin, bounce by surface, shot solver), `rules.js` (scoring, tie-breaks, win probability, pressure), `game.js` (the `Match` sim, the AI, the human-error model, challenges, `simulate`), `tour.js` (Grand Slam tour), `courts.js` (venues, surfaces), `roster.js` (16 players, difficulty), `look.js`, `shareplay.js`, `states.js`, `level.js` (the one difficulty setting, the timing word, the landing point), `commentary.js` (caller and analyst lines from events, the score and the stats; Off, Key moments, Full; no repeat in a set).
-View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `rigfigures.js` (figures on the engine rig, posed from key frames, with a level of detail per role and tier: `figureLods` in `stage.js`; the ball is `ball.js`), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic, replay), `replaymode.js` (replay pace, camera choice and the side view's framing), `touchstick.js` (the floating thumb stick's maths), `scenes.js` (cutscene lengths, the wipe, the changeover's stat), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics, the caption and the two-line commentary card), `aids.js` (landing marker, contact ring, timing word), `audio.js`.
+View only (the sim never reads them): `view.js` (arena, roof, crowd), `skyline.js`, `rigfigures.js` (figures on the engine rig, posed from key frames, with a level of detail per role and tier: `figureLods` in `stage.js`; the ball is `ball.js`), `stage.js` (per-frame staging), `director.js` (camera shots and modes: broadcast, gameplay, classic, replay), `replaymode.js` (replay pace, camera choice and the side view's framing), `touchstick.js` (the floating thumb stick's maths), `scenes.js` (cutscene lengths, the wipe, the changeover's stat), `broadcastcam.js` (the pure maths of the still Broadcast camera), `broadcast.js` (TV graphics, the caption and the two-line commentary card), `aids.js` (landing marker, contact ring, timing word), `audio.js` (the sample pack and the synth fallbacks), `footwork.js` (slides and squeaks, pure).
 Venues: `courts.js` holds `VENUES` (the four slams: the tour and the daily match use only these) and `EVENTS` (four circuit events, generic names; `ALL_VENUES` is both); `venuemap.js` (pure) is the picker's world map and region views.
 The splash path (`splash.js`) and the menu screens, key rules and venue cards (`menuscreens.js`) are pure too. Browser: `main.js` (loop, input incl. touch stick, gamepad via the engine's `core/pad.js`, `body.touch` phone layout in `index.html`, screens, cutscenes, quality tiers; debug hook `window.__tennis` with `m`, `state`, `camera`, `until(fn)`, `step(n)`), `index.html` (HUD and menu).
 
@@ -32,7 +32,7 @@ The splash path (`splash.js`) and the menu screens, key rules and venue cards (`
 ## Rules that bind the work
 - A visual change must not move the fingerprints. If `tools/fingerprints.mjs` reports a change you did not mean, you changed play. Change the sim first, record baselines after, looks last.
 - Import the engine by package name; engine changes go in the engine repo, then a tag, then a pin bump here. Never push a `file:` dependency.
-- Third-party assets only if CC0 and listed in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md` (rule 3 in `CLAUDE.md`, `test/assets.test.js`); since slice 2.2 two grain textures ship (167 KB). Everything else is drawn in code.
+- Third-party assets only if CC0 and listed in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md` (rule 3 in `CLAUDE.md`, `test/assets.test.js`); since slice 2.2 two grain textures ship (167 KB), and since step F 17 sound files (164 KB). Everything else is drawn or synthesised in code.
 - Feature branch, PR, wait for all CI checks, merge with `gh pr merge N --merge`. Never push to `main`. Never touch the cricket repo; golf is frozen (bug fixes only).
 
 ## Not verified (carried forward)

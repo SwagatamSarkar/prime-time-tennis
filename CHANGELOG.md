@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0: recorded sounds (step F, Dec 25, 2026)
+Sound only; sim untouched (fingerprints match).
+- 17 CC0 recordings from Freesound (164 KB): three racket hits and a serve, three bounces, shoe squeaks, a slide, a stadium murmur, applause, a cheer, a gasp, an "ooh" and a groan. Sources and cuts are in `public/assets/CREDITS.md`.
+- A recording replaces the synth layer where it has loaded; the synth is still the fallback, and still does the net, calls, chimes, stings, rain and thunder.
+- One bounce and one slide stand for three surfaces, filtered and levelled per surface (`SURFACE_TONE` in `src/audio.js`).
+- New: you hear a squeak (hard) or a slide (clay, grass) on a hard stop or change of direction (`src/footwork.js`).
+- The crowd murmur loops under the synth bed and follows match pressure and suspense.
+- The smoke run now checks that every file in the pack loads and decodes.
+- **Not verified:** nothing was listened to. The recordings were chosen from their waveforms and spectrograms, so the choice, the levels, the loop and the mix all need ears, on a phone and a laptop. Safari and iOS decoding.
+
 ## 0.10.0 (Dec 25, 2026)
 The cutscenes (step E) and the phone setup screen (step D), both below, released together, with a docs pass.
 - The game's build number now comes from `package.json`. It had stayed at 0.7.0, so share links and the daily match carried the wrong build. Today's daily match changes once with this.

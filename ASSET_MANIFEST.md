@@ -9,9 +9,26 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 | `public/assets/CREDITS.md` | Credits for the files below | Own work | n/a | people |
 | `public/assets/tex/grass-court.jpg` | Grass colour map, 512 px, a fine-grain detail layer on the grass court | ambientCG Grass001 | CC0 | `src/view.js` (`detailTexture`) |
 | `public/assets/tex/clay-court.jpg` | Dry earth colour map, 512 px, a fine-grain detail layer on the clay court | ambientCG Ground054 | CC0 | `src/view.js` (`detailTexture`) |
+| `public/assets/sfx/hit-1.mp3` | Racket hit, variant 1 | Freesound 338122 by jacklilley (https://freesound.org/s/338122/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/hit-2.mp3` | Racket hit, variant 2 | Freesound 338122 by jacklilley (https://freesound.org/s/338122/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/hit-3.mp3` | Racket hit, variant 3 | Freesound 338122 by jacklilley (https://freesound.org/s/338122/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/serve.mp3` | Serve | Freesound 710041 by kletton97 (https://freesound.org/s/710041/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/bounce-1.mp3` | Ball bounce, variant 1 | Freesound 788264 by amsaenz03 (https://freesound.org/s/788264/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/bounce-2.mp3` | Ball bounce, variant 2 | Freesound 788264 by amsaenz03 (https://freesound.org/s/788264/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/bounce-3.mp3` | Ball bounce, variant 3 | Freesound 788264 by amsaenz03 (https://freesound.org/s/788264/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/slide.mp3` | Slide on clay and grass | Freesound 504383 by Joao_Janz (https://freesound.org/s/504383/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/squeak-1.mp3` | Shoe squeak, variant 1 | Freesound 88502 by shakaharu (https://freesound.org/s/88502/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/squeak-2.mp3` | Shoe squeak, variant 2 | Freesound 88502 by shakaharu (https://freesound.org/s/88502/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/squeak-3.mp3` | Shoe squeak, variant 3 | Freesound 88502 by shakaharu (https://freesound.org/s/88502/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/crowd-bed.mp3` | Crowd murmur loop | Freesound 381367 by FunWithSound (https://freesound.org/s/381367/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/applause.mp3` | Applause | Freesound 57587 by cognito perceptu (https://freesound.org/s/57587/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/cheer.mp3` | Cheer and applause | Freesound 455659 by kyles (https://freesound.org/s/455659/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/gasp.mp3` | Crowd gasp | Freesound 635110 by RadioCounseling (https://freesound.org/s/635110/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/ooh.mp3` | Crowd "ooh" | Freesound 870652 by CHallSmith (https://freesound.org/s/870652/) | CC0 | `src/audio.js` |
+| `public/assets/sfx/groan.mp3` | Crowd groan | Freesound 124996 by phmiller42 (https://freesound.org/s/124996/) | CC0 | `src/audio.js` |
 
 ## Bundled libraries
 Three.js (MIT) and the Prime Time engine (own work, all rights reserved) are bundled into the JavaScript.
 
 ## Not assets (generated at runtime)
-Courts (painted onto a canvas in `src/view.js`), the stadium, crowd, skies and skylines (`src/view.js`, `src/skyline.js`), figures (the engine's rig), sounds (synthesised in `src/audio.js`), splash and UI are produced by code in `src/`.
+Courts (painted onto a canvas in `src/view.js`), the stadium, crowd, skies and skylines (`src/view.js`, `src/skyline.js`), figures (the engine's rig), the other sounds (net, calls, chimes, stings, rain, thunder, and a synth fallback for each recording; `src/audio.js` and the engine), splash and UI are produced by code in `src/`.
