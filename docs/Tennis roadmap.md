@@ -4,6 +4,22 @@ Updated Dec 23, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
 
+## Current order (outside review, Dec 24, 2026; supersedes the order below)
+`docs/Prime Time Tennis independent review.md`: **do not start release 4 yet.** One branch and PR each, merged when CI is green (Sego, Dec 25, 2026).
+
+| Step | Work | Status |
+| --- | --- | --- |
+| A | Lob defence, lob-only and reference players in CI | done (Dec 25, 2026) |
+| B | Replay side view frames the hitter and the ball | todo |
+| C | Aiming, hold-for-power and flat shots rebalanced (sim change; numbers in the PR) | todo |
+| D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | todo |
+| E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | todo |
+| F | Recorded CC0 sounds | todo |
+| G | 3.7b venue signatures and crowd | todo |
+| H | 3.8 laptop light and grade | todo |
+
+Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
+
 ## Flagship means (all must hold)
 1. A new player serves and holds a five-shot rally in their first session, on phone or laptop.
 2. Points are decided by choices and pressure more than by random errors.

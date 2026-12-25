@@ -1,5 +1,22 @@
 # Changelog
 
+## Lob defence (first fix from the outside review, Dec 24, 2026)
+**Sim change** (fingerprints and `tools/balance.baseline.json` re-recorded). Lobbing every ball beat the computer at every level. The cause: it planned to meet a lob about 18 m from the net but cannot move past 16 m, so it swung 1.7 to 2.6 m short (251 misses in 655 lobs at Pro; now 0 in 691).
+- The computer no longer plans a contact it cannot stand at, or one after the second bounce.
+- It takes a bounced ball up to 2.5 m (was 1.75 m), and smashes only from inside 10 m.
+- The human's movement help, reach and swing are unchanged.
+- **`tools/habits.mjs`:** scripted players that keep one habit; `--check` (now in CI) fails unless lob-only wins less than plain topspin at all three levels. `test/lob.test.js` (2).
+
+| Points won by the scripted player (60 matches each) | Easy | Standard | Pro |
+| --- | --- | --- | --- |
+| Plain topspin, before / after | 59% / 59% | 48% / 47% | 28% / 28% |
+| Lob only, before / after | 80% / 49% | 88% / 26% | 75% / 17% |
+| Lob only on clay, before / after | 74% / 46% | 78% / 27% | 65% / 17% |
+| Lob only on grass, before / after | 65% / 51% | 58% / 28% | 40% / 19% |
+
+Computer against computer barely moves (rallies 6.26 to 6.26 shots a point at Pro; Paris first serve 67.1% to 69.2%).
+- **Not verified:** hand play. Lob may now be too weak: it wins about as little as drop shots only.
+
 ## Slice 3.5: crowd that follows the moment, umpire and line-judge calls, a place for recorded sounds
 View and sound only; sim untouched (fingerprints 42 of 42, determinism clean, tests 111). Plan agreed with Sego (Dec 24, 2026). Also: the top-down replay screenshot is gone from the README (and `docs/screenshots/replay-paris.jpg`).
 - **`src/crowdaudio.js` (pure):** `reaction(kind, ctx)` turns a moment (point by reason and rally length, game and break, set, match, a pressure point before the serve, fault, net cord, long rally, big serve, a close line call, a challenge verdict) into steps (cheer level, clap, groan, gasp, ooh, suspense swell, CrowdMood kind); `perform` plays them. Louder for the human's player (1), `AWAY_SCALE` 0.55 for the other side, `NEUTRAL_SCALE` 0.85 in watch mode; a tight match (`R.leverage`) lifts levels by up to 15%. The deciding point of a set or match is always big. The ad hoc `goodFor`, `mood.hit` and `sound.cheer/clap/groan` calls in `main.js` now go through one `crowd()` helper. New: an "ooh" on a net cord and a long rally, a gasp and ooh on a line call within 5 cm, a groan on a lost challenge, a suspense swell before break, set and match points.

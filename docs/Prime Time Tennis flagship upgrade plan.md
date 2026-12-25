@@ -53,7 +53,7 @@ Four releases, one slice per session and one branch per slice. Do not start a re
 
 *Diagram: Play comes before presentation (tennis release plan · 4 releases, 3 gates)*
 
-+ R1: playable and readable · Camera, phone, timing, balance, checks
++ R1: playable and readable (highlighted) · Camera, phone, timing, balance, checks
 + Gate: you enjoy a set on phone
 + R2: looks the part · Shared figure rig, venues, lighting
 + Gate: frames and frame rate pass
@@ -94,6 +94,53 @@ The new front end follows cricket’s style and arrives in release 3, once play 
 - **Quick start:** one tap from the home screen replays your last match setup.
 - **Commentary:** two voices, a caller and an analyst, as on-screen text. Lines cover serves, winners, errors, long rallies, break and match points, momentum and player styles.
 - **Commentary rules:** no line repeats within a set, nothing covers play, and settings offer Off, Key moments or Full. Browser speech stays optional.
+
+## Visuals and cutscenes (added Dec 24, 2026)
+
+Tennis should borrow cricket’s approach: keep people at broadcast distance, and give each venue a skyline and a mood you can see from the match camera. Richer effects go on laptops, with a lighter version on phones.
+
+| Area | What to change | Phone |
+| --- | --- | --- |
+| Players | Pull the intro and reaction close-ups back to mid-distance. Give each player a distinct build, headwear and kit pattern. Add clear reactions: fist pump, head drop, racket tap. | Same; test an outline if players get lost |
+| Venues | Make landmarks and skylines show above the far stand. Give each venue one signature: Melbourne evening session, Paris clay marks and dust, London roof closing, New York floodlit night. | Fewer background objects |
+| Crowd | Seated shapes with heads and arms in blocks of colour. Stand on big points, hush before the serve, clap after long rallies. | Keep today’s count, simpler motion |
+| Light | Add the engine’s bloom and colour grade, which golf already uses. Add floodlight glow at night and longer shadows at dusk. | Off |
+| Sound | Add CC0 recordings: hits per surface, slides, crowd bed, gasps and applause. | Same files, fewer layers |
+
+**Cutscene overhaul: short and clean (your choice, Dec 24, 2026).** Recorded frames show the current scenes need rebuilding. Players walk into the lens, the camera holds on an empty chair, and close-ups show still, jointed figures. Replace them with a few distant shots and clear graphics.
+
+| Scene | New version | Remove | Length |
+| --- | --- | --- | --- |
+| Intro | One aerial of the venue with the title and matchup, then both players at their baselines with name cards | Sky pan and close-ups | 6 s or less |
+| Changeover | Stay on a wide view, show the score and one stat, swap ends behind a wipe | Bench and crowd shots | 3 s or less |
+| Set break | Wide view with one stats card | Bench shots | 4 s or less |
+| Match end | Winner celebrates at mid-distance, trophy held in both hands, one result card with stats | Separate score and stats screens | 8 s or less |
+
+Rules for every scene:
+
+- No figure larger than the in-play size cap, with no exemptions.
+- No camera near a player who is walking.
+- Any line-call review finishes before the match-end scene starts. It overlapped in my recording, possibly because I fast-forwarded the match.
+- One tap skips, and the skip hint does not cover buttons.
+
+Build in this order, after the lob and replay fixes:
+
+1. Cutscene overhaul (3.6).
+2. Sound, because the sample pack is empty.
+3. Venue signatures and crowd (a new slice, 3.7b).
+4. Laptop light and grade (3.8).
+
+Prompt for Claude Code:
+
+```text
+Slice 3.6, one branch. Rebuild the cutscenes as "short and clean", following
+the table in the upgrade plan: introScene, breakScene and overScene in
+src/main.js and the shots in src/director.js. No new acted animation and no
+sim changes. No figure may exceed the in-play size cap; remove the close-up
+exemptions. Show me a frame sheet of every scene before merging.
+```
+
+Judge each scene on frame sheets and then on your phone. I watched the intro, changeover and match end as frame sequences in software rendering, without sound; I did not capture the set break.
 
 ## Documentation
 

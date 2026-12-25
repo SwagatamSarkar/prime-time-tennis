@@ -26,6 +26,8 @@ export const PACE_ERR = 0.4;
 export const paceErr = (speed) => 1 + PACE_ERR * clamp(((speed || 25) - 24) / 30, 0, 1);
 /** Slice 1.6: pressure counts for more in the error model (break point 0.65 -> 3.9). Display (crowd, graphics) still reads the plain leverage. */
 export const PRESSURE_GAIN = 6;
+/** Lob defence (outside review, Dec 24): the AI meets a bounced ball up to this height, smashes it only from inside this distance, and never plans to stand deeper than it can. */
+export const AI_HIGH = 2.5, AI_SMASH_Z = 10, DEEPEST = 16;
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
 export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
@@ -390,11 +392,11 @@ export class Match {
     const reachMax = 1.45 + bonus + (side === 'fh' ? 0.15 : -0.05);
     const y = b.y;
     const volley = b.bounces === 0 && !b.serve;
-    const high = y > 2.0;
+    const high = y > 2.0 && (pl.human || volley || Math.abs(b.z) < AI_SMASH_Z);   // a deep, high bounced ball is a groundstroke for the AI: no smash from behind the baseline
     let kind = sw.kind;
     if (high && (kind === 'flat' || kind === 'topspin' || kind === 'smash')) kind = 'smash';
     else if (volley && (kind === 'topspin' || kind === 'flat' || kind === 'slice')) kind = pl.style.volley > 0 || Math.abs(pl.z) < 6 ? 'volley' : kind;
-    const reachable = mine && bouncesMine <= 1 && dist <= reachMax && y > 0.1 && y < (kind === 'smash' ? 3.2 : 2.3) && !(b.serve && b.bounces === 0);
+    const reachable = mine && bouncesMine <= 1 && dist <= reachMax && y > 0.1 && y < (kind === 'smash' ? 3.2 : pl.human ? 2.3 : AI_HIGH + 0.35) && !(b.serve && b.bounces === 0);
     sw.hitKind = kind; pl.anim.side = side; pl.anim.mode = kind === 'smash' ? 'smash' : kind === 'volley' ? 'volley' : side;
     if (!reachable) { this.emit('whiff', { player: pl.idx, dist, mine, tms: sw.tm.tms, dlat: sw.tm.dlat }); return; }
     // quality: spacing, height, running, and how hard the ball came
@@ -523,7 +525,7 @@ export class Match {
   /** A ball is coming to `pl`: where and when will they meet it? */
   planFor(pl) {
     const path = this.path, end = pl.end, dt = path.dt;
-    const tb = path.bounces.find((b) => b.z * end > 0);
+    const tb = path.bounces.find((b) => b.z * end > 0), tb2 = tb && path.bounces.find((b) => b.t > tb.t);
     let best = null, prevY = path.ys[0];
     const react = pl.human ? 0.12 : (TUNE.react ?? 0) + clamp(0.30 - 0.15 * pl.r.ret, 0.1, 0.35) * (1 + (this.diff.skill < 0 ? 0.3 : 0));
     pl.react = react;
@@ -533,10 +535,12 @@ export class Match {
       if (z * end < 0.4) continue;
       const bounced = tb && t >= tb.t;
       if (!bounced) { if (!canVolley || this.ball.serve) continue; if (y < 0.45 || y > 2.6) continue; }
-      else if (y > 1.75 || y < 0.22) continue;
+      else if (y > (pl.human ? 1.75 : AI_HIGH) || y < 0.22) continue;
+      if (!pl.human && tb2 && t >= tb2.t) break;                                  // gone: it has bounced twice
       const need = Math.hypot(x - pl.x, z - pl.z), can = pl.vmax * (TUNE.run ?? 0.85) * Math.max(0, t - react) + (TUNE.slack ?? 0.5);
-      const ideal = (y > 2.0 ? 2.3 : 0.95);
-      let cost = Math.abs(y - ideal) * 0.9 + t * 0.12 + (bounced && asc && y > 0.9 ? 0.0 : 0) + (need > can ? 3 + (need - can) : 0);
+      const ideal = (y > 2.0 && (pl.human || !bounced || Math.abs(z) < AI_SMASH_Z) ? 2.3 : 0.95);
+      const past = pl.human ? 0 : Math.max(0, Math.abs(z + end * 0.3) - DEEPEST);   // the AI cannot stand behind the fence
+      let cost = Math.abs(y - ideal) * 0.9 + t * 0.12 + (bounced && asc && y > 0.9 ? 0.0 : 0) + (need > can ? 3 + (need - can) : 0) + (past > 0 ? 3 + past * 2 : 0);
       if (bounced && asc && tb && this.apexAfter(path, tb.t) > 1.35) cost += 0.45;
       if (!best || cost < best.cost) best = { t, x, y, z, cost, volley: !bounced, asc };
     }
