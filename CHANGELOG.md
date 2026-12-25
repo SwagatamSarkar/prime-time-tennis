@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0: High graphics for laptops (step H, 3.8, Dec 25, 2026)
+View only; fingerprints match (90 of 90). Standard and the phone tier are unchanged.
+- **Settings, Graphics: Standard or High** (not offered on a phone; saved; Standard until you choose).
+- **High:** bloom and a colour grade by time of day, with the exposure lifted so stands and corners are not darker than on Standard; a sun shadow twice as fine each way with a softer edge; a shadow under the net; a glow round the floodlight banks and a faint cone under each when the lights are on (New York keeps the strongest glare); the 9,000 crowd and sharper court that `?quality=high` already had. The net tape is greyed a little under lights so it does not glow.
+- **Speed (Apple M2, 1470x830, device ratio 2, headless):** Standard about 8 ms a frame, High about 12. High draws at 1.5 pixels per CSS pixel with FXAA; at 2 with 4x anti-aliasing it took 31 to 34 ms. The net mesh reads smoother than on Standard.
+- Engine pin v0.17.1 (`createPost` takes `maxRatio`, `samples` and `fxaa`).
+- **Seen on frames:** the glow and cones show in the wider shots (the splash above all), not from the match camera.
+- **Not verified:** High in real play on a screen (motion, how the grade feels, full-screen or external-monitor frame rate), other graphics chips. One software-rendered test run lost the WebGL context twice on High and recovered; five runs on the M2 lost none.
+
 ## 0.14.1: fewer oohs, a tighter intro (Dec 25, 2026)
 From Sego's play on a phone ("the sounds are good"; "too much oohs"; "the opening cutscene does not look good"). View and sound only; fingerprints match.
 - **Oohs:** none on a first-serve fault or a close call (the gasp stays); in a long rally one at the 16th shot, not on every shot from the 14th. A net cord still draws one.

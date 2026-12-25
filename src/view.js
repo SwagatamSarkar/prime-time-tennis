@@ -261,7 +261,15 @@ function buildFlashes(venue, tier, look, rnd, uTime) {
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
 }
 // ------------------------------------------------------------ the court furniture
-function buildNet(venue) {
+/** High only: the soft dark strip a net leaves on the court under it. */
+function netShade() {
+  const cv = canvas(4, 64), g = cv.getContext('2d'), r = g.createLinearGradient(0, 0, 0, 64);
+  r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.5, 'rgba(0,0,0,0.38)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 4, 64);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * NET_HALF, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.004; return m;
+}
+function buildNet(venue, dim = false) {   // `dim`: High under lights greys the tape a little, or the bloom turns it into a neon tube
+  const white = dim ? 0xd4d4d4 : 0xf6f6f6;
   const grp = new THREE.Group(), N = 40, pos = [], uv = [], idx = [], H = COURT.postH;
   for (let i = 0; i <= N; i++) { const x = -NET_HALF + i * (2 * NET_HALF / N), h = netHeight(x); pos.push(x, 0.0, 0, x, h, 0); uv.push(x * 4, 0, x * 4, h * 4); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
@@ -269,8 +277,8 @@ function buildNet(venue) {
   // tape on the top, and the centre strap
   const tp = [], ti = []; for (let i = 0; i <= N; i++) { const x = -NET_HALF + i * (2 * NET_HALF / N), h = netHeight(x); tp.push(x, h - 0.07, 0, x, h + 0.01, 0); if (i < N) { const a = i * 2; ti.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setIndex(ti);
-  grp.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xf6f6f6, side: THREE.DoubleSide })));
-  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.06, netHeight(0)), new THREE.MeshBasicMaterial({ color: 0xf6f6f6, side: THREE.DoubleSide })); strap.position.set(0, netHeight(0) / 2, 0.002); grp.add(strap);
+  grp.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: white, side: THREE.DoubleSide })));
+  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.06, netHeight(0)), new THREE.MeshBasicMaterial({ color: white, side: THREE.DoubleSide })); strap.position.set(0, netHeight(0) / 2, 0.002); grp.add(strap);
   const postM = new THREE.MeshLambertMaterial({ color: 0x20242a });
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, H + 0.04, 8), postM); p.position.set(s * (NET_HALF + 0.03), (H + 0.04) / 2, 0); grp.add(p); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.4, 0.13), new THREE.MeshLambertMaterial({ color: venue.look.trim })); pad.position.set(s * (NET_HALF + 0.03), 0.2, 0); void pad; }
   return grp;
@@ -319,7 +327,18 @@ function buildChairs(venue) {
   return grp;
 }
 
-function buildLights(venue, look) {
+/** High only: a faint cone of light under a bank, brightest at the lamps and gone before it reaches the court. */
+const CONE = { len: 20, top: 1.4, bottom: 6.5 };
+function lightCones(spots) {
+  const geo = new THREE.CylinderGeometry(CONE.top, CONE.bottom, CONE.len, 16, 1, true).translate(0, -CONE.len / 2, 0).rotateX(-Math.PI / 2);   // its mouth at the origin, pointing +z
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA = position.z / ${CONE.len.toFixed(1)}; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: 'varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.0); float a = 0.16 * soft * pow(clamp(1.0 - vA, 0.0, 1.0), 2.0); gl_FragColor = vec4(vec3(1.0, 0.95, 0.82) * a, a); }',
+  });
+  return spots.map(([x, y, z]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.lookAt(0, 0, 0); return m; });
+}
+function buildLights(venue, look, tier) {
   const grp = new THREE.Group(), on = look.lights, tiers = tiersFor(venue), t = tierGeom(tiers - 1), A = t.A1 + 3.4, B = t.B1 + 3.4, y = t.y1 + 6.4;
   const glow = new THREE.MeshBasicMaterial({ color: on > 0.3 ? 0xfff6d8 : 0x9aa0a8 }), steel = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
   const rg = ring(A, B, 240), n = 22;
@@ -327,10 +346,12 @@ function buildLights(venue, look) {
     const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel); post.position.set(x, y - 3, z); grp.add(post);
   }
-  if (venue.signature === 'floodlights' && on > 0.3) {             // New York's floodlit night: a glare round every bank
-    const mat = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xfff0c8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    for (let i = 0; i < n; i++) { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(17, 11, 1); grp.add(s); }
+  const loud = venue.signature === 'floodlights';
+  if ((loud || tier === 'high') && on > 0.3) {                      // New York's floodlit night: a glare round every bank (High: a smaller one at every venue with lights on)
+    const mat = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xfff0c8, transparent: true, opacity: loud ? 0.55 : 0.26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    for (let i = 0; i < n; i++) { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(loud ? 17 : 12, loud ? 11 : 8, 1); grp.add(s); }
   }
+  if (tier === 'high' && on > 0.3) grp.add(...lightCones(Array.from({ length: n }, (_, i) => { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len); return [x * 0.985, y, z * 0.985]; })));
   return grp;
 }
 
@@ -478,7 +499,8 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const look = venue.signature === 'evening' && time === 'night' && weather === 'clear' ? { ...base, mid: 0x1b1f48, horizon: 0x8a4058, fog: 0x2c1e34 } : base, grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
-  grp.add(buildNet(venue), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look));
+  grp.add(buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look, tier));
+  if (tier === 'high') grp.add(netShade());
   const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads);
   if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
   const fx = buildFx(venue, look); grp.add(fx.group);

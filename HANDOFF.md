@@ -1,16 +1,14 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 25, 2026, after 0.14.1 (step G plus fixes from Sego's phone play). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 25, 2026, after 0.15.0 (step H, High graphics for laptops). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0) and fewer oohs with a new intro framing (0.14.1).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) and High graphics (step H, 0.15.0, engine v0.17.1).
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
-## Next, in order (one branch, PR and minor version each)
-1. **H** 3.8 laptop light and grade (roadmap "Backlog": a High tier above Standard, off on phones; roadmap 3.8 says plan and ask first).
-
-Release 4 waits for Sego's hand play.
+## Next
+Steps A to H are done. **Release 4 waits for Sego's hand play**; nothing else is scheduled. Candidates if asked: the skylines above the far stand (camera change), the rest of the visual backlog in the roadmap, the net tape that flickers against the top of the net (seen on Standard and High).
 
 ## How Sego wants it done (Dec 25, 2026)
 - Work through the phases, merge each PR yourself once every CI check is green, delete the merged branch, update the docs, and ping only when a fresh context is needed. End a phase with a handoff prompt.
@@ -19,6 +17,8 @@ Release 4 waits for Sego's hand play.
 
 ## Sego's hand play so far
 **Phone, Dec 25 (before 0.14.1):** the recorded sounds are good. Too many oohs (fixed in 0.14.1). The opening cutscene did not look good: "only show the stadium with little of the backdrop" (read as the match intro, not the splash; changed in 0.14.1). **Ask Sego whether both are right now.**
+
+**Laptop, new in 0.15.0:** Settings, Graphics, High: does it look better, and does play stay smooth?
 
 **Still owed (phone and laptop):** does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; do the cutscenes feel short and do they skip with one tap; frame rate (`?shadows=0` against `?shadows=1`, and the fuller crowd); how the crowd stands, claps and hushes; umpire calls by ear; portrait serve view; gamepad.
 
@@ -35,6 +35,9 @@ Release 4 waits for Sego's hand play.
 - With the roof shut (indoor venues, rain) the intro is seen from under it.
 
 ## Working notes that cost time before
+- Frame time can be measured on the real GPU: headless Chromium with `--use-angle=metal --disable-gpu-vsync --disable-frame-rate-limit`, one `readPixels` a frame. Software GL (the tools' default) says nothing about speed.
+- Upgrading the engine needs `npm install --allow-git=all github:...#vX.Y.Z` (npm 12 treats the upgrade as a nested git dependency), then `npm ci` to confirm.
+- The engine tag `v0.17.0` is incomplete; use 0.17.1.
 - Judge a backdrop with `VENUES=<id> node tools/venueshots.cjs` (dev server on 5199): landmarks hide behind the city ring or the score bug at top left.
 - Order: sim changes, then baselines, then looks. A view change must not move `tools/fingerprints.mjs`.
 - Browser tools: `npm run build && npx vite preview --port 5199`, stop it afterwards, and give `replayshots.cjs` and `mobile.cjs` up to 10 minutes. CI's phone job takes about 10 minutes.
