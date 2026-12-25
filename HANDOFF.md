@@ -6,7 +6,7 @@ Last updated Dec 25, 2026, after step F (recorded sounds). Read this, then `CLAU
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), and recorded sounds (step F, 0.11.0).
 
 ## Next, in order (one branch, PR and minor version each)
-1. **F2** and **F3**: 20 venues in all (Sego, Dec 25: "some more popular venues", then "20 for parity"), six per release, as `EVENTS` in `src/courts.js`; each needs a backdrop, a look, a map pin (check Europe's crowding and the phone picker), README rows and new fingerprints (existing ones must not move). Names are invented; Sego saw this list and may change it.
+1. **F2** and **F3**: 20 venues in all (Sego, Dec 25: "some more popular venues", then "20 for parity"), six per release, as `EVENTS` in `src/courts.js`; each needs a backdrop, a look, a map pin (check Europe's crowding and the phone picker), README rows and new fingerprints (existing ones must not move). Names are invented. Sego swapped Turin, Mallorca and Newport for Moscow, Belgrade and Munich; the mix is 10 hard, 8 clay, 2 grass (offered: Munich on grass if more is wanted).
 
 | Release | City | Tournament, arena | Surface, month, session, roof | Backdrop |
 |---|---|---|---|---|
@@ -15,13 +15,13 @@ The outside review (Dec 24) said not to start release 4. Done since: lob defence
 | F2 | Rome | Seven Hills Open, Campo dei Pini | clay, May, dusk, open | umbrella pines, domes, low hills |
 | F2 | Dubai | Gulf Tennis Championships, Creekside Stadium | hard, February, night, open | desert edge, tall spire, water |
 | F2 | Shanghai | Huangpu Masters, Magnolia Court | hard, October, night, retractable | river, lit skyscrapers |
-| F2 | Turin | Alpine Season Finals, Mole Arena | hard, November, night, indoor | domed spire, snowy Alps |
+| F2 | Moscow | Winter Palace Cup, Sparrow Hills Arena | hard, October, night, indoor | onion domes, tiered towers, river, snow |
 | F3 | Barcelona | Catalan Open, Tibidabo Club | clay, April, day, open | spired skyline, hills, sea |
 | F3 | Buenos Aires | River Plate Open, Parque Palermo | clay, February, dusk, open | towers, obelisk, parkland |
 | F3 | Montreal | Laurentian Open, Mount Royal Stadium | hard, August, day, open | wooded hill, downtown, river |
 | F3 | Beijing | Northern Capital Open, Jade Court | hard, October, night, retractable | tiled roofs, towers, mountains |
-| F3 | Mallorca | Balearic Grass Open, Bahía Lawns | grass, June, day, open | bay, yachts, dry hills, palms |
-| F3 | Newport | Ocean State Open, Cliff Walk Lawns | grass, July, day, open | ocean cliffs, shingled houses, lighthouse |
+| F3 | Belgrade | Danube Open, Kalemegdan Courts | clay, April, day, open | hilltop fortress, two rivers |
+| F3 | Munich | Bavarian Open, Isar Park | clay, April, day, open | twin domed church towers, park, far Alps |
 
 2. **G** 3.7b venue signatures and crowd. **H** 3.8 laptop light and grade.
 

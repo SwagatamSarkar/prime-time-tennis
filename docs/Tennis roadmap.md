@@ -15,8 +15,8 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 | D | Phone setup screen: venue cards first, map behind a button; portrait framing and courtside figures | done (Dec 25, 2026) |
 | E | 3.6 cutscenes, "short and clean" (upgrade plan, Visuals and cutscenes) | done (Dec 25, 2026) |
 | F | Recorded CC0 sounds | done (Dec 25, 2026; needs judging by ear) |
-| F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Turin (Sego, Dec 25, 2026) | todo |
-| F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Mallorca, Newport (Sego, Dec 25, 2026) | todo |
+| F2 | Venues to 14: Miami, Madrid, Rome, Dubai, Shanghai, Moscow (Sego, Dec 25, 2026) | todo |
+| F3 | Venues to 20: Barcelona, Buenos Aires, Montreal, Beijing, Belgrade, Munich (Sego, Dec 25, 2026) | todo |
 | G | 3.7b venue signatures and crowd | todo |
 | H | 3.8 laptop light and grade | todo |
 
