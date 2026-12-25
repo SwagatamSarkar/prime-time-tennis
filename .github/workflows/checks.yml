@@ -54,6 +54,8 @@ jobs:
         run: node tools/fingerprints.mjs
       - name: Balance against tools/balance.baseline.json (point statistics inside the drift band)
         run: node tools/balance.mjs --check
+      - name: Habit players (lobbing every ball must not beat plain topspin, at any level)
+        run: node tools/habits.mjs --check 40
 
   browser:
     name: Smoke run

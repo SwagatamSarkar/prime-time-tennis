@@ -1,47 +1,47 @@
 {
  "melbourne/pro": {
-  "first": 67.3,
-  "aces": 6.4,
-  "df": 2.1,
-  "win": 24,
-  "ue": 50.2,
-  "forced": 17.4,
+  "first": 67.6,
+  "aces": 6,
+  "df": 1.7,
+  "win": 23.4,
+  "ue": 50.7,
+  "forced": 18.2,
   "spp": 6.26
  },
  "paris/pro": {
-  "first": 67.1,
-  "aces": 6.6,
-  "df": 2.8,
-  "win": 24.9,
-  "ue": 52.2,
-  "forced": 13.6,
-  "spp": 5.73
+  "first": 69.2,
+  "aces": 6.1,
+  "df": 2.5,
+  "win": 25.7,
+  "ue": 51.8,
+  "forced": 14,
+  "spp": 5.7
  },
  "london/pro": {
-  "first": 67.2,
-  "aces": 8.5,
+  "first": 67.5,
+  "aces": 8.4,
   "df": 2.1,
-  "win": 20.5,
-  "ue": 52.6,
-  "forced": 16.7,
-  "spp": 6
+  "win": 20.8,
+  "ue": 52.8,
+  "forced": 16.2,
+  "spp": 6.02
  },
  "melbourne/rookie": {
-  "first": 64.5,
-  "aces": 7.1,
-  "df": 2.1,
-  "win": 25,
-  "ue": 49.5,
-  "forced": 16.3,
-  "spp": 5.36
+  "first": 64.4,
+  "aces": 7.2,
+  "df": 2.4,
+  "win": 24.8,
+  "ue": 49.6,
+  "forced": 15.9,
+  "spp": 5.24
  },
  "melbourne/champion": {
-  "first": 72.5,
-  "aces": 5.4,
-  "df": 1.6,
-  "win": 16.3,
-  "ue": 58.8,
-  "forced": 18,
-  "spp": 7.75
+  "first": 71.8,
+  "aces": 5.6,
+  "df": 2,
+  "win": 16.5,
+  "ue": 57.3,
+  "forced": 18.6,
+  "spp": 7.85
  }
 }
