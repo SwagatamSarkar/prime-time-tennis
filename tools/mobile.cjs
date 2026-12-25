@@ -133,6 +133,18 @@ async function run(browser, sz) {
   // into a rally: run the sim until the ball is in flight on the human's side
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
   await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally'); await capClear('rally', ['caller']);
+  // the floating stick: it starts wherever the thumb lands, the centre follows a thumb that runs past the edge, and it lets go cleanly
+  {
+    const knob = () => page.evaluate(() => (/translate\(([-\d.]+)px/.exec(document.querySelector('#stick i').style.transform) || [0, 0])[1] * 1);
+    const x = Math.round(sz.width * 0.2), y = Math.round(sz.height * 0.6);
+    await page.mouse.move(x, y); await page.mouse.down();
+    if (await knob() !== 0) note('stick: touching the zone moves the player before the thumb does');
+    await page.mouse.move(x + 100, y, { steps: 4 }); if (!(await knob() > 20)) note('stick: a drag right does not push right');
+    await page.mouse.move(x + 20, y, { steps: 4 }); if (!(await knob() < -10)) note('stick: turning back after a long drag does not reverse at once');
+    await page.mouse.up(); if (await knob() !== 0) note('stick: the knob did not centre on release');
+    const zone = (await boxesOf(['#stickzone']))[0], pick = (await boxesOf(['#picker']))[0];
+    if (!zone) note('stick: no touch zone in play'); else if (pick && Math.min(zone.r, pick.r) - Math.max(zone.l, pick.l) > 2 && Math.min(zone.b, pick.b) - Math.max(zone.t, pick.t) > 2) note('stick: the touch zone covers shot buttons');
+  }
   // the replay (slice 3.3): a tap on Replay opens it; its bar, tag and chart card are on screen and clear of the score and the tools; each
   // button is a real touch target, a tap on Point restarts it in that mode, a tap on Chart shows the card, a tap on Skip is back in the match
   await page.waitForTimeout(800);

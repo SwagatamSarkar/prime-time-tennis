@@ -79,7 +79,7 @@ Each has its own skyline, stands, crowd and sound; day, dusk or night and clear,
 
 **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop shot, left bumper challenge, Start pause, Select camera; stick or D-pad moves.
 
-**On a phone:** the stick moves and aims, the shot buttons hit (hold for power, slide off to cancel), and a tap on the banner challenges.
+**On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges.
 
 URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|med|high`, `?venue=melbourne|paris|london|newyork`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
