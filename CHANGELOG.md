@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0: the closer camera and fuller stadium are back (Dec 26, 2026)
+View only; no sim change. From Sego's play of 0.17.0: the camera zoomed out to show the backdrop, which is not good for play, the earlier fuller stadium was better, and the venue graphics are poor.
+- **0.17.0's stadium is undone:** the camera is back to 17 m high, the end stands and end screens are back, and the side stands are full height. The per-venue far-end scenery (`src/farside.js`) is removed. The crowd figures and the link preview picture are also as before 0.17.0.
+- **The lesson card on a tall phone** moved under the court, above the thumb controls: at the top it covered the far player with this camera.
+- **Next:** new backdrops at the level of cricket's and golf's, shown as frames first.
+- **Not verified:** real iPhone Safari and frame rate (the fuller crowd costs more than 0.17.0's).
+
 ## 0.18.0: a tutorial, a ball machine, offline play (Dec 26, 2026)
 Slice 4.1. Match play is unchanged (`src/game.js` is not edited; fingerprints, determinism, balance and habits as before).
 - **Tutorial** (home screen; offered first to a new player): eight lessons, one at a time, each passed by doing it: move, hit it back, slice and lob, timing, hold for power, aim, serve, then serve and hold a five-shot rally. Skip a lesson or the whole thing. Nothing is scored. You swing yourself (Standard's help) with Easy's aids, and the coach feeds and returns softly.
