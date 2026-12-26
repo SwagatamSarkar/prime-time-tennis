@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.16.4
+# Prime Time Tennis v0.17.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -77,10 +77,10 @@ Twenty venues in real cities, with invented tournament and arena names. All of t
 | Danube Open | Kalemegdan Courts, Belgrade | grass | April, day, open air |
 | Guanabara Open | Jardim Atlantico, Rio de Janeiro | grass | November, day, open air |
 
-The venue picker has surface filters and a world map. Each venue has its own skyline, stands, crowd and sound; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
+The venue picker has surface filters and a world map. Each venue has its own skyline, a view with a landmark beyond the far end of the court, crowd colours and sound; the stands run down the sides and the ends are open; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
-- **Broadcast camera:** one still, high camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
+- **Broadcast camera:** one still, raised camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and line-call reviews. No cutscenes: the menu sits over a still court, a name card shows for the first serve, ends change at once and the result card comes straight up.
 - **Crowd and signatures:** seated figures who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
