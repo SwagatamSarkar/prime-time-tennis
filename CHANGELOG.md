@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.2: the court view, no cutscenes (Dec 26, 2026)
+View only; no sim change. Sego's iPhone play of 0.15.0, and "the cutscenes don't look good".
+- **The page opens on the menu over a still court.** The splash flight and the menu's slow orbit are gone.
+- **A match starts with a name card and the first serve.** No stadium intro. The card sits along the bottom, clear of the players and controls.
+- **Cutscenes removed:** ends change at once with "Change of ends"; the result card comes straight up (no winner with the cup); the Cutscenes setting is gone. London's roof no longer rolls shut in front of you; it starts shut in rain. The line-call review stays.
+- "Space to skip", which printed over the Sound and Menu buttons, is gone with the scenes it skipped.
+- **Instructions on court are easier to read:** the controls text and the Easy hints are larger, bright, on a solid panel.
+- **Not verified:** real iPhone Safari, the change of ends in real play (players jump to the other end with only the banner), how the text reads on a real screen.
+
 ## 0.16.1: buttons on a phone (Dec 26, 2026)
 View only; no sim change. From Sego's iPhone Safari play of 0.15.0.
 - **Buttons work while a thumb is on the stick.** A browser sends `click` only for the first finger down, so Camera, Replay, Sound, Menu, the replay bar and the pause and result buttons did nothing for the second finger (`src/tap.js`).

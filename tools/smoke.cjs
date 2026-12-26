@@ -27,12 +27,8 @@ const problems = [];
   step('menu');
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });
-  await page.waitForTimeout(1500); await shot('splash');
-  if ((await state()) !== 'splash') bad('the page did not open on the splash, state is ' + await state());
-  if (!(await page.locator('#splash').isVisible()) || /Prime Time Tennis/.test(await page.locator('#menu').innerText().catch(() => '')) && await page.locator('#menu').isVisible()) bad('the splash is not the only thing showing');
-  await page.keyboard.press('x');                                        // any key skips it
-  await page.waitForTimeout(600); await shot('menu');
-  if ((await state()) !== 'menu') bad('a key did not skip the splash, state is ' + await state());
+  await page.waitForTimeout(1500);
+  if ((await state()) !== 'menu') bad('the page did not open on the menu, state is ' + await state());
   if (!(await page.locator('#qm').isVisible())) bad('the menu did not open (no Quick match tile)');
   // the screens (slice 3.2): the keyboard moves focus, Enter opens a screen, Escape goes back; each of the three screens shows its content
   const screenOf = () => page.evaluate(() => document.getElementById('menu').dataset.screen);

@@ -61,7 +61,7 @@ test('only a tall screen gets the serve shot, and the lens glides in and out', (
 import { nearSeatsHidden, NEAR_SEATS, POS } from '../src/broadcastcam.js';
 test('a tall screen drops the seats nearest the play camera, and only then', () => {
   for (const shot of ['broadcast', 'broadcastServe', 'replaySide']) assert.equal(nearSeatsHidden(shot, 0.46), NEAR_SEATS, shot);
-  assert.equal(nearSeatsHidden('broadcast', 16 / 9), 0); assert.equal(nearSeatsHidden('tv', 0.46), 0); assert.equal(nearSeatsHidden('orbit', 0.46), 0);
+  assert.equal(nearSeatsHidden('broadcast', 16 / 9), 0); assert.equal(nearSeatsHidden('tv', 0.46), 0); assert.equal(nearSeatsHidden('free', 0.46), 0);
   const d = (x, y, z) => Math.hypot(x - POS[0], y - POS[1], z - POS[2]);
   assert.ok(d(0, 1.3, 21.7) < NEAR_SEATS, 'the front row behind the near baseline is hidden');
   assert.ok(d(0, 1.3, -21.7) > NEAR_SEATS && d(12.5, 1.3, 0) > NEAR_SEATS, 'the far end and the side stands level with the net stay');

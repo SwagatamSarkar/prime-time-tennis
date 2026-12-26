@@ -9,7 +9,6 @@ const { Match } = await import('../src/game.js');
 const { ALL_VENUES: VENUES } = await import('../src/courts.js');
 const { PLAYERS } = await import('../src/roster.js');
 const { buildArena } = await import('../src/view.js');
-const { WINNER_SPOT } = await import('../src/broadcastcam.js');
 const { Broadcast } = await import('../src/broadcast.js');
 
 const mk = (venue, human = 0) => new Match({ venue, players: [PLAYERS[0], PLAYERS[1]], format: 'quick', difficulty: 'pro', human, firstServer: 0 });
@@ -46,23 +45,13 @@ test('the stage places players, officials and the ball for every venue and a cha
   }
 });
 
-test('at a break nobody walks, and at the end the winner is placed at once and holds the cup', () => {
+test('at a break nobody walks', () => {
   const v = VENUES[0], scene = new THREE.Scene(), m = mk(v, -1), arena = buildArena(v, { tier: 'low', time: 'day', weather: 'clear', aId: PLAYERS[0].id, bId: PLAYERS[1].id, seed: 2 });
   const stage = new Stage(scene, v); stage.dressAll(m); m.begin(); stage.update(m, 1 / 30, arena);
   const where = () => stage.players.slice(0, 2).map((f) => [f.root.position.x, f.root.position.z]);
   m.phase = 'between'; const before = where();
   for (let i = 0; i < 90; i++) stage.update(m, 1 / 30, arena);
   assert.deepEqual(where(), before);
-  m.phase = 'over'; stage.startCeremony(1); stage.update(m, 1 / 30, arena);
-  const spot = where();
-  assert.deepEqual(spot[1], [WINNER_SPOT[0], WINNER_SPOT[2]]); assert.equal(stage.cup.visible, false);
-  for (let i = 0; i < 90; i++) stage.update(m, 1 / 30, arena);
-  assert.deepEqual(where(), spot);
-  assert.equal(stage.cup.visible, true);
-  const w = stage.players[1], l = w.rig.joints.armL.c, r = w.rig.joints.armR.c, c = stage.cup.position;
-  assert.ok(Math.abs(c.x - (l.x + r.x) / 2) < 1e-6 && l.distanceTo(r) < 0.55, 'the cup sits between two hands that are close together');
-  assert.ok(l.y > 1.15 && r.y > 1.15 && c.y > 0.7, 'held up at the chest');
-  assert.ok(c.y + 0.5 * 1.15 < w.head.getWorldPosition(new THREE.Vector3()).y + 0.05, 'and below the face');
   arena.dispose();
 });
 
@@ -97,6 +86,6 @@ test('every shot the game asks for by name exists', async () => {
       for (const [, n] of line.matchAll(/(?:cut\(|want\(|\? |: |return )'([A-Za-z]+)'/g)) if (!['full', 'off', 'short', 'over', 'game'].includes(n)) names.add(n);
     }
   }
-  assert.ok(names.has('orbit') && names.has('winner') && names.has('aerial'), [...names].join());
+  assert.ok(names.has('broadcast') && names.has('replaySide') && names.has('challengeCam'), [...names].join());
   for (const n of names) assert.ok(SHOTS[n], 'no shot ' + n);
 });

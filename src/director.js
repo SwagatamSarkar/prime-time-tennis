@@ -4,8 +4,7 @@
 // Positions are written for the human's end of the court being +z; the director mirrors them (x,z -> -x,-z) when the players have swapped ends.
 import * as THREE from 'three';
 import { COURT } from './courts.js';
-import { broadcastFrame, SEE_SERVE, PORTRAIT, WINNER_SPOT } from './broadcastcam.js';
-import { splashPose } from './splash.js';
+import { broadcastFrame, SEE_SERVE, PORTRAIT } from './broadcastcam.js';
 import { SIDE, sideFrame } from './replaymode.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,26 +31,8 @@ export const SHOTS = {
   // a line-call review: from high behind the end the ball landed at, looking at the mark. The close look itself is the drawn mark (broadcast.js),
   // so this stays far enough back that no player is taller than the in-play cap.
   challengeCam: (c, t, o) => { const b = o.at || [c.ball.x, c.ball.z]; return { pos: [b[0] * 0.4, 25, (b[1] >= 0 ? 1 : -1) * 36], look: [b[0], 0.3, b[1]], hfov: 30, noFlip: true }; },
-  // the opening aerial: the stadium from steeply above, filling the frame with little of what lies beyond, drifting slowly (still with `o.reduce`).
-  // A shut roof (`o.roof`) is seen from under it. The lens follows the screen's shape so the bowl's depth fits a wide phone too.
-  aerial: (c, t, o) => {
-    const a = 0.5 + (o.reduce ? 0 : t * 0.05), r = o.roof ? 38 : 66, h = o.roof ? 33 : 114;
-    const wide = (c.aspect || 16 / 9) >= 1, lens = 2 * Math.atan(Math.tan((o.roof ? 27 : 24) * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI;
-    const d = wide ? (o.roof ? 8 : 15) : 6;                       // aim nearer than the net, so the bowl sits above the title card
-    return { pos: [Math.sin(a) * r, h, Math.cos(a) * r], look: [Math.sin(a) * d, 0, Math.cos(a) * d], hfov: Math.max(o.roof ? 55 : 46, Math.min(o.roof ? 86 : 90, lens)), noFlip: true };
-  },
-  // the winner with the cup, at mid-distance, facing the camera (stage.js places them). With `o.card` the frame makes room for the result card:
-  // the winner moves to the left of a wide screen, or to the top of a tall one.
-  winner: (c, t, o) => {
-    const tall = (c.aspect || 16 / 9) < PORTRAIT, [x, , z] = WINNER_SPOT;
-    return { pos: tall ? [x, 7.5, z + 17] : [x, 10.5, z + 26], look: [x + (o.card && !tall ? 3.2 : 0), 1 - (o.card && tall ? 3.6 : 0), z], hfov: 28, noFlip: true, ease: [3, 3, 2] };
-  },
   // no shot of the game: the check tools (tools/closeshots.cjs, tools/venueshots.cjs) place the camera themselves
   free: (c, t, o) => (o.pos ? { pos: o.pos, look: o.look, hfov: o.hfov, noFlip: true } : SHOTS.broadcast(c)),
-  // the menu's backdrop: an establishing sweep over the court
-  orbit: (c, t) => { const a = -0.55 + t * 0.07; return { pos: [Math.sin(a) * 48, 27, Math.cos(a) * 48], look: [0, 1, 0], hfov: 55, noFlip: true }; },
-  // the splash: a slow flight round the venue (ping-pong, so it never stops); `o.reduce` slows it, `o.aspect` widens it for a phone held upright
-  splash: (c, t, o) => splashPose(t, { reduce: !!o.reduce, aspect: o.aspect }),
   // replay angles
   // from above the near stand, zoomed to the ball and the contact points either side of it; a tall screen cannot hold that, so it gets the reverse angle from the other end
   replaySide: (c) => {
