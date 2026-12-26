@@ -1,14 +1,14 @@
-# Prime Time Tennis v0.20.0
+# Prime Time Tennis v0.21.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
-**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
 A flagship upgrade is under way: play, looks and the broadcast layer are built; a career season and better movement and visuals are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: Quick match, setup, tour, daily, watch, settings and help over the live venue"></td>
+<td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: Quick match, setup, career, daily, watch, settings and help over the live venue"></td>
 <td width="50%"><img src="docs/screenshots/night-newyork.jpg" alt="A night match at the New York Open from the Gameplay camera, with the score bug and the win probability bar"></td>
 </tr>
 <tr>
@@ -45,12 +45,15 @@ A flagship upgrade is under way: play, looks and the broadcast layer are built; 
 - **Daily match:** the same match for everyone on a given day.
 - **Watch a match,** **Surprise me,** and **share links** (`#tennis=...`) that open the same match.
 - **Line-call challenges:** three a set, with a broadcast review.
-- **Grand Slam tour:** a calendar year of the four slams, an eight-player draw at each (quarter-final, semi-final, final), with saved progress.
+- **Career:** season after season of eight tournaments (or the Grand Slam tour, the four slams alone), an eight-player draw at each (quarter-final, semi-final, final), ranking points and saved progress.
+- **Challenges:** six matches with a goal (aces, no double faults, a long rally, a tie-break, a comeback from 0-3, a runaway set).
+- **Records and a save code:** your bests and past seasons, and a text code that moves them and your career to another browser.
+- **Copy result:** after the daily match, the score and one square per game to paste to a friend.
 
 ### Venues and the circuit
 Twenty venues in real cities, with invented tournament and arena names. All of them work in Quick match, Match setup, Watch, Surprise me and share links.
 
-**Grand Slams** (the Grand Slam tour and the daily match use these four):
+**Grand Slams** (in every career season; the Grand Slam tour and the daily match use only these):
 
 | Tournament | Arena and city | Surface | Setting |
 |---|---|---|---|
@@ -59,7 +62,7 @@ Twenty venues in real cities, with invented tournament and arena names. All of t
 | London Championships | Southfields Centre Court, London | grass | July, day, roof |
 | New York Open | Meadows Stadium, New York | hard | September, night, roof |
 
-**Tour-circuit events** (ATP-style, single matches; they are not in the Grand Slam tour, and a ranked circuit season is planned for release 4):
+**Tour-circuit events** (ATP-style, a full career season adds one before each slam, on the same surface, worth about a quarter of its points):
 
 | Tournament | Arena and city | Surface | Setting |
 |---|---|---|---|
@@ -124,7 +127,7 @@ npm run build
 
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
-- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
+- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the career season. `career.js`: records, challenges, the daily result and the save code. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.

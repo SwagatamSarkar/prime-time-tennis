@@ -1,13 +1,17 @@
-// The Grand Slam tour: a calendar year of the four slams, an eight-player draw at each (quarter-final, semi-final, final).
+// The career season: a calendar year of events, an eight-player draw at each (quarter-final, semi-final, final). The calendar is the four
+// slams alone (the Grand Slam tour), or a full season with a smaller event on the same surface before each slam.
 // You play your own matches; every other match is settled here from the ratings. Pure data and functions, no DOM: main.js keeps the
 // saved state in localStorage and asks this file what comes next.
 import { PLAYERS, overall } from './roster.js';
-import { VENUES } from './courts.js';
+import { VENUES, EVENTS, venueById } from './courts.js';
 
 export const ROUND_NAMES = ['Quarter-final', 'Semi-final', 'Final'];
 /** Ranking points for how far a player got at a slam: out in the quarters, the semis, runner-up, champion. */
 export const SLAM_POINTS = [180, 360, 720, 1300];
+/** The smaller events pay about a quarter of a slam. */
+export const EVENT_POINTS = [45, 90, 180, 300];
 export const TOUR_VERSION = 1;
+export const CALENDARS = ['slams', 'full'];
 
 /** A small seeded generator (the tour has its own, so it never touches the match's random numbers). */
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -19,19 +23,31 @@ export function winChance(aId, bId, surface) {
   return 1 / (1 + Math.exp(-(a - b) * 13));
 }
 
-/** A fresh season for a player: points at zero, the first slam about to start. */
-export function newTour({ you, year = new Date().getFullYear(), seed = (Math.random() * 2 ** 31) | 0 }) {
+/** The venues of a season in order. A full one puts a circuit event on the same surface (drawn from the seed) before each slam. */
+export function calendarFor(kind, seed) {
+  if (kind !== 'full') return VENUES.map((v) => v.id);
+  const r = mulberry(seed + 911);
+  return VENUES.flatMap((s) => { const pool = EVENTS.filter((e) => e.surface === s.surface); return [pool[Math.floor(r() * pool.length)].id, s.id]; });
+}
+/** The venue ids of this season. A season saved before the calendar existed is the four slams. */
+export const calendarOf = (t) => t.calendar || VENUES.map((v) => v.id);
+export const isSlamId = (id) => VENUES.some((v) => v.id === id);
+export const pointsFor = (venueId) => (isSlamId(venueId) ? SLAM_POINTS : EVENT_POINTS);
+
+/** A fresh season for a player: points at zero, the first event about to start. `seedPoints` (last season's) orders the first draw. */
+export function newTour({ you, year = new Date().getFullYear(), seed = (Math.random() * 2 ** 31) | 0, calendar = 'slams', seedPoints = null }) {
   const draw = byId(you).draw, field = PLAYERS.filter((p) => p.draw === draw).map((p) => p.id);
   const t = { v: TOUR_VERSION, year, seed, you, draw, field, slam: 0, round: 0, alive: true, done: false, points: Object.fromEntries(field.map((id) => [id, 0])), results: [], titles: 0, bracket: null, log: [] };
-  startSlam(t);
+  if (calendar === 'full') t.calendar = calendarFor(calendar, seed);
+  startSlam(t, seedPoints);
   return t;
 }
 
 /** Seed the field by points (ties by the roster's world rank) and set the quarter-finals 1v8, 4v5, 3v6, 2v7. */
-function startSlam(t) {
-  const order = [...t.field].sort((a, b) => t.points[b] - t.points[a] || byId(a).rank - byId(b).rank);
+function startSlam(t, seedPoints = null) {
+  const by = seedPoints || t.points, order = [...t.field].sort((a, b) => (by[b] || 0) - (by[a] || 0) || byId(a).rank - byId(b).rank);
   const s = (n) => order[n - 1];
-  t.bracket = { venue: VENUES[t.slam].id, seeds: order, rounds: [[[s(1), s(8)], [s(4), s(5)], [s(3), s(6)], [s(2), s(7)]]], winners: [], reached: Object.fromEntries(t.field.map((id) => [id, 0])) };
+  t.bracket = { venue: calendarOf(t)[t.slam], seeds: order, rounds: [[[s(1), s(8)], [s(4), s(5)], [s(3), s(6)], [s(2), s(7)]]], winners: [], reached: Object.fromEntries(t.field.map((id) => [id, 0])) };
   t.round = 0; t.alive = true;
 }
 
@@ -44,7 +60,7 @@ export function nextMatch(t) {
   return { slam: t.slam, venue: t.bracket.venue, round: t.round, roundName: t.round === 2 ? 'Final' : ROUND_NAMES[t.round], opp, seed: t.bracket.seeds.indexOf(t.you) + 1, oppSeed: t.bracket.seeds.indexOf(opp) + 1 };
 }
 
-const surfaceOf = (venueId) => VENUES.find((v) => v.id === venueId).surface;
+const surfaceOf = (venueId) => venueById(venueId).surface;
 
 /** Settle every match of the current round except the player's, then move the draw on. `userWon` is the result of the player's own match. */
 function playRound(t, userWon) {
@@ -80,13 +96,13 @@ export function recordResult(t, userWon, score = '') {
 
 function finishSlam(t) {
   const br = t.bracket, champ = br.winners[2][0];
-  for (const id of t.field) { const reached = br.reached[id], pts = SLAM_POINTS[Math.min(3, reached)]; t.points[id] += pts; }
-  const youReached = br.reached[t.you], youPts = SLAM_POINTS[Math.min(3, youReached)];
+  for (const id of t.field) { const reached = br.reached[id], pts = pointsFor(br.venue)[Math.min(3, reached)]; t.points[id] += pts; }
+  const youReached = br.reached[t.you], youPts = pointsFor(br.venue)[Math.min(3, youReached)];
   const placing = youReached >= 3 ? 'Champion' : youReached === 2 ? 'Runner-up' : youReached === 1 ? 'Semi-finalist' : 'Quarter-finalist';
   if (champ === t.you) t.titles++;
   t.results.push({ slam: t.slam, venue: br.venue, placing, pts: youPts, champion: champ, bracket: JSON.parse(JSON.stringify({ rounds: br.rounds, winners: br.winners })) });
   t.slam++;
-  if (t.slam >= 4) { t.done = true; t.alive = false; t.bracket = null; t.finalRank = standings(t).findIndex((x) => x.id === t.you) + 1; return { slamOver: true, champion: champ, done: true, placing }; }
+  if (t.slam >= calendarOf(t).length) { t.done = true; t.alive = false; t.bracket = null; t.finalRank = standings(t).findIndex((x) => x.id === t.you) + 1; return { slamOver: true, champion: champ, done: true, placing }; }
   startSlam(t);
   return { slamOver: true, champion: champ, done: false, placing };
 }
@@ -95,10 +111,12 @@ function finishSlam(t) {
 export function standings(t) {
   return t.field.map((id) => ({ id, pts: t.points[id] })).sort((a, b) => b.pts - a.pts || byId(a.id).rank - byId(b.id).rank).map((x, i) => ({ ...x, pos: i + 1 }));
 }
-/** After four slams: how the season reads. */
+/** The slams the player has won this season. */
+export const slamTitles = (t) => t.results.filter((r) => r.champion === t.you && isSlamId(r.venue)).length;
+/** At the end of the season: how it reads. */
 export function seasonSummary(t) {
   const st = standings(t), you = st.find((x) => x.id === t.you), top = st[0];
-  return { pos: you.pos, pts: you.pts, titles: t.titles, calendarSlam: t.titles === 4, yearEndNo1: top.id === t.you, champion: top.id };
+  return { pos: you.pos, pts: you.pts, titles: t.titles, slams: slamTitles(t), calendarSlam: slamTitles(t) === VENUES.length, yearEndNo1: top.id === t.you, champion: top.id };
 }
 
 /** Where each round of the current draw stands, for the bracket view: rows of [a, b, winner|null]. */

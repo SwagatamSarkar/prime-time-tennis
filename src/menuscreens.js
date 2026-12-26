@@ -1,12 +1,12 @@
 // The menu's screens and navigation as pure functions (no DOM, no globals), tested in test/menuscreens.test.js.
-// Screens: home (cards), setup (a match), settings, help. The tour and the pause panel are their own panels.
-export const SCREENS = ['home', 'setup', 'settings', 'help'];
+// Screens: home (cards), setup (a match), challenges, records, settings, help. The career and the pause panel are their own panels.
+export const SCREENS = ['home', 'setup', 'challenges', 'records', 'settings', 'help'];
 
-/** The screen after an action: 'setup', 'settings' and 'help' open from home; 'back' and 'home' return to it. Unknown actions change nothing. */
+/** The screen after an action: every other screen opens from home; 'back' and 'home' return to it. Unknown actions change nothing. */
 export function nextScreen(screen, action) {
   const cur = SCREENS.includes(screen) ? screen : 'home';
   switch (action) {
-    case 'setup': case 'settings': case 'help': return cur === 'home' ? action : cur;
+    case 'setup': case 'challenges': case 'records': case 'settings': case 'help': return cur === 'home' ? action : cur;
     case 'back': case 'home': return 'home';
     default: return cur;
   }

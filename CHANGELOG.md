@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0: a career season, challenges, records, a save code (Dec 26, 2026)
+Slice 4.3. No sim change (`src/game.js` is not edited; fingerprints and determinism as before).
+- **Career** replaces the Grand Slam tour tile: a full season of eight tournaments (a smaller event on the same surface before each slam, 300 points to its winner against 1300), or the Grand Slam tour of four as before. After a season, play the next year; its first draw is seeded by last year's table. A tour saved by an earlier version carries on.
+- **Challenges:** six fixed matches with a goal. Two start part-way through (at 3-3, and 0-3 down). The hardest difficulty you passed each on is marked. They do not count toward match records.
+- **Records:** wins and winning runs, fastest serve, most aces, longest rally, titles, past seasons, daily streak. Singles against the computer only.
+- **Save code:** records and career as text, to move to another browser. Loading asks for a second press and replaces what is there.
+- **Daily match:** Copy result (score, one square per game, streak), and a streak on the home screen.
+- **Fixed:** on a phone the thumb stick stayed on the menu after quitting a match.
+- **Not verified:** a season or a challenge played by a person, and how hard each challenge is (the browser checks hand your side to the computer); the clipboard and pasting a code on real iPhone Safari.
+
 ## 0.20.0: opponents that learn where you aim (Dec 26, 2026)
 Slice 4.2, first part. **A sim change**, for singles against the computer on Standard and Pro only.
 - **The computer remembers where you aim** from each side of the court and stands toward it (`src/learn.js`). Unaimed shots teach nothing. Change it up and it has nothing to lean on.
