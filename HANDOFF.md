@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.16.2 (fixes 1 and 2 from the iPhone play). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.16.3 (fixes 1 and 2 from the iPhone play, and link previews). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) and ponytails, buns and braids (0.16.0, engine v0.18.1).

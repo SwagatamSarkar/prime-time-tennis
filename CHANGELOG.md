@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.3: link previews (Dec 26, 2026)
+A shared link showed only the title. It now has a description and a 1280x640 preview picture (`public/og.jpg`), with the Open Graph and Twitter tags golf and cricket use.
+- **Not verified:** how the preview looks in real apps (they fetch it only from the live site, and some keep an old, bare preview cached for a while).
+
 ## 0.16.2: the court view, no cutscenes (Dec 26, 2026)
 View only; no sim change. Sego's iPhone play of 0.15.0, and "the cutscenes don't look good".
 - **The page opens on the menu over a still court.** The splash flight and the menu's slow orbit are gone.
