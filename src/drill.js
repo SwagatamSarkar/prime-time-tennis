@@ -63,6 +63,7 @@ export class Drill extends Match {
   constructor(opts) {
     super({ venue: opts.venue, players: [opts.you, opts.coach], format: 'set', human: 0, difficulty: opts.difficulty, assist: opts.assist, firstServer: 0 });
     this.drill = opts.kind === 'practice' ? 'practice' : 'tutorial';
+    this.learn = 0;                                   // the coach does not read you
     this.machine = normalizeMachine(opts.machine);
     this.stepNo = 0; this.count = 0; this.got = new Set(); this.passed = false; this.finished = false; this.swung = null;
     this.tally = { balls: 0, in: 0, timed: 0 };

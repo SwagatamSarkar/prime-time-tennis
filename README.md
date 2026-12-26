@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.19.0
+# Prime Time Tennis v0.20.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and opponents that learn and a career season are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; a career season and better movement and visuals are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
 
 <table>
 <tr>
@@ -23,6 +23,7 @@ A flagship upgrade is under way: play, looks and the broadcast layer are built; 
 - **Five shots:** topspin, flat, slice, lob and drop shot. Move with the stick or keys; the stick also aims.
 - **Hold to add power:** tap a shot key to hit, or hold it up to 0.3 s for more power and let go to swing. More power and a longer hold are more risk of an error, and the AI is worse against pace. Flat is the fast, risky shot. On a phone, slide your thumb off the button to cancel.
 - **A serve you time:** tap to toss, tap again as the ball reaches the top. The stick aims; Easy and Standard show where it is aiming (a dot, and on Standard the scatter), Pro shows nothing.
+- **The opponent learns where you aim** (Standard and Pro, singles): it stands toward your favourite side, and the commentary says so.
 - **One difficulty choice sets the opponent and the aids:**
 
 | Level | Opponent | Aids |
@@ -123,7 +124,7 @@ npm run build
 
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
-- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
+- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
@@ -136,6 +137,7 @@ The sim is deterministic: the same seed and the same inputs give the same match.
 - `docs/Tennis roadmap.md`: the steps and what is done. `HANDOFF.md`: where it stands now.
 - `docs/Prime Time finer output plan.md`: engine and camera rules shared with the other games. `docs/Prime Time Tennis flagship upgrade plan.md`: the outside plan the roadmap follows.
 - `docs/Slice 1.5 numbers.md`, `docs/Slice 1.6 numbers.md`: the measurements behind the hold, the aids and the balance.
+- `docs/Slice 4.2 numbers.md`: the measurements behind the opponents that learn. `docs/PLAYTEST.md`: the one-page guide for friends.
 - `CHANGELOG.md`: version history, newest first. `CLAUDE.md`: working rules. `DEPLOY.md`: publishing. `QUICKSTART.md`: commands and checks.
 
 ## Not yet checked
