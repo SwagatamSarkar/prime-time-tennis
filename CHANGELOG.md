@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0: ponytails, buns and braids (Dec 25, 2026)
+View only; fingerprints match. The women who had one of these three styles on paper all wore the same long hair; they now have the real shape, on phones too (one small mesh each). Engine pin v0.18.1.
+- **Not verified:** how the hair looks in motion on a real screen, and at match distance on a phone.
+
 ## 0.15.0: High graphics for laptops (step H, 3.8, Dec 25, 2026)
 View only; fingerprints match (90 of 90). Standard and the phone tier are unchanged.
 - **Settings, Graphics: Standard or High** (not offered on a phone; saved; Standard until you choose).

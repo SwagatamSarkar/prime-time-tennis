@@ -1,14 +1,18 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 25, 2026, after 0.15.0 (step H, High graphics for laptops). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 25, 2026, after 0.16.0 (step H and the tied hairstyles). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Current order"), `docs/Prime Time Tennis independent review.md`, `docs/Prime Time Tennis flagship upgrade plan.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) and High graphics (step H, 0.15.0, engine v0.17.1).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) and ponytails, buns and braids (0.16.0, engine v0.18.1).
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
-## Next
-Steps A to H are done. **Release 4 waits for Sego's hand play**; nothing else is scheduled. Candidates if asked: the skylines above the far stand (camera change), the rest of the visual backlog in the roadmap, the net tape that flickers against the top of the net (seen on Standard and High).
+## Next: release 4, in this order (roadmap "Release 4 order"; Sego, Dec 25, 2026)
+1. **R4a** the net tape that flickers against the top of the net (Standard and High), and map pins too close to tap on a phone. **Start here.**
+2. **R4b** skylines above the far stand (camera change: show frames first).
+3. **R4c** visual polish from the backlog (wet courts, replay blur and depth of field, faces and hands, banners and screens, venue fly-down).
+4. **R4d** balance: computer winners and the lob (**numbers first**).
+5. **R4e** 4.1 tutorial, 4.2 learning opponents (**numbers first**), 4.3 career.
 
 ## How Sego wants it done (Dec 25, 2026)
 - Work through the phases, merge each PR yourself once every CI check is green, delete the merged branch, update the docs, and ping only when a fresh context is needed. End a phase with a handoff prompt.
@@ -37,7 +41,7 @@ Steps A to H are done. **Release 4 waits for Sego's hand play**; nothing else is
 ## Working notes that cost time before
 - Frame time can be measured on the real GPU: headless Chromium with `--use-angle=metal --disable-gpu-vsync --disable-frame-rate-limit`, one `readPixels` a frame. Software GL (the tools' default) says nothing about speed.
 - Upgrading the engine needs `npm install --allow-git=all github:...#vX.Y.Z` (npm 12 treats the upgrade as a nested git dependency), then `npm ci` to confirm.
-- The engine tag `v0.17.0` is incomplete; use 0.17.1.
+- The engine tag `v0.17.0` is incomplete; use 0.17.1 or later. After an engine merge, check the content on `main` before tagging.
 - Judge a backdrop with `VENUES=<id> node tools/venueshots.cjs` (dev server on 5199): landmarks hide behind the city ring or the score bug at top left.
 - Order: sim changes, then baselines, then looks. A view change must not move `tools/fingerprints.mjs`.
 - Browser tools: `npm run build && npx vite preview --port 5199`, stop it afterwards, and give `replayshots.cjs` and `mobile.cjs` up to 10 minutes. CI's phone job takes about 10 minutes.
