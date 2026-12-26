@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.4: players move their feet (Dec 26, 2026)
+View only; no sim change (fingerprints and determinism unmoved). Sego's iPhone play: "players look wooden".
+- **A planted foot stays planted** (`src/gait.js`): it is picked up, carried ahead and put down, instead of being dragged with the body. Stride and step rate follow ground speed; a side step opens and closes.
+- **Legs keep stepping under a swing.** The sim raises the swing pose up to 0.5 s early, so most swing time was spent gliding with locked feet.
+- **Split step** as the opponent strikes, and a weight shift while waiting.
+- **Swings:** the hips turn part of the way, weight goes back and then through the ball, and the forehand finish passes beside the head, not over the face.
+- **Lean** into starts, stops and turns. The serve and the officials are unchanged.
+- **Measured** (planted foot speed as a share of body speed): four AI matches through the real stage, running 104% to 21%, swinging 108% to 8%. Pose sheet: run 2.5 m/s 49% to 14%, run 5 m/s 59% to 4%, side step 98% to 8%.
+- **Not verified:** how the motion looks in real play (judged on still frames only), on a real phone, or its frame cost there; doubles and left-handers were not looked at in frames.
+
 ## 0.16.3: link previews (Dec 26, 2026)
 A shared link showed only the title. It now has a description and a 1280x640 preview picture (`public/og.jpg`), with the Open Graph and Twitter tags golf and cricket use.
 - **Not verified:** how the preview looks in real apps (they fetch it only from the live site, and some keep an old, bare preview cached for a while).

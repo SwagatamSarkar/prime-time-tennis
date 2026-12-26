@@ -100,6 +100,8 @@ export class Stage {
 
   onEvent(e, m, fx) {
     const fxx = fx || this.fx;
+    // the receiving side split steps as the ball is struck
+    if (e.type === 'hit') this.players.forEach((f, i) => { if (m.pl[i] && m.pl[i].team !== e.team) f.splitT = 0; });
     if (e.type === 'bounce' && fxx && e.n >= 1) {
       const surf = this.venue.surface, q = e.close < 0.07, col = surf === 'clay' ? 0xd9895a : surf === 'grass' ? 0xcfe0b0 : 0xe8ecf4;
       const v = this.ballVel || [0, 0, 1];
@@ -152,6 +154,8 @@ export class Stage {
     if (mode === 'serve') { opts.p = a.p; opts.kind = a.kind; }
     if (mode === 'smash') opts.p = a.p;
     if (m.phase === 'between') { mode = 'idle'; f.root.rotation.y = p.end > 0 ? Math.PI : 0; }   // the break: stand where the point ended until the wipe
+    opts.vel = m.phase === 'between' ? [0, 0] : [p.vx, p.vz];   // at the break the sim holds the player where the point ended
+    if (f.splitT !== undefined) { f.splitT += dt; opts.split = f.splitT / 0.34; if (opts.split >= 1) { f.splitT = undefined; opts.split = 0; } }
     pose(f, mode, opts); f.lastMode = mode;
     f.shadow.position.set(p.x, 0.012, p.z); f.shadow.scale.set(1, 0.8, 1);
   }
