@@ -7,7 +7,7 @@ test('screens open from home and go back to it', () => {
   for (const s of ['setup', 'settings', 'help']) { assert.equal(nextScreen('home', s), s); assert.equal(nextScreen(s, 'back'), 'home'); }
   assert.equal(nextScreen('setup', 'help'), 'setup', 'help does not open from setup');
   assert.equal(nextScreen('nonsense', 'bogus'), 'home');
-  assert.deepEqual(SCREENS, ['home', 'setup', 'settings', 'help']);
+  assert.deepEqual(SCREENS, ['home', 'setup', 'challenges', 'records', 'settings', 'help']);
 });
 
 test('keys: escape goes back off home, arrows move, backspace leaves a field alone', () => {

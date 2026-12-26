@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.20.0, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.21.0, upgrade in progress)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -17,10 +17,10 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup**, then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Grand Slam tour, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
+1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup**, then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Career, Challenges, Records, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
 2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: put your left thumb anywhere on the lower left and drag; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 **Tutorial** and **Practice** are on the home screen; in practice the machine's settings are under Settings on the card (or the pause menu).
-3. Two players on one keyboard, doubles (you and an AI partner) and the tour are in the menu.
+3. Two players on one keyboard, doubles (you and an AI partner) are in Match setup. Career is a season of eight tournaments (or the four slams); Records holds your bests and the save code (copy it, paste it on another device, press Load twice).
 
 The page opens on the menu, over a still court; `?reduce=1` tries reduced motion and `?autostart=` (the look tools) starts a match.
 
@@ -36,7 +36,7 @@ All of these run in CI (`.github/workflows/checks.yml`). The first two need no b
 | Command | What it checks | Time |
 | --- | --- | --- |
 | `node tools/determinism.mjs` | AI-vs-AI matches on every venue and difficulty, singles, doubles and a full set, repeat exactly and do not depend on order | 50 s |
-| `node tools/fingerprints.mjs` | 90 hashes of venue data (twenty venues), ball flight on each surface, the shot solver, scripted matches, the win model and the tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
+| `node tools/fingerprints.mjs` | 90 hashes of venue data (twenty venues), ball flight on each surface, the shot solver, scripted matches, the win model and the Grand Slam tour against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change; a visual change must not move them | 15 s |
 | `node tools/balance.mjs [matches] [venue] [format]` | prints point statistics (serve %, aces, winners, errors); `--check` compares with `tools/balance.baseline.json` (CI), `--update` re-records | 1 min |
 | `node tools/habits.mjs [matches]` | scripted players that keep one habit (lob only, hold for power, flat only, aim); `--check` (CI) fails if a habit beats plain play | 3 min |
 | `node tools/smoke.cjs` | the menu screens by keyboard, a match, a serve, points, both cameras, a replay, a lost and restored WebGL context, the tutorial and practice, a reload with no connection, no page errors | 30 s |

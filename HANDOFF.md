@@ -1,9 +1,9 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.20.0 (opponents that learn, slice 4.2). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.21.0 (career season, slice 4.3). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0) and the restored stadium (0.19.0).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0), the restored stadium (0.19.0), opponents that learn (0.20.0) and the career season (0.21.0).
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
@@ -15,8 +15,8 @@ Done: 4.1 (0.18.0): the tutorial and practice (`src/drill.js`, a `Match` subclas
 Done: 4.2 (0.20.0): the computer learns where you aim (`src/learn.js`, `docs/Slice 4.2 numbers.md`); strength is `learn` in `DIFFICULTY` (`src/roster.js`).
 
 **Freeze scope (Sego, Dec 26, 2026):** tennis is frozen after these, then bug fixes only.
-1. **4.3, career season (start here):** rankings, challenges, records, a save code, and a copy-result for the daily match (like golf's).
-2. **Crosscourt fix** (moves the sim: **numbers first**; `docs/Slice 4.2 numbers.md`).
+1. ~~4.3, career season~~ done (0.21.0): `src/tour.js` (the calendar), `src/career.js` (records, challenges, save code, daily result), `src/careerui.js`.
+2. **Crosscourt fix (start here)** (moves the sim: **numbers first**, then wait for Sego; `docs/Slice 4.2 numbers.md`).
 3. **Better swings and footwork** (view only; frames first).
 4. **Visual polish** (the roadmap backlog), after a phone frame-time budget measured on Sego's phone.
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, the winners target, the lob.
@@ -39,6 +39,8 @@ No new venues; online play stays off.
 **iPhone Safari, v0.15.0 (reported Dec 26):** the four fixes above; "Space to skip" printed over Sound and Menu; the flyover filled the screen with dark stadium structure; cutscenes don't look good; the on-court instructions were small and faint; no venue backdrops visible.
 
 **Check with Sego on the phone after 0.18.0:** can a new player finish the tutorial, and which lesson is hardest (timing and aim are the likely ones); is the lesson card in the way; does the home-screen icon work and does the game open with no signal; vibration needs an Android phone. **Still from 0.17.0:** do the players still look wooden; is the court big enough now, in landscape and portrait; frame rate with the fuller crowd back. And still from 0.16.2: do buttons work with a thumb on the stick (not verified on real Safari); is the line-call review worth keeping now the other scenes are gone; is the change of ends clear with only a banner.
+
+**New in 0.21.0:** play a tournament of a career season; try the challenges (are any too hard or too easy?); copy the daily result and a save code on the iPhone, and paste the code back.
 
 **New in 0.20.0:** on Standard or Pro, aim crosscourt for a while: does the opponent visibly lean, and is the line that says so noticed or too frequent?
 

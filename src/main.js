@@ -41,7 +41,9 @@ import { SoundFX } from './audio.js';
 import { makeSlideWatch } from './footwork.js';
 import { reaction as crowdReaction, perform } from './crowdaudio.js';
 import { scoreCall, gameCall, setCall, matchCall, lineJudge } from './umpire.js';
-import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
+import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, calendarOf, pointsFor, isSlamId, TOUR_KEY } from './tour.js';
+import { RECORDS_KEY, challengeById, applyStart, cleanRecords, cleanTour, noteMatch, noteTitle, noteSeason, noteChallenge, noteDaily, liveStreak, resultText, saveCode, loadCode } from './career.js';
+import { challengesHtml, recordsHtml } from './careerui.js';
 import { canChange } from './states.js';
 import { stickDown, stickMove } from './touchstick.js';
 import { secondFingerTaps } from './tap.js';
@@ -104,6 +106,10 @@ try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}'))
 if (!LEVEL_IDS.includes(cfg.level) || 'difficulty' in cfg || 'assist' in cfg) { cfg.level = 'difficulty' in cfg || 'assist' in cfg ? levelFromLegacy(cfg.difficulty, cfg.assist) : DEFAULT_LEVEL; delete cfg.difficulty; delete cfg.assist; }
 let level = levelOf(cfg.level);   // the level of the match being played (a shared link can set its own)
 const saveCfg = () => { try { localStorage.setItem('tennis-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
+// records and challenges (slice 4.3)
+let records = cleanRecords(null), gameLog = [], challengeNote = '';
+try { records = cleanRecords(JSON.parse(localStorage.getItem(RECORDS_KEY) || 'null')); } catch { /* storage may be off */ }
+const saveRecords = () => { try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch { /* storage may be off */ } };
 for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null) cfg[k] = k === 'volume' ? Number(v) : v; }
 if (params.get('difficulty') && !params.get('level')) cfg.level = levelFromDifficulty(params.get('difficulty')) || cfg.level;   // the old URL option (rookie, pro, champion)
 if (!LEVEL_IDS.includes(cfg.level)) cfg.level = DEFAULT_LEVEL;
@@ -203,9 +209,18 @@ function overScene(winner) {
 }
 function showOver(w, l, final, finalL, link) {
   showOver0(w, l, final, finalL, link);
-  if (state === 'over' && game && game.tour) {
-    $('overCard').querySelector('.row').innerHTML = '<button class="big" id="tcont" type="button">Continue the tour</button><button class="big alt" id="tomenu" type="button">Back to menu</button>';
+  if (state !== 'over' || !game) return;
+  const row = $('overCard').querySelector('.row');
+  if (game.tour) {
+    row.innerHTML = '<button class="big" id="tcont" type="button">Continue the season</button><button class="big alt" id="tomenu" type="button">Back to menu</button>';
     $('tcont').onclick = () => { toMenu(); showTour(); }; $('tomenu').onclick = toMenu; $('overNote').textContent = tourNote;
+  } else if (game.challenge) {
+    row.innerHTML = '<button class="big" id="cagain" type="button">Try again</button><button class="big alt" id="clist" type="button">Challenges</button><button class="big alt" id="tomenu" type="button">Menu</button>';
+    $('cagain').onclick = () => startChallenge(game.challenge); $('clist').onclick = () => { toMenu(); goScreen('challenges'); }; $('tomenu').onclick = toMenu; $('overNote').textContent = challengeNote;
+  } else if (game.kind === 'daily' && solo()) {
+    const text = resultText({ date: game.date, won: m.sc.winner === 0, score: scoreLine(), games: gameLog, you: playerById(game.you).short, opp: playerById(game.opp).short, city: venue.city, level: level.label, tries: records.daily.tries, streak: records.daily.streak, url: location.origin + location.pathname });
+    $('again').classList.add('alt'); row.insertAdjacentHTML('afterbegin', '<button class="big" id="copyRes" type="button">Copy result</button>');
+    $('copyRes').onclick = async () => { try { await navigator.clipboard.writeText(text); $('overNote').textContent = 'Result copied. Paste it to a friend.'; } catch { $('overNote').style.whiteSpace = 'pre-line'; $('overNote').textContent = text; } };
   }
 }
 function showOver0(w, l, final, finalL, link) {
@@ -235,11 +250,13 @@ async function startGame(setup) {
   const partner = mode === 'doubles' ? playerById(setup.partner || cfg.partner) : null, opp2 = mode === 'doubles' ? playerById(setup.opp2 || cfg.opp2) : null;
   game = { ...setup, seed, venue: v.id, you: you.id, opp: opp.id, format: fmt, time: tm, weather: wx, human, mode, partner: partner && partner.id, opp2: opp2 && opp2.id };
   m = new Match({ venue: v, players: [you, opp], partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: level.difficulty, assist: level.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
+  const ch = challengeById(setup.challenge); if (ch) applyStart(m.sc, ch.start);
+  gameLog = []; challengeNote = '';
   buildScene(v, you.id, opp.id, seed, wx, tm);
   sound.rain(wx === 'rain' ? (roofShutFor(v, wx) ? 0.35 : 1) : 0); thunderAt = wx === 'rain' && tm === 'night' ? 8 + Math.random() * 20 : 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
   if (!CAMERAS.includes(cfg.camera)) cfg.camera = 'broadcast'; st.camera = cfg.camera; st.lock = false; scenes = []; rplay = null; paused = false; lastPoint = null; rallyN = 0;
-  matchRound = setup.tour ? setup.tour.roundName : setup.kind === 'daily' ? 'Final' : ['Final', 'Semi-final', 'Quarter-final'][(seed >>> 3) % 3];
+  matchRound = ch ? ch.goal : setup.tour ? setup.tour.roundName : setup.kind === 'daily' ? 'Final' : ['Final', 'Semi-final', 'Quarter-final'][(seed >>> 3) % 3];
   acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); $('chp').classList.remove('show'); pendingAfter = null; bc.setSpeech(cfg.speech === 'on'); comm.reset(); bc.hideComment(); hideNames();
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = ''; document.body.classList.remove('result');
   go('game'); showHud();
@@ -365,7 +382,7 @@ function onEvent(e) {
     case 'point': plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
     case 'score': refreshBug(); break;
     case 'read': talk('read', e); break;
-    case 'game': onGame(e); break;
+    case 'game': gameLog.push(e.winner); onGame(e); break;
     case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); talk('set', e, {}, 4200); comm.newSet(); crowd('set', { e }); if (!m.done) setTimeout(() => bc.shout(setCall(e.winner, e.sets, names2())), 900); break;
     case 'break': onBreak(e); break;
     case 'challenge': onChallenge(e); break;
@@ -397,7 +414,7 @@ function onGame(e) {
     if (!hold) bc.banner('BREAK', 'good', 1500);
   }
 }
-function onMatch(e) { if (rplay) { rplay.after = null; endReplay(); } bc.shout(matchCall(e.winner, names2())); recordTourResult(e); go('over'); recEnd = simT + 0.4; bc.hideServeTag(); refreshBug(); overScene(e.winner); }
+function onMatch(e) { if (rplay) { rplay.after = null; endReplay(); } bc.shout(matchCall(e.winner, names2())); recordMatch(e); go('over'); recEnd = simT + 0.4; bc.hideServeTag(); refreshBug(); overScene(e.winner); }
 
 const REASON = { ace: 'ACE', winner: 'WINNER', double: 'DOUBLE FAULT', out: '', net: '', timeout: '', passed: 'WINNER' };
 function onPoint(e) {
@@ -681,6 +698,10 @@ function renderMenu() {
       seg('volume', 'Volume', [0, 25, 50, 80, 100].map((x) => [x, x ? `${x}%` : 'Off']), cfg.volume),
     ].join('');
   } else if (screen === 'help') $('helpBody').innerHTML = helpHtml();
+  else if (screen === 'challenges') $('challengesBody').innerHTML = challengesHtml(records, cfg.level);
+  else if (screen === 'records') renderRecords();
+  const streak = liveStreak(records, dateKey());
+  $('dailySub').textContent = streak ? `Everyone gets the same one today · ${streak} day streak` : 'Everyone gets the same one today';
 }
 /** Run a menu redraw and put the focus back on the control that had it (a pin and a card of one venue are told apart by their class). */
 function refocus(redraw) {
@@ -718,10 +739,11 @@ function menuKey(e) {
   const j = pickNext(list.map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }), i, a.dir); if (j !== i) { list[j].focus({ preventScroll: true }); list[j].scrollIntoView({ block: 'nearest' }); }
   return true;
 }
-const homeTiles = { goSetup: 'setup', goSettings: 'settings', goHelp: 'help' };
+const homeTiles = { goSetup: 'setup', goChallenges: 'challenges', goRecords: 'records', goSettings: 'settings', goHelp: 'help' };
 for (const [id, act] of Object.entries(homeTiles)) $(id).onclick = () => goScreen(act);
 $('menu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-k]'); if (b && $('menu').contains(b)) { setCfg(b.dataset.k, b.dataset.v); return; }
+  const c = e.target.closest('[data-challenge]'); if (c) { startChallenge(c.dataset.challenge); return; }
   if (e.target.closest('[data-act=back]')) goScreen('back');
 });
 $('menu').addEventListener('change', (e) => { const el = e.target; if (el.tagName === 'SELECT' && el.id.startsWith('o_')) setCfg(el.id.slice(2), el.value); });
@@ -736,7 +758,7 @@ function buildPreview() {
   buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
 }
 function toMenu() {
-  aids.clear(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show'); bc.hideBanner(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; document.body.classList.remove('cutscene', 'result'); hideNames(); $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  showStick(false); aids.clear(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show'); bc.hideBanner(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; document.body.classList.remove('cutscene', 'result'); hideNames(); $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview(); director.cut('broadcast');
 }
@@ -757,16 +779,58 @@ $('tourBtn').onclick = () => showTour();
 $('tutBtn').onclick = () => startDrill('tutorial'); $('pracBtn').onclick = () => startDrill('practice');
 $('random').onclick = () => { const v = ALL_VENUES[(Math.random() * ALL_VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
 
-// ------------------------------------------------------------ the Grand Slam tour
+// ------------------------------------------------------------ records, challenges and the save code (slice 4.3)
+/** One person against the computer: the only matches that are recorded. */
+const solo = () => !!m && m.human === 0 && game.mode === 'singles';
+const scoreLine = () => m.sc.sets.map((x) => `${x[0]}-${x[1]}`).join(' ');
+function startChallenge(id) {
+  const c = challengeById(id); if (!c) return;
+  begin({ ...randomGame({ you: c.you, opp: c.opp, venue: c.venue, format: 'quick' }), kind: 'challenge', challenge: c.id, human: 0, mode: 'singles' });
+}
+function recordMatch(e) {
+  if (!game || !solo()) return;
+  const ch = challengeById(game.challenge);
+  if (ch) {   // a scenario does not count toward the match records
+    const met = ch.met(m), best = met && noteChallenge(records, ch.id, level.id);
+    challengeNote = met ? `${ch.name} passed on ${level.label}${best ? '' : ' (already marked)'}.` : `Not this time: ${ch.goal.toLowerCase()}.`;
+  } else {
+    noteMatch(records, m);
+    if (game.kind === 'daily') noteDaily(records, game.date);
+    recordTourResult(e);
+  }
+  saveRecords();
+}
+const mphText = (kmh) => `${Math.round(kmh / 1.609344)} mph (${Math.round(kmh)} km/h)`;
+let codeArmed = '';
+function renderRecords() {
+  codeArmed = '';
+  $('recordsBody').innerHTML = recordsHtml(records, dateKey(), mphText);
+  $('codeCopy').onclick = async () => {
+    const code = saveCode(tour || loadTour(), records);
+    try { await navigator.clipboard.writeText(code); $('codeNote').textContent = 'Save code copied. Paste it under Records on the other device.'; } catch { $('codeText').value = code; $('codeText').select(); $('codeNote').textContent = 'Copy the code in the box.'; }
+  };
+  $('codeLoad').onclick = () => {
+    const text = $('codeText').value.trim(), got = loadCode(text);
+    if (!got.ok) { $('codeNote').textContent = got.error; return; }
+    if (codeArmed !== text) { codeArmed = text; $('codeNote').textContent = 'This replaces the records and career saved here. Press Load again to do it.'; return; }
+    records = got.records; saveRecords();
+    if (got.tour) { tour = got.tour; tourNote = ''; saveTour(); }
+    renderRecords(); $('codeNote').textContent = got.tour ? 'Loaded your records and career.' : 'Loaded your records. The code had no season, so the one here is kept.';
+  };
+}
+
+// ------------------------------------------------------------ the career season
 let tour = null, tourNote = '';
-const loadTour = () => { try { const t = JSON.parse(localStorage.getItem(TOUR_KEY) || 'null'); return t && t.v === 1 ? t : null; } catch { return null; } };
+const loadTour = () => { try { return cleanTour(JSON.parse(localStorage.getItem(TOUR_KEY) || 'null')); } catch { return null; } };
 const saveTour = () => { try { if (tour) localStorage.setItem(TOUR_KEY, JSON.stringify(tour)); else localStorage.removeItem(TOUR_KEY); } catch { /* storage may be off */ } };
 function showTour() { tour = tour || loadTour(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; $('tour').scrollTop = 0; renderTour(); }
 function recordTourResult(e) {
   if (!game || !game.tour || !tour || tour.done) return;
   const nx = nextMatch(tour); if (!nx) return;
-  const won = e.winner === 0, score = m.sc.sets.map((x) => `${x[0]}-${x[1]}`).join(' '), slam = venueById(nx.venue).tournament;
+  const won = e.winner === 0, score = scoreLine(), slam = venueById(nx.venue).tournament;
   const r = recordResult(tour, won, score); saveTour();
+  if (r.slamOver && r.champion === tour.you) noteTitle(records, isSlamId(nx.venue));
+  if (r.done) noteSeason(records, tour);
   tourNote = r.slamOver ? `${r.placing} at the ${slam}. ${r.champion === tour.you ? 'You won the title!' : `${playerById(r.champion).name} took the title.`}` : `You won the ${nx.roundName.toLowerCase()} against ${playerById(nx.opp).name} (${score}).`;
   if (r.done) tourNote += ' That is the season.';
 }
@@ -774,26 +838,28 @@ function renderTour() {
   const el = $('tourCard'), you = tour ? playerById(tour.you) : null;
   const back = '<button class="big alt" id="tBack" type="button">Back to menu</button>';
   if (!tour) {
-    el.innerHTML = `<h1><small>Calendar year</small>Grand Slam Tour</h1><div class="note">Four slams in a season: Melbourne, Paris, London, New York. At each you play the quarter-final, semi-final and final of an eight-player draw against the players seeded around you. Ranking points carry over, the seeds follow them, and the season ends with a table and a trophy if you earn it. Progress is saved in this browser. Format and difficulty come from the menu.</div>
-      <div class="grid"><label>Your player<select id="tYou">${playerItems().map(([id, t]) => `<option value="${id}" ${id === cfg.you ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+    el.innerHTML = `<h1><small>Calendar year</small>Career</h1><div class="note">A season of tournaments: at each you play the quarter-final, semi-final and final of an eight-player draw. Ranking points carry over, the seeds follow them, and the season ends with a table. Then play the next year. Progress is saved in this browser. Format and difficulty come from the menu.</div>
+      <div class="grid"><label>Your player<select id="tYou">${playerItems().map(([id, t]) => `<option value="${id}" ${id === cfg.you ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Season<select id="tCal"><option value="full">Full: eight tournaments</option><option value="slams">Grand Slam tour: the four slams</option></select></label></div>
       <div class="row"><button class="big" id="tStart" type="button">Start the season</button>${back}</div>`;
-    $('tStart').onclick = () => { tour = newTour({ you: $('tYou').value }); tourNote = ''; saveTour(); renderTour(); };
+    $('tStart').onclick = () => { tour = newTour({ you: $('tYou').value, calendar: $('tCal').value }); tourNote = ''; saveTour(); renderTour(); };
     $('tBack').onclick = toMenu; return;
   }
-  const st2 = standings(tour), nx = nextMatch(tour), slamCards = VENUES.map((v, i) => {
-    const r = tour.results[i], state2 = r ? esc(r.placing) + ` · +${r.pts}` : i === tour.slam && !tour.done ? 'Up next' : 'To come';
-    return `<div class="slam ${i === tour.slam && !tour.done ? 'now' : ''}"><b>${esc(v.tournament)}</b><span>${esc(v.city)} · ${esc(v.surface)}</span><em>${state2}</em></div>`;
+  const st2 = standings(tour), nx = nextMatch(tour), slamCards = calendarOf(tour).map((id, i) => {
+    const v = venueById(id), r = tour.results[i], state2 = r ? esc(r.placing) + ` · +${r.pts}` : i === tour.slam && !tour.done ? 'Up next' : `${pointsFor(id)[3]} to win`;
+    return `<div class="slam ${i === tour.slam && !tour.done ? 'now' : ''}"><b>${esc(v.tournament)}</b><span>${esc(v.city)} · ${esc(v.surface)}${isSlamId(id) ? ' · Grand Slam' : ''}</span><em>${state2}</em></div>`;
   }).join('');
   const bv = bracketView(tour), nameOf = (id) => `<span class="${id === tour.you ? 'me' : ''}">${esc(playerById(id).short)}</span>`;
   const bracket = bv ? `<div class="bracket">${bv.map((rnd, r) => `<div><small>${['Quarter-finals', 'Semi-finals', 'Final'][r]}</small>${rnd.map((x) => `<p class="${x.w ? 'done' : ''}">${nameOf(x.a)} <i>v</i> ${nameOf(x.b)}${x.w ? ` <u>→ ${esc(playerById(x.w).short)}</u>` : ''}</p>`).join('') || '<p class="done">…</p>'}</div>`).join('')}</div>` : '';
   const table = `<table class="rank">${st2.map((x) => `<tr class="${x.id === tour.you ? 'me' : ''}"><td>${x.pos}</td><td>${esc(playerById(x.id).name)}</td><td>${x.pts}</td></tr>`).join('')}</table>`;
   let head, actions;
+  const name = calendarOf(tour).length === 4 ? 'Grand Slam tour' : 'Career';
   if (tour.done) {
     const sum = seasonSummary(tour);
-    head = `<h1><small>${tour.year} season complete</small>${sum.calendarSlam ? 'Calendar Grand Slam!' : sum.yearEndNo1 ? 'Year-end No. 1' : `Finished No. ${sum.pos}`}</h1><div class="note">${esc(you.name)}: ${tour.titles} slam title${tour.titles === 1 ? '' : 's'}, ${sum.pts} ranking points. ${sum.calendarSlam ? 'All four slams in one year. A perfect season.' : sum.yearEndNo1 ? 'The top of the table.' : `${esc(playerById(sum.champion).name)} finished on top.`}</div>`;
-    actions = `<button class="big" id="tNew" type="button">New season</button>${back}`;
+    head = `<h1><small>${tour.year} season complete</small>${sum.calendarSlam ? 'Calendar Grand Slam!' : sum.yearEndNo1 ? 'Year-end No. 1' : `Finished No. ${sum.pos}`}</h1><div class="note">${esc(you.name)}: ${sum.titles} title${sum.titles === 1 ? '' : 's'} (${sum.slams} Grand Slam), ${sum.pts} ranking points. ${sum.calendarSlam ? 'All four slams in one year. A perfect season.' : sum.yearEndNo1 ? 'The top of the table.' : `${esc(playerById(sum.champion).name)} finished on top.`}</div>`;
+    actions = `<button class="big" id="tNext" type="button">Play the ${tour.year + 1} season</button><button class="big alt" id="tNew" type="button">New career</button>${back}`;
   } else {
-    head = `<h1><small>${tour.year} · ${esc(you.name)}</small>Grand Slam Tour</h1>`;
+    head = `<h1><small>${tour.year} · ${esc(you.name)}</small>${name}</h1>`;
     actions = `<button class="big" id="tPlay" type="button">Play the ${esc(nx.roundName.toLowerCase())} vs ${esc(playerById(nx.opp).name)} (seed ${nx.oppSeed})</button><button class="big alt" id="tAbandon" type="button">Abandon season</button>${back}`;
   }
   el.innerHTML = `${head}${tourNote ? `<div id="venue">${esc(tourNote)}</div>` : ''}<div class="slams">${slamCards}</div>${bracket}<div class="cols"><div><small class="cap">Ranking</small>${table}</div></div><div class="row">${actions}</div>`;
@@ -801,6 +867,8 @@ function renderTour() {
   if ($('tPlay')) $('tPlay').onclick = () => { $('tour').style.display = 'none'; begin({ ...randomGame({ you: tour.you, opp: nx.opp, venue: nx.venue, format: cfg.format }), kind: 'tour', human: 0, mode: 'singles', tour: { slam: nx.slam, round: nx.round, roundName: nx.roundName } }); };
   if ($('tAbandon')) $('tAbandon').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
   if ($('tNew')) $('tNew').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
+  // next year: the same player and calendar, seeded by last season's table
+  if ($('tNext')) $('tNext').onclick = () => { tour = newTour({ you: tour.you, year: tour.year + 1, calendar: calendarOf(tour).length === 4 ? 'slams' : 'full', seedPoints: tour.points }); tourNote = ''; saveTour(); renderTour(); };
 }
 
 // ------------------------------------------------------------ line-call challenges
@@ -928,7 +996,7 @@ if (linked) {
 window.__tennis = {
   get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
-  aids, drill: startDrill, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
+  aids, drill: startDrill, get level() { return level; }, get tour() { return tour; }, showTour, get records() { return records; }, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },

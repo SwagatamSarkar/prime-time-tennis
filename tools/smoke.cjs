@@ -147,6 +147,24 @@ const problems = [];
     await context.setOffline(false);
   } else console.log('  (no sw.js here: offline not checked)');
 
+  step('career, challenges and records');
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis && window.__tennis.state === 'menu', null, { timeout: SLOW * 2 });
+  await page.locator('#tourBtn').click(); await page.locator('#tStart').click();
+  if ((await page.locator('#tour .slam').count()) !== 8) bad('a full season does not show eight tournaments');
+  await shot('career');
+  await page.locator('#tBack').click();
+  await page.locator('#goChallenges').click();
+  if ((await page.locator('[data-challenge]').count()) !== 6) bad('the challenges screen does not show six');
+  await page.locator('[data-challenge=comeback]').click();
+  await page.waitForFunction(() => window.__tennis.state === 'game', null, { timeout: SLOW });
+  if ((await page.evaluate(() => window.__tennis.m.sc.games.join('-'))) !== '0-3') bad('the comeback challenge did not start at 0-3');
+  await page.evaluate(() => { document.getElementById('bPause').click(); document.getElementById('quit').click(); });
+  await page.locator('#goRecords').click();
+  await page.locator('#codeText').fill('TENNIS1.broken'); await page.locator('#codeLoad').click();
+  if (!(await page.locator('#codeNote').textContent()).includes('incomplete')) bad('a broken save code was not turned away');
+  await shot('records');
+
   step('an old venue id');
   await page.goto(BASE + '&venue=halle&nosplash=1', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });

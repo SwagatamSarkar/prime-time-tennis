@@ -4,19 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>Prime Time Tennis</title>
-  <meta name="description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a Grand Slam tour. Free, nothing to install." />
+  <meta name="description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a career season. Free, nothing to install." />
   <meta name="theme-color" content="#05080d" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Prime Time Tennis" />
   <meta property="og:title" content="Prime Time Tennis" />
-  <meta property="og:description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a Grand Slam tour. Free, nothing to install." />
+  <meta property="og:description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a career season. Free, nothing to install." />
   <meta property="og:url" content="https://swagatamsarkar.github.io/prime-time-tennis/" />
   <meta property="og:image" content="https://swagatamsarkar.github.io/prime-time-tennis/og.jpg" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Prime Time Tennis" />
-  <meta name="twitter:description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a Grand Slam tour. Free, nothing to install." />
+  <meta name="twitter:description" content="Tennis in your browser, presented like a TV broadcast: twenty venues, singles, doubles and a career season. Free, nothing to install." />
   <meta name="twitter:image" content="https://swagatamsarkar.github.io/prime-time-tennis/og.jpg" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -149,7 +149,7 @@
     @media (orientation:portrait){body.touch #drill{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 140px);right:max(10px,env(safe-area-inset-right));width:auto}}
     #pMachine{display:flex;flex-direction:column;gap:10px;width:min(560px,100%);text-align:left}#pMachine:empty{display:none}
     /* ---- menu screens (slice 3.2): home tiles, setup, settings, help; one section shows at a time */
-    #menu section{display:none;flex-direction:column;gap:12px}#menu[data-screen=home] #s-home,#menu[data-screen=setup] #s-setup,#menu[data-screen=settings] #s-settings,#menu[data-screen=help] #s-help{display:flex}
+    #menu section{display:none;flex-direction:column;gap:12px}#menu[data-screen=home] #s-home,#menu[data-screen=setup] #s-setup,#menu[data-screen=challenges] #s-challenges,#menu[data-screen=records] #s-records,#menu[data-screen=settings] #s-settings,#menu[data-screen=help] #s-help{display:flex}
     #menu{align-items:flex-start}#menu .card{margin:auto}
     .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
     .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 16px;min-height:64px;border-radius:10px;background:#0e1623d9;border:1px solid #ffffff1f}
@@ -195,6 +195,10 @@
     /* a phone on its side: a tighter header and shorter cards, so a whole row of venues sits above the Play bar */
     @media (max-height:500px){#menu{padding-top:8px}#s-setup{gap:8px}#setupBody{gap:10px}#s-setup .scr-head h2{font-size:20px}.vc svg{aspect-ratio:2/1}.vc em{display:none}.vc b{padding-top:4px;font-size:13px}.vc span{padding-bottom:5px}.bar{padding-top:14px}}
     @media (max-width:420px){#vpick .vhead .chips{gap:4px;flex-wrap:nowrap}#vpick .vhead .chips button{padding:6px 9px;min-width:44px;font-size:12.5px}}
+    #challengesBody,#recordsBody{display:flex;flex-direction:column;gap:12px}
+    #challengesBody .tile em{font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
+    table.recs{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;background:var(--glass);border-radius:6px}table.recs td{padding:5px 10px;border-bottom:1px solid #fff2}table.recs td:last-child{text-align:right}
+    #codeText{font:14px ui-monospace,monospace;min-height:44px;box-sizing:border-box;width:100%;padding:8px 12px;border-radius:8px;border:1px solid #ffffff33;background:#1b2535;color:#fff;-webkit-user-select:text;user-select:text;touch-action:auto}
     /* ---- menu */
     .panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(780px,100%);display:flex;flex-direction:column;gap:12px}
@@ -305,10 +309,12 @@
       <div class="tiles" id="tiles">
         <button class="tile gold wide" id="qm" type="button"><b>Quick match</b><span id="qmSub">Start now with your last choices</span></button>
         <button class="tile" id="goSetup" type="button"><b>Match setup</b><span>Venue, players, format, difficulty</span></button>
-        <button class="tile" id="tourBtn" type="button"><b>Grand Slam tour</b><span>A season of four slams</span></button>
+        <button class="tile" id="tourBtn" type="button"><b>Career</b><span>Seasons, rankings and titles</span></button>
         <button class="tile" id="tutBtn" type="button"><b>Tutorial</b><span>Eight short lessons, skip any time</span></button>
         <button class="tile" id="pracBtn" type="button"><b>Practice</b><span>A ball machine and serve practice</span></button>
-        <button class="tile" id="daily" type="button"><b>Daily match</b><span>Everyone gets the same one today</span></button>
+        <button class="tile" id="daily" type="button"><b>Daily match</b><span id="dailySub">Everyone gets the same one today</span></button>
+        <button class="tile" id="goChallenges" type="button"><b>Challenges</b><span>Six matches with a goal</span></button>
+        <button class="tile" id="goRecords" type="button"><b>Records</b><span>Your bests and your save code</span></button>
         <button class="tile" id="watch" type="button"><b>Watch a match</b><span>Sit back, the AI plays both</span></button>
         <button class="tile" id="goSettings" type="button"><b>Settings</b><span>Camera, graphics, hints, sound</span></button>
         <button class="tile" id="goHelp" type="button"><b>How to play</b><span>Controls and what the aids mean</span></button>
@@ -318,6 +324,14 @@
       <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Match setup</h2></header>
       <div id="setupBody"></div>
       <div class="bar"><button class="big" id="play" type="button">Play match</button><button class="big alt" id="random" type="button">Surprise me</button></div>
+    </section>
+    <section id="s-challenges" data-screen="challenges">
+      <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Challenges</h2></header>
+      <div id="challengesBody"></div>
+    </section>
+    <section id="s-records" data-screen="records">
+      <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Records</h2></header>
+      <div id="recordsBody"></div>
     </section>
     <section id="s-settings" data-screen="settings">
       <header class="scr-head"><button class="back" data-act="back" type="button">&#8249; Back</button><h2>Settings</h2></header>

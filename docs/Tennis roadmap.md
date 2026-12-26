@@ -9,7 +9,7 @@ Tennis is frozen after these, in this order. Freeze then means bug fixes only.
 
 | Order | Work | Note |
 | --- | --- | --- |
-| 1 | 4.3 career season, with a copy-result for the daily match | |
+| 1 | 4.3 career season, with a copy-result for the daily match | done (Dec 26, 2026), 0.21.0 |
 | 2 | Crosscourt fix: aiming crosscourt is much the strongest habit (`docs/Slice 4.2 numbers.md`) | **moves the sim: numbers to Sego first** |
 | 3 | Better swings and footwork | view only; frames to Sego first |
 | 4 | Visual polish (the backlog below) | a phone frame-time budget first, measured on Sego's phone |
@@ -36,7 +36,7 @@ No sim changes in these.
 | dropped | New backdrops at cricket and golf level | Sego, Dec 26, 2026: little of the backdrop shows with this camera |
 | 2 | Friends' playtest (guide written: `docs/PLAYTEST.md`) | Sego sends it out |
 | 3 | 4.2 opponents that learn (done, 0.20.0: `docs/Slice 4.2 numbers.md`). 4.2b: make the styles show (**numbers first**) | |
-| 4 | 4.3 career | a copy-result for the daily match, like golf's |
+| 4 | 4.3 career (done, 0.21.0) | a copy-result for the daily match, like golf's |
 
 - **Before more visuals:** a phone frame-time budget, tested on Sego's phone.
 - **After release 4, the next visual effort** goes on better player movement: swings, footwork and distinct player styles, ahead of other polish.
@@ -120,7 +120,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | done Dec 25, 2026 (step H: High in Settings with bloom and grade, finer sun shadow, net shadow, floodlight glow and cones; the rest of the backlog stays open) |
 | 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | done (Dec 26, 2026; 0.18.0: `src/drill.js`, offline play, vibration; a real new player has not tried it) |
 | 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | part done (Dec 26, 2026; 0.20.0 learns your aim; styles still look alike: 4.2b) |
-| 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | todo |
+| 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | done (Dec 26, 2026; 0.21.0: `src/career.js`; not yet played by a person) |
 
 ## Backlog (not scheduled; Sego asked for these Dec 24, 2026)
 Visual polish, desktop first. Built in 0.15.0: the High tier, its light and shadow items and bloom and grade. Still open: everything else below (surfaces, depth of field, motion blur, per-venue grades, figures, boards). Each item is judged on frames from `tools/lookshots.cjs` (`DESK=1`) and must not move the fingerprints. The phone tiers keep their budget: anything heavy is behind the new tier only.
