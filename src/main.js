@@ -48,6 +48,7 @@ import { secondFingerTaps } from './tap.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
 const BUILD = __BUILD__;
+const NO_REVIEW = new URLSearchParams(location.search).get('cuts') === 'off';   // test only: a line-call review resolves at once, so a check never taps into one
 const FIXED_DT = Number(new URLSearchParams(location.search).get('dt')) || 0;   // test only: every frame advances this many seconds (a slow software renderer then plays at full game speed)
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -735,13 +736,14 @@ function onChallenge(e) {
   bc.hideLineCall(); $('chp').classList.remove('show'); $('cap').classList.remove('show'); sound.ping();
   bc.banner(`${nm(e.team).short} challenges`, 'bad', 1500);
   const verdict = () => challengeVerdict(e);
-  if (!startReplay(1.1, verdict)) { verdict(); return; }
+  if (NO_REVIEW || !startReplay(1.1, verdict)) { verdict(); return; }
   director.cut('challengeCam', { at: [e.x, e.z] }); bc.replayTag(true, 'REVIEW');
 }
 function challengeVerdict(e) {
   const who = nm(e.team), over = e.calledIn !== e.truthIn;
   director.cut('challengeCam', { at: [e.x, e.z] });
   const done = () => { bc.hideBumper(); bc.hideLineCall(); m.resolveReview(); refreshBug(); if (!st.lock) director.cut(over ? playShot(st.camera) : serveCam()); };
+  if (NO_REVIEW) { done(); return; }
   scene_({
     block: true, dur: 6.2,
     steps: [
