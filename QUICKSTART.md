@@ -52,4 +52,4 @@ The browser tools need the dev server (`npm run dev -- --port 5199`) or `npm run
 Older developer tools (`play.mjs`, `watch.mjs`, `finish.mjs`, `shoot.mjs`, `preview.js`) drive Chrome through `playwright-core` at a fixed path; they are not part of CI.
 
 ## Where things are
-`CLAUDE.md` (rules), `PROJECT_STATE.md` (architecture), `HANDOFF.md` (what to do next), `docs/Tennis roadmap.md` (slices, gates, decisions), `CHANGELOG.md` (every change with "Not verified"), `DEPLOY.md`.
+`CLAUDE.md` (rules), `PROJECT_STATE.md` (architecture), `HANDOFF.md` (what to do next), `docs/Tennis roadmap.md` (slices, gates, decisions), `CHANGELOG.md` (every change with "Not verified"), `DEPLOY.md`, `docs/PLAYTEST.md` (send this to friends).
