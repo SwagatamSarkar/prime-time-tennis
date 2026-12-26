@@ -7,6 +7,9 @@ The outside review (Dec 24) said not to start release 4. Done since: lob defence
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
+## Next (Sego, Dec 26, 2026): the iPhone fixes, before release 4
+The order is in the roadmap, "Order from Dec 26, 2026". It replaces the R4a to R4e order in the next section, which is kept for the detail of those items.
+
 ## Next: release 4, in this order (roadmap "Release 4 order"; Sego, Dec 25, 2026)
 1. **R4a** the net tape that flickers against the top of the net (Standard and High), and map pins too close to tap on a phone. **Start here.**
 2. **R4b** skylines above the far stand (camera change: show frames first).

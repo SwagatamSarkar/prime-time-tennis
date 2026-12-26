@@ -1,8 +1,36 @@
 # Tennis roadmap
 
-Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reasoning is in `docs/Prime Time Tennis flagship upgrade plan.md` (an outside, reviewed plan, Dec 23, 2026) and golf's `Lessons learnt (golf).md`. The shared order of work across games is in `docs/Prime Time finer output plan.md` (identical in all four repos; edit it only at a release, in all four).
+Updated Dec 26, 2026. This is the working list for the tennis upgrade; the reasoning is in `docs/Prime Time Tennis flagship upgrade plan.md` (an outside, reviewed plan, Dec 23, 2026) and golf's `Lessons learnt (golf).md`. The shared order of work across games is in `docs/Prime Time finer output plan.md` (identical in all four repos; edit it only at a release, in all four).
 
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
+
+## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
+**First, before release 4:** fixes from Sego's iPhone Safari play of v0.15.0, one branch each:
+
+| Fix | Work |
+| --- | --- |
+| 1 | Buttons work while a thumb is on the stick (not click-only), are at least 44 px tall, and the pause menu scrolls from the top on short screens |
+| 2 | Court view only: the menu over a still court, then a name card and the first serve. No splash flight or intro scene |
+| 3 | Players look wooden: compare run, ready stance and swings frame by frame with cricket and golf, then fix |
+| 4 | Stands and crowd look blocky and the backdrop barely shows: prototype a higher, farther camera, a lower far stand and rounder crowd figures. **Sego chooses from phone frames** |
+
+No sim changes in these.
+
+**Then:**
+
+| Order | Work | Comes with it |
+| --- | --- | --- |
+| 1 | 4.1 tutorial and ball-machine practice | a web app manifest and offline support; haptics on contact with an off setting (Android only) |
+| 2 | Friends' playtest | after 4.1: a one-page playtest guide, like cricket's |
+| 3 | 4.2 opponents that learn (**numbers first**) | |
+| 4 | 4.3 career | a copy-result for the daily match, like golf's |
+
+- **Before more visuals:** a phone frame-time budget, tested on Sego's phone.
+- **After release 4:** better swings, footwork and player styles.
+- **No new venues for now. Online play stays off.**
+- The R4a to R4d items below (net tape flicker, map pins, skylines, visual polish, balance) are no longer ahead of 4.1; their place in this order is not set.
+
+**Phone play on record:** Dec 25 (Sego): it felt much better, so release 4 could start. A later report on iPhone Safari, v0.15.0, found the four problems above, which now come first.
 
 ## Current order (outside review, Dec 24, 2026; supersedes the order below)
 `docs/Prime Time Tennis independent review.md`: **do not start release 4 yet.** One branch and PR each, merged when CI is green (Sego, Dec 25, 2026).
@@ -24,7 +52,7 @@ Updated Dec 25, 2026. This is the working list for the tennis upgrade; the reaso
 
 Sego's hand play (a set on a phone, one on a laptop) is still owed; the review lists what to check. Release 4 waits for it.
 
-## Release 4 order (Sego, Dec 25, 2026)
+## Release 4 order (Sego, Dec 25, 2026; superseded Dec 26, above)
 The optional items come first, one branch, PR and minor version each:
 
 | Order | Work | Note |
