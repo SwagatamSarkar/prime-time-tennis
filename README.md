@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.18.0
+# Prime Time Tennis v0.19.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -79,7 +79,7 @@ Twenty venues in real cities, with invented tournament and arena names. All of t
 | Danube Open | Kalemegdan Courts, Belgrade | grass | April, day, open air |
 | Guanabara Open | Jardim Atlantico, Rio de Janeiro | grass | November, day, open air |
 
-The venue picker has surface filters and a world map. Each venue has its own skyline, a view with a landmark beyond the far end of the court, crowd colours and sound; the stands run down the sides and the ends are open; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
+The venue picker has surface filters and a world map. Each venue has its own skyline, crowd colours and sound, with full stands around the court; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
 - **Broadcast camera:** one still, raised camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.

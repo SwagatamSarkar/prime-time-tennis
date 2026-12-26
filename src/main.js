@@ -271,7 +271,7 @@ function startDrill(kind) {
   refreshBug(); buildPicker(); renderDrill(); sound.chime();
 }
 function renderDrill() {
-  const el = $('drill'), on = !!(m && m.drill && state === 'game');
+  const el = $('drill'), on = !!(m && m.drill && state === 'game' && !paused);      // the pause panel is see-through: the card would read through it
   el.classList.toggle('show', on); if (!on) return;
   const html = cardHtml(m, { touch: document.body.classList.contains('touch'), note: drillNote });
   if (html !== drillHtml) { el.innerHTML = html; drillHtml = html; }        // rewritten only on change, so a button is never swapped under a finger
@@ -550,9 +550,9 @@ function pollPad() {
 }
 function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
-function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pMachine').innerHTML = paused && m && m.drill === 'practice' ? machineHtml(m.machine) : ''; $('pause').style.display = paused ? 'flex' : 'none'; $('pause').scrollTop = 0; sound.hush(paused); }
+function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pMachine').innerHTML = paused && m && m.drill === 'practice' ? machineHtml(m.machine) : ''; $('pause').style.display = paused ? 'flex' : 'none'; $('pause').scrollTop = 0; sound.hush(paused); renderDrill(); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
-$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
+$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; drillHtml = ''; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
 
 // the touch stick (src/touchstick.js) and shot buttons: the stick starts wherever the thumb lands in the lower left (#stickzone)
 { const zone = $('stickzone'), el = $('stick'), knob = el.firstElementChild; let id = null, s = null;

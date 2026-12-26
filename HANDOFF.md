@@ -1,21 +1,20 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.18.0 (slice 4.1: tutorial and ball-machine practice). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.19.0 (slice 4.1, then the closer camera and fuller stadium restored). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
-The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) and slice 4.1 (0.18.0).
+The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0) and the restored stadium (0.19.0).
 
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
 ## Next, in this order (Sego, Dec 26, 2026)
-Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); link previews (PR #58, 0.16.3); fix 3, players move their feet (PR #59, 0.16.4, `src/gait.js`); fix 4, the open stadium, Sego's choice D (0.17.0, `src/farside.js`). No sim changes in any of them. The `proto/stadium` branch is spent and can be deleted.
+Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); link previews (PR #58, 0.16.3); fix 3, players move their feet (PR #59, 0.16.4, `src/gait.js`); fix 4, the open stadium, Sego's choice D (0.17.0, since undone in 0.19.0). No sim changes in any of them. The `proto/stadium` branch is spent and can be deleted.
 
 Done: 4.1 (0.18.0): the tutorial and practice (`src/drill.js`, a `Match` subclass, so `game.js` is untouched), offline play and the home-screen manifest, Android vibration.
 
-**Sego's play of 0.17.0 (Dec 26, after the 4.1 build), which comes first:** the earlier, fuller stadium and closer camera were better (zooming out to show the backdrop is not good for gameplay); the venue graphics are really bad; cricket's and golf's backdrops look much more mature. So: (a) put back the pre-0.17.0 camera and thick stands (0.19.0); (b) then new backdrops, judged against cricket and golf, with frames shown to Sego before merging.
-
-1. **A one-page playtest guide (after those two)**, like cricket's (read it from GitHub with `gh api`; the cricket repo is not on this machine), then the friends' playtest. The guide should ask a new player to run the tutorial first and say where they stopped and how long it took.
-2. 4.2 (**numbers first**), then 4.3 with a copy-result for the daily match (like golf's).
+1. **New backdrops (start here).** Sego, Dec 26, 2026, after playing 0.17.0: "the earlier fuller court stadium was better"; zooming out to show the backdrop "is not good for gameplay"; "the venue graphics is really bad"; "the cricket or golf backdrops are much much more mature looking". The camera and stands are already put back (0.19.0): **do not move the camera or thin the stands again.** Compare cricket's and golf's backdrops with tennis's (cricket is not on this machine: read it with `gh api`, never change it; golf is in `../prime-time-golf`, frozen; the engine has `src/scenery/`), then show Sego frames before merging. With this camera little backdrop shows in play: it is seen on the menu, in portrait and in replays.
+2. **A one-page playtest guide**, like cricket's (read it from GitHub with `gh api`; the cricket repo is not on this machine), then the friends' playtest. The guide should ask a new player to run the tutorial first and say where they stopped and how long it took.
+3. 4.2 (**numbers first**), then 4.3 with a copy-result for the daily match (like golf's).
 
 Before more visuals after these: a phone frame-time budget, tested on Sego's phone. After release 4 the next visual effort goes on swings, footwork and player styles. No new venues; online play stays off. The older R4a to R4d items (net tape flicker, map pins, skylines, polish, balance) have no place in this order yet.
 
@@ -33,14 +32,12 @@ Before more visuals after these: a phone frame-time budget, tested on Sego's pho
 
 **iPhone Safari, v0.15.0 (reported Dec 26):** the four fixes above; "Space to skip" printed over Sound and Menu; the flyover filled the screen with dark stadium structure; cutscenes don't look good; the on-court instructions were small and faint; no venue backdrops visible.
 
-**Check with Sego on the phone after 0.18.0:** can a new player finish the tutorial, and which lesson is hardest (timing and aim are the likely ones); is the lesson card in the way; does the home-screen icon work and does the game open with no signal; vibration needs an Android phone. **Still from 0.17.0:** do the players still look wooden; does the open stadium show enough of the venue; is the court still big enough with the lower camera, in landscape and portrait; frame rate. And still from 0.16.2: do buttons work with a thumb on the stick (not verified on real Safari); is the line-call review worth keeping now the other scenes are gone; is the change of ends clear with only a banner.
+**Check with Sego on the phone after 0.18.0:** can a new player finish the tutorial, and which lesson is hardest (timing and aim are the likely ones); is the lesson card in the way; does the home-screen icon work and does the game open with no signal; vibration needs an Android phone. **Still from 0.17.0:** do the players still look wooden; is the court big enough now, in landscape and portrait; frame rate with the fuller crowd back. And still from 0.16.2: do buttons work with a thumb on the stick (not verified on real Safari); is the line-call review worth keeping now the other scenes are gone; is the change of ends clear with only a banner.
 
 **Still owed (phone and laptop):** does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; frame rate (`?shadows=0` against `?shadows=1`, and the fuller crowd); how the crowd stands, claps and hushes; umpire calls by ear; portrait serve view; gamepad.
 
 ## Known gaps
-- Far skylines (`skyline.js`) barely show from the match camera; the near scenery (`farside.js`) is what is seen. The camera shows about 6 m of height 20 m beyond the far end.
-- The Gameplay camera cuts the tops off landmarks.
-- The rounder crowd figures and the far end have not been timed on a phone.
+- Far skylines (`skyline.js`) barely show from the match camera.
 - On a phone the map pins sit closer than a thumb (Europe above all); the venue cards are the main way to choose.
 - The newer venues have been seen only on software rendering: frame rate with their backdrops is unmeasured.
 - The shared plan file (identical in all four repos) still says recorded sound and short cutscenes are left; it was not edited, since cricket is never touched from here.

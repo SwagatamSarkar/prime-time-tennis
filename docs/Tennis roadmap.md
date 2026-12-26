@@ -12,7 +12,7 @@ Updated Dec 26, 2026. This is the working list for the tennis upgrade; the reaso
 | 1 | Buttons work while a thumb is on the stick (not click-only), are at least 44 px tall, and the pause menu scrolls from the top on short screens |
 | 2 | Court view only: the menu over a still court, then a name card and the first serve. No splash flight or intro scene |
 | 3 | Players look wooden: compare run, ready stance and swings frame by frame with cricket and golf, then fix |
-| 4 | Stands and crowd look blocky and the backdrop barely shows. Sego chose D from the frames: open ends, thinner sides, a lower camera (done, 0.17.0) |
+| 4 | Stands and crowd look blocky and the backdrop barely shows. Sego chose D from the frames: open ends, thinner sides, a lower camera (built in 0.17.0, **undone in 0.19.0** after Sego played it) |
 
 No sim changes in these.
 
@@ -21,6 +21,7 @@ No sim changes in these.
 | Order | Work | Comes with it |
 | --- | --- | --- |
 | 1 | 4.1 tutorial and ball-machine practice (done, 0.18.0) | a web app manifest and offline support; haptics on contact with an off setting (Android only) |
+| then | New backdrops at cricket and golf level, without moving the camera back (Sego, Dec 26, 2026); frames to Sego first | before the playtest |
 | 2 | Friends' playtest | after 4.1: a one-page playtest guide, like cricket's |
 | 3 | 4.2 opponents that learn (**numbers first**) | |
 | 4 | 4.3 career | a copy-result for the daily match, like golf's |
