@@ -124,7 +124,7 @@ npm run build
 
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
-- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
+- `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the Grand Slam tour. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
@@ -137,6 +137,7 @@ The sim is deterministic: the same seed and the same inputs give the same match.
 - `docs/Tennis roadmap.md`: the steps and what is done. `HANDOFF.md`: where it stands now.
 - `docs/Prime Time finer output plan.md`: engine and camera rules shared with the other games. `docs/Prime Time Tennis flagship upgrade plan.md`: the outside plan the roadmap follows.
 - `docs/Slice 1.5 numbers.md`, `docs/Slice 1.6 numbers.md`: the measurements behind the hold, the aids and the balance.
+- `docs/Slice 4.2 numbers.md`: the measurements behind the opponents that learn. `docs/PLAYTEST.md`: the one-page guide for friends.
 - `CHANGELOG.md`: version history, newest first. `CLAUDE.md`: working rules. `DEPLOY.md`: publishing. `QUICKSTART.md`: commands and checks.
 
 ## Not yet checked
