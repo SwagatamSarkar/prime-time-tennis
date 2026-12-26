@@ -1,5 +1,11 @@
 # Changelog
 
+## Docs: a playtest guide; new backdrops dropped (Dec 26, 2026)
+No game change, so no new version.
+- **`docs/PLAYTEST.md`:** one page for friends: the tutorial first (how long, where they stopped), controls, things to try and what to send back.
+- **New backdrops are dropped** (Sego): little of the backdrop shows with this camera.
+- **Not verified:** no friend has used the guide yet.
+
 ## 0.19.0: the closer camera and fuller stadium are back (Dec 26, 2026)
 View only; no sim change. From Sego's play of 0.17.0: the camera zoomed out to show the backdrop, which is not good for play, the earlier fuller stadium was better, and the venue graphics are poor.
 - **0.17.0's stadium is undone:** the camera is back to 17 m high, the end stands and end screens are back, and the side stands are full height. The per-venue far-end scenery (`src/farside.js`) is removed. The crowd figures and the link preview picture are also as before 0.17.0.

@@ -21,8 +21,8 @@ No sim changes in these.
 | Order | Work | Comes with it |
 | --- | --- | --- |
 | 1 | 4.1 tutorial and ball-machine practice (done, 0.18.0) | a web app manifest and offline support; haptics on contact with an off setting (Android only) |
-| then | New backdrops at cricket and golf level, without moving the camera back (Sego, Dec 26, 2026); frames to Sego first | before the playtest |
-| 2 | Friends' playtest | after 4.1: a one-page playtest guide, like cricket's |
+| dropped | New backdrops at cricket and golf level | Sego, Dec 26, 2026: little of the backdrop shows with this camera |
+| 2 | Friends' playtest (guide written: `docs/PLAYTEST.md`) | Sego sends it out |
 | 3 | 4.2 opponents that learn (**numbers first**) | |
 | 4 | 4.3 career | a copy-result for the daily match, like golf's |
 

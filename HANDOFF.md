@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.19.0 (slice 4.1, then the closer camera and fuller stadium restored). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.19.0 and the playtest guide. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0) and the restored stadium (0.19.0).
@@ -12,13 +12,12 @@ Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); 
 
 Done: 4.1 (0.18.0): the tutorial and practice (`src/drill.js`, a `Match` subclass, so `game.js` is untouched), offline play and the home-screen manifest, Android vibration.
 
-1. **New backdrops (start here).** Sego, Dec 26, 2026, after playing 0.17.0: "the earlier fuller court stadium was better"; zooming out to show the backdrop "is not good for gameplay"; "the venue graphics is really bad"; "the cricket or golf backdrops are much much more mature looking". The camera and stands are already put back (0.19.0): **do not move the camera or thin the stands again.** Compare cricket's and golf's backdrops with tennis's (cricket is not on this machine: read it with `gh api`, never change it; golf is in `../prime-time-golf`, frozen; the engine has `src/scenery/`), then show Sego frames before merging. With this camera little backdrop shows in play: it is seen on the menu, in portrait and in replays.
-2. **A one-page playtest guide**, like cricket's (read it from GitHub with `gh api`; the cricket repo is not on this machine), then the friends' playtest. The guide should ask a new player to run the tutorial first and say where they stopped and how long it took.
-3. 4.2 (**numbers first**), then 4.3 with a copy-result for the daily match (like golf's).
+1. **Friends' playtest (start here).** The guide is `docs/PLAYTEST.md`; Sego sends it out. Collect what comes back before 4.2: does a new player finish the tutorial, where do they stop, how long does it take.
+2. 4.2 (**numbers first**), then 4.3 with a copy-result for the daily match (like golf's).
+
+**New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The camera and stands stay: **do not move the camera or thin the stands again.**
 
 Before more visuals after these: a phone frame-time budget, tested on Sego's phone. After release 4 the next visual effort goes on swings, footwork and player styles. No new venues; online play stays off. The older R4a to R4d items (net tape flicker, map pins, skylines, polish, balance) have no place in this order yet.
-
-**A design idea for 4.1, not tried:** a pure `src/drill.js` that subclasses `Match` (own feed and point flow, a soft returning partner), so `game.js` is not edited and the fingerprints cannot move. Test it in node with a scripted new player (timing noise) for the five-shot rally. On Easy the sim swings by itself, so the tutorial should use `assist: 'standard'` to teach timing.
 
 ## How Sego wants it done (Dec 25, 2026)
 - Work through the phases, merge each PR yourself once every CI check is green, delete the merged branch, update the docs, and ping only when a fresh context is needed. End a phase with a handoff prompt.
