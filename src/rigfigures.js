@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { createFigure } from '@prime-time/engine/figure/rig.js';
 import { SKIN } from './roster.js';
+import { makeGait, stepGait } from './gait.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
@@ -49,7 +50,7 @@ export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true,
   return {
     rig, root: rig.root, head: rig.head, torso: rig.torso, racket: rk, skirt, show: (on) => rig.setVisible(on),
     woman, hasRacket: racket, phase: Math.random() * 6, x: 0, z: 0, kind: 'idle', lefty: false, baseScale: scale, px: null, pz: null, vs: 0,
-    bl: { from: null, last: null, t: 1 }, face: 'neutral', skinIdx: skin,
+    bl: { from: null, last: null, t: 1 }, gait: null, pv: null, ax: 0, az: 0, face: 'neutral', skinIdx: skin,
   };
 }
 
@@ -130,11 +131,11 @@ function mirrorKeys(keys) {
 // ---- moves written for a right-hander. p anchors: forehand 0 ready, 0.3 backswing, 0.42 contact, 0.72 finish, 1 ready.
 const FOREHAND = track([
   [0, {}],
-  [0.16, { yaw: -0.5, gx: -0.3, gy: 0.95, gz: 0.38, hipsY: 0.76 }],
-  [0.3, { yaw: -1.0, hipsY: 0.7, pitch: 0.25, gx: -0.52, gy: 1.02, gz: -0.05, dx: -0.2, dy: 0.35, dz: -0.9, nx: 0.9, ny: 0.2, nz: 0.3, lx: 0.3, ly: 1.15, lz: 0.45, two: 0, frx: -0.38, frz: -0.12, flx: 0.28, flz: 0.18 }],
-  [0.42, { yaw: -0.15, hipsY: 0.78, pitch: 0.22, gx: -0.42, gy: 0.92, gz: 0.62, dx: -0.55, dy: 0.6, dz: 0.5, nx: 0.5, ny: 0, nz: 0.87, lx: 0.3, ly: 1.2, lz: 0.2, two: 0, frx: -0.34, frz: 0.0, flx: 0.3, flz: 0.28 }],
-  [0.56, { yaw: 0.6, hipsY: 0.8, pitch: 0.2, gx: -0.1, gy: 1.25, gz: 0.55, dx: 0.7, dy: 0.6, dz: 0.1, nx: 0.2, ny: -0.4, nz: 0.9, lx: 0.35, ly: 1.15, lz: 0.1, two: 0, frx: -0.28, frz: 0.12, flx: 0.3, flz: 0.28 }],
-  [0.72, { yaw: 1.3, hipsY: 0.84, pitch: 0.12, gx: 0.28, gy: 1.35, gz: 0.25, dx: 0.1, dy: 0.3, dz: -0.9, nx: 0.9, ny: 0.1, nz: 0.2, lx: 0.34, ly: 1.1, lz: 0.28, two: 0, frx: -0.22, fry: 0.05, frz: 0.3, flx: 0.3, flz: 0.18 }],
+  [0.16, { yaw: -0.5, gx: -0.3, gy: 0.95, gz: 0.38, hipsY: 0.76, hipsX: -0.05, hipsZ: -0.04 }],
+  [0.3, { yaw: -1.0, hipsY: 0.7, hipsX: -0.11, hipsZ: -0.08, pitch: 0.25, gx: -0.52, gy: 1.02, gz: -0.05, dx: -0.2, dy: 0.35, dz: -0.9, nx: 0.9, ny: 0.2, nz: 0.3, lx: 0.3, ly: 1.15, lz: 0.45, two: 0, frx: -0.38, frz: -0.12, flx: 0.28, flz: 0.18 }],
+  [0.42, { yaw: -0.15, hipsY: 0.78, hipsX: -0.02, hipsZ: 0.05, pitch: 0.22, gx: -0.42, gy: 0.92, gz: 0.62, dx: -0.55, dy: 0.6, dz: 0.5, nx: 0.5, ny: 0, nz: 0.87, lx: 0.3, ly: 1.2, lz: 0.2, two: 0, frx: -0.34, frz: 0.0, flx: 0.3, flz: 0.28 }],
+  [0.56, { yaw: 0.6, hipsY: 0.82, hipsX: 0.06, hipsZ: 0.11, pitch: 0.2, gx: -0.04, gy: 1.14, gz: 0.68, dx: 0.6, dy: 0.4, dz: 0.7, nx: 0.2, ny: -0.4, nz: 0.9, lx: 0.35, ly: 1.15, lz: 0.1, two: 0, frx: -0.28, frz: 0.12, flx: 0.3, flz: 0.28 }],
+  [0.72, { yaw: 1.3, hipsY: 0.85, hipsX: 0.1, hipsZ: 0.09, pitch: 0.12, gx: 0.4, gy: 1.32, gz: 0.24, dx: 0.8, dy: 0.25, dz: -0.55, nx: 0.9, ny: 0.1, nz: 0.2, lx: 0.34, ly: 1.1, lz: 0.28, two: 0, frx: -0.22, fry: 0.05, frz: 0.3, flx: 0.3, flz: 0.18 }],
   [1, {}],
 ]);
 const BACKHAND = (() => { const m = mirrorKeys(FOREHAND); return m; })();
@@ -167,6 +168,61 @@ const VOLLEY_FH = track([
 ]);
 const VOLLEY_BH = mirrorKeys(VOLLEY_FH);
 
+// ------------------------------------------------------------------ the body over the court (players only: `pose` is given `vel`)
+const FOOTWORK = new Set(['run', 'walk', 'shuffle', 'stroke', 'volley', 'smash', 'ready', 'idle']);   // the serve and the held poses place their own feet
+const SWINGS = new Set(['stroke', 'volley', 'smash']);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3();
+/**
+ * Adds what depends on how the player is moving to the pose channels `out`: the split step and weight shift, the lean into a start, stop or
+ * turn, and feet that stay where they were put (gait.js). Returns how far the hips turn.
+ */
+function body(f, mode, out, { dt, t, vel, split }) {
+  const speed = Math.hypot(vel[0], vel[1]);
+  f.root.updateMatrixWorld(true);
+  const local = (x, z, into) => f.root.worldToLocal(into.set(f.root.position.x + x, 0, f.root.position.z + z));
+  if (dt > 0) {
+    const pv = f.pv || vel, k = Math.min(1, dt * 9);
+    f.ax += (clamp((vel[0] - pv[0]) / dt, -12, 12) - f.ax) * k; f.az += (clamp((vel[1] - pv[1]) / dt, -12, 12) - f.az) * k;
+    f.pv = [vel[0], vel[1]];
+  }
+  local(0, 0, _o); local(f.ax, f.az, _a).sub(_o); local(vel[0], vel[1], _b).sub(_o);   // acceleration and velocity in the figure's frame
+  out[IX.pitch] += clamp(_a.z * 0.018, -0.14, 0.18);
+  out[IX.roll] -= clamp(_a.x * 0.016, -0.15, 0.15);
+
+  if (mode === 'ready') {
+    const w = Math.max(0, 1 - speed / 1.4), a = t * 2.7 + f.phase;
+    out[IX.hipsX] += Math.sin(a) * 0.05 * w; out[IX.hipsY] += (Math.abs(Math.cos(a)) - 0.5) * 0.035 * w;
+    out[IX.gx] += Math.sin(a) * 0.035 * w; out[IX.gy] += Math.cos(a * 2) * 0.012 * w;
+  }
+  // split step: a small hop as the opponent strikes, landing low and wide
+  let hop = 0;
+  if (split > 0 && speed < 3 && (mode === 'ready' || mode === 'run' || mode === 'shuffle')) {
+    hop = split < 0.4 ? Math.sin((split / 0.4) * Math.PI) : 0;
+    const land = split >= 0.4 ? Math.sin(((split - 0.4) / 0.6) * Math.PI) : 0;
+    out[IX.hipsY] += 0.04 * hop - 0.11 * land; out[IX.pitch] += 0.08 * land;
+    out[IX.frx] -= 0.07 * land; out[IX.flx] += 0.07 * land;
+  }
+
+  if (!FOOTWORK.has(mode)) { f.gait = null; return 0; }
+  const g = f.gait || (f.gait = makeGait());
+  const want = [['frx', 'frz'], ['flx', 'flz']].map(([x, z]) => {
+    _a.set(out[IX[x]], 0, mode === 'run' || mode === 'walk' || mode === 'shuffle' ? 0 : out[IX[z]]);   // while moving the gait does the striding
+    if (mode === 'shuffle') _a.x = Math.sign(_a.x) * 0.27;
+    f.root.localToWorld(_a); return { x: _a.x, z: _a.z };
+  });
+  const side = speed > 0.01 ? Math.abs(_b.x) / (Math.hypot(_b.x, _b.z) || 1) : 0;
+  const feet = stepGait(g, { dt, body: [f.root.position.x, f.root.position.z], vel, want, side });
+  const h = Math.abs(f.root.scale.y) || 1;
+  [['frx', 'fry', 'frz'], ['flx', 'fly', 'flz']].forEach(([x, y, z], i) => {
+    const s = feet[i], jump = SWINGS.has(mode) || mode === 'ready' ? out[IX[y]] : 0;
+    f.root.worldToLocal(_a.set(s.x, f.root.position.y, s.z));
+    out[IX[x]] = _a.x; out[IX[z]] = _a.z; out[IX[y]] = jump + s.lift / h + 0.05 * hop;
+  });
+  // moving under a swing: the hips bob with the steps
+  if (SWINGS.has(mode) && g.moving) out[IX.hipsY] += 0.02 * Math.abs(Math.sin(g.phase * Math.PI * 2));
+  return SWINGS.has(mode) ? out[IX.yaw] * 0.42 : 0;
+}
+
 // ------------------------------------------------------------------ pose()
 const tmpCh = new Array(CH.length).fill(0), tmpB = new Array(CH.length).fill(0);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -188,7 +244,7 @@ function stroke(f, p, side, kind, out) {
 /** A walking or running cycle for feet and arms. `ph` stride phase, `s` 0..1 how fast, `racketCarry` where the racket rides. */
 function cycle(out, ph, s, run) {
   const sn = Math.sin(ph), cs = Math.cos(ph), L = run ? 0.18 + 0.14 * s : 0.12, lift = run ? 0.18 + 0.2 * s : 0.06;
-  out[IX.hipsY] = (run ? 0.82 : 0.86) + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? 0.18 * sn : 0.08 * sn;
+  out[IX.hipsY] = 0.87 + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? 0.18 * sn : 0.08 * sn;
   out[IX.frx] = -0.13; out[IX.fry] = Math.max(0, cs) * lift; out[IX.frz] = sn * L;
   out[IX.flx] = 0.13; out[IX.fly] = Math.max(0, -cs) * lift; out[IX.flz] = -sn * L;
   // racket carried in front of the body, the free arm swings
@@ -227,7 +283,7 @@ const FACE = { stroke: 'focus', serve: 'focus', smash: 'roar', volley: 'focus', 
  *  celebrate  dejected  walk (v)  sit  sitTowel  point  crouch  stand  throw (p)  bow  wave  trophy
  * Call it after the root has been placed and turned for the frame: the rig reads the root's world matrix to solve the limbs.
  */
-export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', kind = 'topspin', dir = 1, look = null } = {}) {
+export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', kind = 'topspin', dir = 1, look = null, vel = null, split = 0 } = {}) {
   const out = tmpCh; for (let c = 0; c < CH.length; c++) out[c] = READY[CH[c]];
   const base = {}; // overrides from a held pose
   if (mode === 'run') { f.phase += dt * (6.5 + v * 1.1); cycle(out, f.phase, clamp(v / 8, 0, 1), true); }
@@ -243,6 +299,9 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
   if (mode !== f.kind) { if (bl.last) { bl.from = bl.last.slice(); bl.t = 0; } f.kind = mode; const fc = FACE[mode] || 'neutral'; if (fc !== f.face) { f.face = fc; f.rig.setFace(fc); } }
   if (bl.t < 1 && bl.from) { bl.t = Math.min(1, bl.t + dt / 0.18); const w = smooth(bl.t); for (let c = 0; c < CH.length; c++) out[c] = bl.from[c] + (out[c] - bl.from[c]) * w; }
   bl.last = out.slice();
+  let hipYaw = 0;
+  if (vel) hipYaw = body(f, mode, out, { dt, t, vel, split });
+  f.rig.hips.rotation.y = hipYaw; out[IX.yaw] -= hipYaw;   // the hips turn part of the way; the shoulders end up where the pose says
 
   // grip, hands and feet in the root's frame
   _d.set(out[IX.dx], out[IX.dy], out[IX.dz]).normalize();
