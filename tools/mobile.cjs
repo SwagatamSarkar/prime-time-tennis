@@ -140,6 +140,36 @@ async function run(browser, sz) {
   // into a rally: run the sim until the ball is in flight on the human's side
   await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.ball.lastHitter === 1 - m.human, 120 * 60));
   await page.waitForTimeout(500); await shot('play-rally'); await overlaps('rally'); await playersClear('rally'); await capClear('rally', ['caller']);
+  // a second finger while a thumb rests on the stick (browsers send it no click), and every button at least 44px tall
+  {
+    const cdp = await ctx.newCDPSession(page);
+    const thumb = { x: Math.round(sz.width * 0.2), y: Math.round(sz.height * 0.7), id: 0 };
+    const tapWithThumb = async (sel) => {
+      const b = await page.locator(sel).boundingBox(); if (!b) { note(`two thumbs: ${sel} is not on screen`); return; }
+      const f = { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), id: 1 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb, f] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [f] });   // touchEnd lists the finger that lifts: the thumb stays down
+      await page.waitForTimeout(400);
+    };
+    const thumbUp = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const short = async (label, sel) => { for (const [t, h] of await page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => [e.textContent.trim().slice(0, 20) || e.id, e.getBoundingClientRect().height]).filter(([, h]) => h > 0), sel)) if (h < 43.5) note(`${label}: "${t}" is ${Math.round(h)} px tall (44 at least)`); };
+    await short('play', '#tools button, #picker button');
+    const cam = await page.evaluate(() => window.__tennis.cfg.camera);
+    await tapWithThumb('#bCam'); await thumbUp();
+    if (await page.evaluate(() => window.__tennis.cfg.camera) === cam) note('two thumbs: Camera did nothing while the stick was held');
+    await page.evaluate(() => { window.__tennis.cfg.camera = 'classic'; }); await page.locator('#bCam').tap(); await page.waitForTimeout(400);   // back to broadcast with one finger
+    await tapWithThumb('#bPause'); await thumbUp();
+    const open = await page.evaluate(() => getComputedStyle(document.getElementById('pause')).display !== 'none');
+    if (!open) note('two thumbs: Menu did nothing while the stick was held');
+    else {
+      await page.locator('#pHelp').tap(); await page.waitForTimeout(400);
+      await short('pause', '#pause button'); await shot('pause');
+      const top = await page.evaluate(() => { const p = document.getElementById('pause'); p.scrollTop = 0; return { h: p.querySelector('h1').getBoundingClientRect().top, room: p.scrollHeight - p.clientHeight }; });
+      if (top.h < 0) note(`pause: the top is out of reach (the title starts at ${Math.round(top.h)} px with the panel scrolled to the top)`);
+      await page.locator('#pHelp').tap(); await page.locator('#resume').tap(); await page.waitForTimeout(400);
+    }
+  }
   // the floating stick: it starts wherever the thumb lands, the centre follows a thumb that runs past the edge, and it lets go cleanly
   {
     const knob = () => page.evaluate(() => (/translate\(([-\d.]+)px/.exec(document.querySelector('#stick i').style.transform) || [0, 0])[1] * 1);
