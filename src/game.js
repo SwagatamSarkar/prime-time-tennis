@@ -3,6 +3,7 @@
 // player is and what pose they are in), `ball`, `phase`, `sc` (the score) and the events from `drain()`.
 // Every random draw comes from the engine's seeded generator, so a seed and the same inputs always play the same match.
 import { rand } from '@prime-time/engine/core/rng.js';
+import { Habits, leanKind, HOME_K, HOME_MAX, TELL_M, TELL_EVERY } from './learn.js';
 import { COURT, BALL_R, surfaceOf, SURFACES } from './courts.js';
 import { STEP, G, newBall, stepBall, solveShot, predictPath, pathAt, inSingles, inServiceBox, lineDistance } from './physics.js';
 import * as R from './rules.js';
@@ -74,6 +75,8 @@ export class Match {
     this.diff = DIFFICULTY[opts.difficulty] || DIFFICULTY.pro; this.assist = opts.assist || 'standard';
     this.doubles = !!(opts.doubles && opts.partners && opts.partners.length === 2);
     this.humans = opts.humans ? [...opts.humans] : ((opts.human ?? 0) >= 0 ? [opts.human ?? 0] : []);
+    this.learn = this.humans.length === 1 && !this.doubles ? (opts.learn ?? this.diff.learn) : 0;   // slice 4.2: singles against the computer only
+    this.habits = new Habits(); this.toldAt = -TELL_EVERY;
     if (this.doubles) this.humans = this.humans.filter((i) => i === 0).slice(0, 1);      // doubles: one human at most (body 0); the other three are AI
     this.human = this.humans.length ? this.humans[0] : -1;
     this.halfX = this.doubles ? COURT.halfWD : COURT.halfW;
@@ -417,7 +420,7 @@ export class Match {
     const K = KINDS[kind] || KINDS.topspin;
     const baseX = ax === 0 ? -0.22 * this.ball.x : ax * 3.35 * (this.halfX / COURT.halfW);
     const depth = kind === 'drop' ? K.depth : K.depth * (1 + 0.12 * ay) - (kind === 'volley' ? 0.4 : 0);
-    return { kind, x: baseX, depth, power: clamp(POWER_TAP + 0.25 * ay + HOLD_POWER * (sw.hold || 0), 0.2, 1), risk: 0.5, hold: sw.hold || 0 };
+    return { kind, x: baseX, depth, power: clamp(POWER_TAP + 0.25 * ay + HOLD_POWER * (sw.hold || 0), 0.2, 1), risk: 0.5, hold: sw.hold || 0, aim: ax };
   }
 
   /** The strike itself: error from quality, skill and nerve, then the launch. */
@@ -436,6 +439,7 @@ export class Match {
     const shot = solveShot(from, { x: tx, z: tz }, { topRpm: K.top * (0.8 + 0.2 * Q), sideRpm: 0, margin, thetaMin: K.thetaMin ?? -10, thetaMax: K.thetaMax ?? 56, sMax, sMin: 6 });
     if (!shot) { this.emit('whiff', { player: pl.idx, dist, mine: true, tms: pl.swing.tm.tms, dlat: pl.swing.tm.dlat }); return; }
     const stretch = clamp(dist / 1.4, 0, 1);
+    if (pl.human) this.habits.add(from.x * pl.end >= 0 ? 'r' : 'l', (plan.aim || 0) * pl.end);
     this.launch(pl, shot, { kind: plan.kind, q: Q, from });
     this.cur = { hitter: pl.team, stretch, q: Q, kind: plan.kind };
     this.stats[pl.team].shots++; this.rally++;
@@ -521,6 +525,17 @@ export class Match {
     pl.pendingApproach = false; pl.netMode = net;
     const baseZ = COURT.halfL + 0.8 + (st === STYLES.counter ? 0.9 : 0) - (plan.kind === 'drop' ? 0.4 : 0);
     pl.home = [clamp(0.12 * tx, -1.2, 1.2), pl.end * (net ? 3.0 : baseZ)];
+    if (this.learn && !net) this.leanHome(pl, tx);
+  }
+
+  /** The opponent that has learned you stands toward where you usually put it from the side your next shot comes from. */
+  leanHome(pl, tx) {
+    const foe = this.pl[1 - pl.team]; if (!foe.human) return;
+    const side = tx * foe.end >= 0 ? 'r' : 'l', lean = this.habits.lean(side);
+    const shift = lean * foe.end * 3.35 * (this.halfX / COURT.halfW) * HOME_K * this.learn;    // 3.35: where a full aim lands (humanShot)
+    pl.home[0] = clamp(pl.home[0] + shift, -HOME_MAX, HOME_MAX);
+    const played = this.stats[0].ptsWon + this.stats[1].ptsWon;
+    if (Math.abs(shift) >= TELL_M && played - this.toldAt >= TELL_EVERY) { this.toldAt = played; this.emit('read', { team: pl.team, player: pl.idx, kind: leanKind(side, lean) }); }
   }
 
   /** A ball is coming to `pl`: where and when will they meet it? */

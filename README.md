@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.19.0
+# Prime Time Tennis v0.20.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and opponents that learn and a career season are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; a career season and better movement and visuals are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
 
 <table>
 <tr>
@@ -23,6 +23,7 @@ A flagship upgrade is under way: play, looks and the broadcast layer are built; 
 - **Five shots:** topspin, flat, slice, lob and drop shot. Move with the stick or keys; the stick also aims.
 - **Hold to add power:** tap a shot key to hit, or hold it up to 0.3 s for more power and let go to swing. More power and a longer hold are more risk of an error, and the AI is worse against pace. Flat is the fast, risky shot. On a phone, slide your thumb off the button to cancel.
 - **A serve you time:** tap to toss, tap again as the ball reaches the top. The stick aims; Easy and Standard show where it is aiming (a dot, and on Standard the scatter), Pro shows nothing.
+- **The opponent learns where you aim** (Standard and Pro, singles): it stands toward your favourite side, and the commentary says so.
 - **One difficulty choice sets the opponent and the aids:**
 
 | Level | Opponent | Aids |

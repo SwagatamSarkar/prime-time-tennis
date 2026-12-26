@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.19.0, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.20.0, upgrade in progress)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -26,7 +26,7 @@ The page opens on the menu, over a still court; `?reduce=1` tries reduced motion
 
 Graphics (Settings, laptop only): Standard or High. High adds glow, a colour grade, finer shadows and a bigger crowd; switch back if play stutters.
 
-Commentary (Settings: Off, Key moments, Full) puts a caller line and an analyst line on screen; Key moments is the default and no line repeats within a set. Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
+On Standard and Pro the computer learns where you aim (singles). Commentary (Settings: Off, Key moments, Full) puts a caller line and an analyst line on screen; Key moments is the default and no line repeats within a set. Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 
 URL parameters (for testing): `?level=easy|standard|pro`, `?quality=low|standard|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow|barcelona|buenosaires|montreal|beijing|belgrade|rio`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?camera=broadcast|gameplay|classic`, `?cuts=off` (no line-call review, for the check tools), `?autostart=play|watch`, `?dt=0.0167` (every frame advances that many seconds: a slow software renderer then plays at game speed), `?post=0`, `?sw=off` (no offline cache), `?shadows=0|1`, `?rim=0` (no rim light), `?tone=0` (no tone mapping).
 

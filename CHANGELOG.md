@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0: opponents that learn where you aim (Dec 26, 2026)
+Slice 4.2, first part. **A sim change**, for singles against the computer on Standard and Pro only.
+- **The computer remembers where you aim** from each side of the court and stands toward it (`src/learn.js`). Unaimed shots teach nothing. Change it up and it has nothing to lean on.
+- **It is said on screen:** a commentary line when the opponent is leaning a long way (not with commentary off).
+- **Unchanged:** Easy, two players, doubles, watched matches, the tutorial and practice. Fingerprints, balance and determinism baselines are as before (they are computer against computer).
+- **Numbers** (Standard, scripted player, points / matches won): always crosscourt 64 / 99% to 55 / 75%; always one side 44 / 17% to 41 / 7%; never aiming unchanged; mixing 44 / 18% to 46 / 23%. Table in `docs/Slice 4.2 numbers.md`.
+- **Not verified:** how it feels against a person; whether the line is noticed or too frequent in real play; how the leaning looks in motion.
+- **Still open:** the six AI styles look almost the same on court (4.2b).
+
 ## Docs: a playtest guide; new backdrops dropped (Dec 26, 2026)
 No game change, so no new version.
 - **`docs/PLAYTEST.md`:** one page for friends: the tutorial first (how long, where they stopped), controls, things to try and what to send back.

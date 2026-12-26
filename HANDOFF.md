@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.19.0 and the playtest guide. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.20.0 (opponents that learn, slice 4.2). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Order from Dec 26, 2026") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0) and the restored stadium (0.19.0).
@@ -12,12 +12,19 @@ Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); 
 
 Done: 4.1 (0.18.0): the tutorial and practice (`src/drill.js`, a `Match` subclass, so `game.js` is untouched), offline play and the home-screen manifest, Android vibration.
 
-1. **Friends' playtest (start here).** The guide is `docs/PLAYTEST.md`; Sego sends it out. Collect what comes back before 4.2: does a new player finish the tutorial, where do they stop, how long does it take.
-2. 4.2 (**numbers first**), then 4.3 with a copy-result for the daily match (like golf's).
+Done: 4.2 (0.20.0): the computer learns where you aim (`src/learn.js`, `docs/Slice 4.2 numbers.md`); strength is `learn` in `DIFFICULTY` (`src/roster.js`).
+
+**Freeze scope (Sego, Dec 26, 2026):** tennis is frozen after these, then bug fixes only.
+1. **4.3, career season (start here):** rankings, challenges, records, a save code, and a copy-result for the daily match (like golf's).
+2. **Crosscourt fix** (moves the sim: **numbers first**; `docs/Slice 4.2 numbers.md`).
+3. **Better swings and footwork** (view only; frames first).
+4. **Visual polish** (the roadmap backlog), after a phone frame-time budget measured on Sego's phone.
+Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, the winners target, the lob.
+- **Friends' playtest** whenever Sego finds people (none yet, Dec 26, 2026); the guide is `docs/PLAYTEST.md`. Nothing waits on it.
 
 **New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The camera and stands stay: **do not move the camera or thin the stands again.**
 
-Before more visuals after these: a phone frame-time budget, tested on Sego's phone. After release 4 the next visual effort goes on swings, footwork and player styles. No new venues; online play stays off. The older R4a to R4d items (net tape flicker, map pins, skylines, polish, balance) have no place in this order yet.
+No new venues; online play stays off.
 
 ## How Sego wants it done (Dec 25, 2026)
 - Work through the phases, merge each PR yourself once every CI check is green, delete the merged branch, update the docs, and ping only when a fresh context is needed. End a phase with a handoff prompt.
@@ -32,6 +39,8 @@ Before more visuals after these: a phone frame-time budget, tested on Sego's pho
 **iPhone Safari, v0.15.0 (reported Dec 26):** the four fixes above; "Space to skip" printed over Sound and Menu; the flyover filled the screen with dark stadium structure; cutscenes don't look good; the on-court instructions were small and faint; no venue backdrops visible.
 
 **Check with Sego on the phone after 0.18.0:** can a new player finish the tutorial, and which lesson is hardest (timing and aim are the likely ones); is the lesson card in the way; does the home-screen icon work and does the game open with no signal; vibration needs an Android phone. **Still from 0.17.0:** do the players still look wooden; is the court big enough now, in landscape and portrait; frame rate with the fuller crowd back. And still from 0.16.2: do buttons work with a thumb on the stick (not verified on real Safari); is the line-call review worth keeping now the other scenes are gone; is the change of ends clear with only a banner.
+
+**New in 0.20.0:** on Standard or Pro, aim crosscourt for a while: does the opponent visibly lean, and is the line that says so noticed or too frequent?
 
 **Still owed (phone and laptop):** does the stick feel right; does holding feel risky or just bad; is flat worth using; is lob still useful; does aiming pay; can you follow the ball; replay motion; frame rate (`?shadows=0` against `?shadows=1`, and the fuller crowd); how the crowd stands, claps and hushes; umpire calls by ear; portrait serve view; gamepad.
 

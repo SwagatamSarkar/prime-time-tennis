@@ -43,6 +43,8 @@ const CALLER = {
   setWon: ['{w} takes the set, {score}.', 'The set goes to {w}, {score}.', '{w} wins it {score}.', 'Set {w}: {score}.', '{w} closes the set, {score}.'],
   changeover: ['Changeover. {a} {ga}, {b} {gb}.', 'A breather at {ga}-{gb}.', 'The players change ends, {ga}-{gb}.', 'Ends change with {a} {ga}, {b} {gb}.'],
   setBreak: ['Set break. The score is {sets}.', 'Time between sets: {sets}.', 'A pause after the set, {sets}.', 'The players take their set break. {sets}.'],
+  readCross: ['{w} is leaning toward the crosscourt.', '{w} has seen that crosscourt before.', '{w} is waiting crosscourt.'],
+  readLine: ['{w} is leaning down the line.', '{w} is waiting for it down the line.', '{w} has spotted that line shot.'],
   review: ['{res} by {mm} mm.', 'Review: the call is {res}, {mm} mm.', 'The replay says {res}, by {mm} mm.', 'On review it is {res}, {mm} millimetres.'],
 };
 
@@ -79,6 +81,8 @@ const A = {
   setWon: (c) => [`${c.w} had ${c.st.aces} aces and ${c.st.winners} winners to ${c.stO.aces} and ${c.stO.winners}.`, `${c.l} made ${c.stL.ue} unforced errors.`, c.bpOpp >= 1 && `${c.w} converted ${c.bpWon} of ${c.bpOpp} break points.`, `${c.w} was the more patient player.`, `The set went to ${c.w} on the key points.`],
   changeover: (c) => [c.leadName && `${c.leadName} holds the edge, ${c.edgeText}.`, c.st0.firstTotal > 3 && `${c.n0} is at ${pct(c.st0.firstIn, c.st0.firstTotal)}% first serves, ${c.n1} at ${pct(c.st1.firstIn, c.st1.firstTotal)}%.`, `Winners to errors: ${c.n0} ${c.st0.winners} and ${c.st0.ue}, ${c.n1} ${c.st1.winners} and ${c.st1.ue}.`, (c.st0.aces + c.st1.aces) > 0 && `${c.st0.aces + c.st1.aces} aces so far, ${c.n0} ${c.st0.aces}, ${c.n1} ${c.st1.aces}.`, 'A moment for water and a plan.', 'Hard to see who has the upper hand.'],
   setBreak: (c) => [`${c.n0} has ${c.st0.winners} winners and ${c.st0.ue} unforced errors; ${c.n1} has ${c.st1.winners} and ${c.st1.ue}.`, c.st0.firstTotal > 3 && `First serves in: ${c.n0} ${pct(c.st0.firstIn, c.st0.firstTotal)}%, ${c.n1} ${pct(c.st1.firstIn, c.st1.firstTotal)}%.`, 'A chance to reset before the next set.', 'The next set starts from scratch.'],
+  readCross: () => ['Time to change it up.', 'The line is open.', 'Go behind the movement.'],
+  readLine: () => ['Time to change it up.', 'The crosscourt is open.', 'Go behind the movement.'],
   review: (c) => [c.over ? `${c.who} was right, and keeps the challenge.` : `${c.who} loses a challenge.`, c.over ? 'The umpire gets overruled.' : 'The call stands.', c.left === 0 && `${c.who} has no challenges left this set.`],
 };
 
@@ -160,6 +164,10 @@ export class Commentator {
         const lead = st[0].ptsWon === st[1].ptsWon ? -1 : st[0].ptsWon > st[1].ptsWon ? 0 : 1;
         const v = { ...base, a: nm[0], b: nm[1], ga: g[0], gb: g[1], sets: c.setsText || '', leadName: lead < 0 ? '' : nm[lead], edgeText: lead < 0 ? '' : `${Math.max(st[0].ptsWon, st[1].ptsWon)} points won to ${Math.min(st[0].ptsWon, st[1].ptsWon)}` };
         const out = set ? this._line('setBreak', 'setBreak', v) : this._line('changeover', 'changeover', v); return out && { ...out, tier: 'full' };
+      }
+      case 'read': {
+        const t = e.team ?? 1, k = e.kind === 'line' ? 'readLine' : 'readCross';
+        const out = this._line(k, k, { ...base, ...side(t), salt: t }); return out && { ...out, tier: 'key' };
       }
       case 'verdict': {
         const t = e.team ?? 0, over = !!e.overturn, v = { ...base, res: e.truthIn ? 'IN' : 'OUT', mm: Math.round((e.close || 0) * 1000), who: nm[t], over, left: e.left, salt: t + (over ? 1 : 0) };
