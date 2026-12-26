@@ -15,7 +15,7 @@ const SIZES = [
   { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
   { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
 ].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
-const CONTROLS = ['#bug', '#wp', '#hint', '#picker', '#tools', '#stick'];   // the ones that stay on screen in play
+const CONTROLS = ['#bug', '#wp', '#hint', '#picker', '#tools', '#stick', '#drill'];   // the ones that stay on screen in play
 const SLOW = Number(process.env.SLOW || 8000);
 const problems = [];
 
@@ -215,6 +215,28 @@ async function run(browser, sz) {
     const back = await page.evaluate(() => ({ state: window.__tennis.state, bar: getComputedStyle(document.getElementById('rctl')).display }));
     if (back.state !== 'game' || back.bar !== 'none') note(`a tap on Skip left the state at ${back.state} and the bar ${back.bar}`);
   }
+  // the tutorial and practice (slice 4.1): on every lesson the card is on screen, clear of the controls and the players, and its buttons are touch-sized
+  await page.evaluate(() => document.getElementById('quit').click()); await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__tennis.cfg.camera = 'broadcast'; });   // the two-thumbs check above leaves another camera chosen
+  await page.locator('#tutBtn').scrollIntoViewIfNeeded(); await page.locator('#tutBtn').tap();
+  await page.waitForFunction(() => window.__tennis.m && window.__tennis.m.drill === 'tutorial', null, { timeout: 120000 });
+  const tall = async (label) => { for (const [t, h] of await page.evaluate(() => [...document.querySelectorAll('#drill button')].map((b) => [b.textContent, b.getBoundingClientRect().height]))) if (h < 43.5) note(`${label}: "${t}" is ${Math.round(h)} px tall (44 at least)`); };
+  for (let n = 1; n <= 8; n++) {
+    const id = await page.evaluate(() => window.__tennis.m.lesson.id), label = `lesson ${n} ${id}`;
+    if (id !== 'move') await page.evaluate(() => window.__tennis.until((m) => (m.lesson.kind === 'feed' ? m.phase === 'flight' && m.tFlight > 0.5 : m.phase === 'ready'), 120 * 30));
+    await page.waitForTimeout(500); await shot(`tutorial-${n}-${id}`); await overlaps(label); await playersClear(label); await tall(label);
+    await page.locator('#drill [data-d=skip]').tap(); await page.waitForTimeout(300);
+  }
+  if (!(await page.evaluate(() => window.__tennis.m.finished))) note('skipping every lesson did not finish the tutorial');
+  await shot('tutorial-done'); await overlaps('tutorial done'); await tall('tutorial done');
+  await page.locator('#drill [data-d=practice]').tap(); await page.waitForTimeout(400);
+  await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.tFlight > 0.4, 120 * 30));
+  await page.waitForTimeout(400); await shot('practice'); await overlaps('practice'); await playersClear('practice'); await tall('practice');
+  await page.locator('#drill [data-d=machine]').tap(); await page.waitForTimeout(300);
+  await page.locator('#pMachine [data-mk=drill][data-mv=serve]').tap(); await page.waitForTimeout(200); await shot('practice-settings');
+  await page.locator('#resume').scrollIntoViewIfNeeded(); await page.locator('#resume').tap(); await page.waitForTimeout(400);
+  if (await page.evaluate(() => window.__tennis.m.sBody) !== 0) note('choosing Serves did not give you the serve');
+  await overlaps('serve practice');
   await ctx.close();
 }
 

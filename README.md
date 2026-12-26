@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.17.0
+# Prime Time Tennis v0.18.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
-**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
+**Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and opponents that learn and a career season are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
 
 <table>
 <tr>
@@ -36,6 +36,8 @@ A flagship upgrade is under way: play, looks and the broadcast layer are built; 
 - **A tennis-shaped match:** the AI mixes serves, rallies, winners, forced and unforced errors and aces; pressure on break points, set points and tie-breaks makes errors more likely. Surfaces play differently (grass is fast and low, clay slow and high).
 
 ### Modes
+- **Tutorial:** eight short lessons (move, hit, slice and lob, timing, power, aim, serve, then a five-shot rally), each passed by doing it. A new player is offered it first; skip a lesson or all of it.
+- **Practice:** a ball machine (pace, side, spin or lob, each can be Random) or serve practice, with a count of balls in and well-timed swings.
 - **Singles** against the AI, in a quick set (first to 4 games), one set, or best of three.
 - **Doubles:** you and an AI partner against two AI.
 - **Two players on one keyboard** in singles.
@@ -106,7 +108,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 
 **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop shot, left bumper challenge, Start pause, Select camera; stick or D-pad moves.
 
-**On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges.
+**On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges. On Android the phone buzzes as your racket meets the ball (off in Settings).
 
 URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|standard|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow|barcelona|buenosaires|montreal|beijing|belgrade|rio`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
@@ -125,6 +127,7 @@ npm run build
 - `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
+- `drill.js` (the tutorial and ball machine: the match with its own feeds, pure), `drillview.js`, `drillui.js`; `sw.template.js` (offline play).
 - `tools/`: checks (`determinism.mjs`, `fingerprints.mjs`, `balance.mjs`, the habit players `habits.mjs`, `smoke.cjs`, the phone pass `mobile.cjs`) and `lookshots.cjs`, the look-test contact sheet; `numbers/` holds the read-only measurement scripts behind each balance decision. See `QUICKSTART.md`.
 
 The sim is deterministic: the same seed and the same inputs give the same match.

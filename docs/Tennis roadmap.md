@@ -20,7 +20,7 @@ No sim changes in these.
 
 | Order | Work | Comes with it |
 | --- | --- | --- |
-| 1 | 4.1 tutorial and ball-machine practice | a web app manifest and offline support; haptics on contact with an off setting (Android only) |
+| 1 | 4.1 tutorial and ball-machine practice (done, 0.18.0) | a web app manifest and offline support; haptics on contact with an off setting (Android only) |
 | 2 | Friends' playtest | after 4.1: a one-page playtest guide, like cricket's |
 | 3 | 4.2 opponents that learn (**numbers first**) | |
 | 4 | 4.3 career | a copy-result for the daily match, like golf's |
@@ -105,7 +105,7 @@ Status: `todo`, `building`, `PR open`, `done`. Each slice adds a CHANGELOG entry
 | 3.6 | Walk-on, changeover and trophy scenes at broadcast distance | cricket cutscenes | no | done Dec 25, 2026 (step E: short aerial intro, one-card breaks behind a wipe, winner with the cup and one result card; `tools/cutshots.cjs`) |
 | 3.7 | Venues, backdrops and venue selection (visual): richer backdrops per venue (skyline, sea, mountains, desert, indoor roof), a better venue picker (cricket's venue cards and world map as reference), and 3 to 5 new ATP-style venues across the world on generic names (no real tournament names or logos) | cricket stadium and `venuecard.js` (read only), engine `scenery/`, `menu/` | no | done Dec 24, 2026 (four events: Palm Springs, Monte Carlo, Tokyo indoor, Halle (Leipzig since 0.11.1); engine terrain backdrops; picker with surface chips, world map and region zoom; see CHANGELOG, Slice 3.7) |
 | 3.8 | Desktop high-tier visual polish (a tier above Standard, see the backlog) | engine render helpers, cricket post (read only) | no | done Dec 25, 2026 (step H: High in Settings with bloom and grade, finer sun shadow, net shadow, floodlight glow and cones; the rest of the backlog stays open) |
-| 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | todo |
+| 4.1 | Tutorial and ball-machine practice | cricket `tutorial.js`, `practice.js` | no (new mode) | done (Dec 26, 2026; 0.18.0: `src/drill.js`, offline play, vibration; a real new player has not tried it) |
 | 4.2 | Opponents that learn your patterns, visible styles | cricket `ai/learn.js` | **yes: ask first** | todo |
 | 4.3 | Career season: rankings, challenges, records, save code | cricket modes, golf Majors | no (new mode) | todo |
 
