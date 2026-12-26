@@ -6,6 +6,7 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 
 | File | What it is | Source | Licence | Used by |
 |---|---|---|---|---|
+| `public/og.jpg` | Link preview picture, 1280x640: a frame of the game with the title | Own work | n/a | `index.html` (Open Graph and Twitter tags) |
 | `public/assets/CREDITS.md` | Credits for the files below | Own work | n/a | people |
 | `public/assets/tex/grass-court.jpg` | Grass colour map, 512 px, a fine-grain detail layer on the grass court | ambientCG Grass001 | CC0 | `src/view.js` (`detailTexture`) |
 | `public/assets/tex/clay-court.jpg` | Dry earth colour map, 512 px, a fine-grain detail layer on the clay court | ambientCG Ground054 | CC0 | `src/view.js` (`detailTexture`) |

@@ -1,15 +1,15 @@
-# Prime Time Tennis v0.16.2
+# Prime Time Tennis v0.16.3
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a Grand Slam tour. Nothing to install, no account, nothing sent anywhere.
 
-A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24, 2026.
+A flagship upgrade is under way: play, looks and the broadcast layer are built; a laptop light pass and the depth modes are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: Quick match, setup, tour, daily, watch, settings and help over the live venue"></td>
-<td width="50%"></td>
+<td width="50%"><img src="docs/screenshots/night-newyork.jpg" alt="A night match at the New York Open from the Gameplay camera, with the score bug and the win probability bar"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Gameplay camera on grass at London, with the worn baseline and the score bug"></td>
