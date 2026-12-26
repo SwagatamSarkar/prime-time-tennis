@@ -26,7 +26,8 @@ No sim changes in these.
 | 4 | 4.3 career | a copy-result for the daily match, like golf's |
 
 - **Before more visuals:** a phone frame-time budget, tested on Sego's phone.
-- **After release 4:** better swings, footwork and player styles.
+- **After release 4, the next visual effort** goes on better player movement: swings, footwork and distinct player styles, ahead of other polish.
+- **Cutscenes dropped** (Sego, Dec 26, 2026; 0.16.2): the splash, match intro, break cards and winner scene are gone. The line-call review stays.
 - **No new venues for now. Online play stays off.**
 - The R4a to R4d items below (net tape flicker, map pins, skylines, visual polish, balance) are no longer ahead of 4.1; their place in this order is not set.
 

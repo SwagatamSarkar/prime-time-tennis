@@ -3,8 +3,7 @@ import { createStates } from '@prime-time/engine/core/states.js';
 
 export const { STATES, canChange } = createStates({
   transitions: {
-    splash: ['menu'],
-    menu: ['game', 'splash'],
+    menu: ['game'],
     game: ['replay', 'over', 'menu'],
     replay: ['game', 'over'],
     over: ['menu', 'game'],

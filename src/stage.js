@@ -5,7 +5,6 @@ import { buildBall } from './ball.js';
 import { buildFigure, dress, uniform, pose, setCasting } from './rigfigures.js';
 import { COURT } from './courts.js';
 import { CHAIR } from './view.js';
-import { WINNER_SPOT } from './broadcastcam.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -77,7 +76,6 @@ export class Stage {
     this.sunShadows = false; this.setSunShadows(false);
     this.ballPos = new THREE.Vector3(0, 1, 0); this.t = 0; this.fx = null; this.lastMode = ['', ''];
     this.view = null; this.ballLive = false; this.spin = 0;
-    this.cer = null; this.cup = this._cup(); this.cup.visible = false; this.group.add(this.cup);
   }
   /**
    * Slice 2.2: real sun shadows for the four players and the ball only. Officials and ball kids keep no shadow of their own (the roof of draw calls is the
@@ -89,29 +87,6 @@ export class Stage {
     for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.2 : 0.32; }
     for (const f of [this.ump, ...this.judges, ...this.kids]) setCasting(f, on, false);
     this.ball.ball.castShadow = on; this.ball.shadow.visible = !on;
-  }
-  _cup() {
-    const g = new THREE.Group(), gold = new THREE.MeshLambertMaterial({ color: 0xf2c640, emissive: 0x5a4208 });
-    const pts = [[0.0, 0], [0.11, 0], [0.11, 0.05], [0.05, 0.09], [0.035, 0.2], [0.06, 0.26], [0.14, 0.34], [0.17, 0.46], [0.15, 0.5], [0.12, 0.48], [0.0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
-    const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), gold); g.add(body);
-    for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI), gold); h.position.set(sx * 0.17, 0.4, 0); h.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(h); }
-    g.scale.setScalar(1.15); return g;
-  }
-  /** The end of the match: the winner stands at mid-court facing the camera, arms up, then holds the cup. Everyone is placed at once: nobody walks. */
-  startCeremony(winner) { this.cer = { winner, t: 0 }; }
-  stopCeremony() { this.cer = null; this.cup.visible = false; }
-  _ceremony(m, dt) {
-    const c = this.cer; c.t += dt; const W = c.winner, lift = c.t >= 1.6, [sx, , sz] = WINNER_SPOT;
-    this.players.forEach((f, i) => {
-      if (!m.pl[i]) return;
-      const won = i % 2 === W, second = i >= 2;
-      f.x = won ? sx + (second ? 1.5 : 0) : (second ? 2.8 : -2.8); f.z = won ? sz : -6; f.sitting = false;
-      f.root.position.set(f.x, 0, f.z); f.root.rotation.y = 0; f.shadow.position.set(f.x, 0.012, f.z);
-      pose(f, !won ? 'dejected' : lift ? (i === W ? 'trophy' : 'wave') : 'celebrate', { dt, t: this.t });
-    });
-    const w = this.players[W]; this.cup.visible = lift; if (!lift) return;
-    const l = w.rig.joints.armL.c, r = w.rig.joints.armR.c;   // the hands the rig reached: the cup sits between them, held by the bowl
-    this.cup.position.set((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.44, (l.z + r.z) / 2); this.cup.rotation.y = w.root.rotation.y;
   }
   _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
   get roots() { return [this.group]; }
@@ -145,9 +120,8 @@ export class Stage {
   /** Place everything for this frame. */
   update(m, dt, fx) {
     this.t += dt; this.fx = fx || this.fx;
-    if (this.cer) this._ceremony(m, dt);
-    else this.players.forEach((f, i) => { if (m.pl[i]) this._player(f, m.pl[i], m, dt, i); });
-    const showMarks = (m.doubles || m.humans.length > 1) && !this.cer && m.phase !== 'between';                       // a ring under each person's player when more than one body is on court
+    this.players.forEach((f, i) => { if (m.pl[i]) this._player(f, m.pl[i], m, dt, i); });
+    const showMarks = (m.doubles || m.humans.length > 1) && m.phase !== 'between';                       // a ring under each person's player when more than one body is on court
     this.marks.forEach((r, k) => { const hi = m.humans[k]; r.visible = showMarks && hi !== undefined; if (r.visible) r.position.set(m.pl[hi].x, 0.02, m.pl[hi].z); });
     // the umpire follows the ball with his head
     const bz = m.ball.visible ? m.ball.z : 0, ym = -Math.PI / 2 + clamp(bz / 14, -0.9, 0.9) * 0.9;

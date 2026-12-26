@@ -7,20 +7,18 @@ import assert from 'node:assert/strict';
 const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
 const { SHOTS } = await import('../src/director.js');
-const { WINNER_SPOT } = await import('../src/broadcastcam.js');
 const fs = await import('@prime-time/engine/camera/figuresize.js').catch(() => null);
 
 const CAP = 260;               // px at 1080p: twice cricket's Broadcast figure (130 px). Chosen by eye in slice 1.2 on lookshots frames: the near player is
                                // 160 px on the Broadcast camera, 200 on Gameplay, and the figures still read as people, not as a close-up.
 // Every shot here must be at or under CAP.
-const CAPPED = new Set(['broadcast', 'broadcastServe', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam', 'aerial', 'winner', 'splash', 'orbit']);
+const CAPPED = new Set(['broadcast', 'broadcastServe', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam']);
 const EXEMPT = {
   serve: 'Classic camera serve view, a camera the player picks', serveHigh: 'Gameplay camera serve view, a camera the player picks', free: 'check tools only, not a shot of the game',
 };
 const PLAYER_M = 1.85;
 
-// The winner shot is measured where the winner stands (WINNER_SPOT). Every other shot is measured on the nearest player who is actually in frame
-// (so a shot with no player in frame shows "-").
+// Each shot is measured on the nearest player who is actually in frame (so a shot with no player in frame shows "-").
 const TIMES = [0, 2, 6];
 
 function scenarios() {
@@ -46,9 +44,9 @@ test('figure size by shot (report)', { skip: fs ? false : 'engine older than 0.9
       const s = SHOTS[name](sc, t, { at: [sc.ball.x, sc.ball.z] });
       const f = s.noFlip || s.fixed ? 1 : sc.flip;
       const pos = [s.pos[0] * f, s.pos[1], s.pos[2]* f], look = [s.look[0] * f, s.look[1], s.look[2] * f];
-      const cands = name === 'winner' ? [[WINNER_SPOT[0], PLAYER_M / 2, WINNER_SPOT[2]]] : sc.pl.map((p) => [p.x, PLAYER_M / 2, p.z]);
+      const cands = sc.pl.map((p) => [p.x, PLAYER_M / 2, p.z]);
       for (const c of cands) {
-        if (name !== 'winner' && !inFrame(pos, look, s.hfov, c)) continue;
+        if (!inFrame(pos, look, s.hfov, c)) continue;
         const r = fs.figureHeightPx({ pos, target: look, hfov: s.hfov }, { subject: c, heightM: PLAYER_M, cap: CAP });
         if (!worst || r.wide > worst.wide) worst = { ...r, dist: r.distM, hfov: s.hfov };
       }

@@ -65,14 +65,11 @@ async function run(browser, sz) {
   const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
   if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
   if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
-  // the splash (slice 3.1): the title, tagline and prompt fit the screen, a tap skips it, and the menu is there after
-  await page.waitForTimeout(2500); await shot('splash');
-  if ((await page.evaluate(() => window.__tennis.state)) !== 'splash') note('the page did not open on the splash');
-  for (const a of await boxesOf(['#spTitle', '#spTag', '#spPrompt'])) if (a.l < -1 || a.t < -1 || a.r > sz.width + 1 || a.b > sz.height + 1) note(`splash: ${a.s} is outside the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
-  await page.touchscreen.tap(Math.round(sz.width / 2), Math.round(sz.height / 2));
-  await page.waitForTimeout(700);
-  if ((await page.evaluate(() => window.__tennis.state)) !== 'menu') note('a tap did not skip the splash');
-  await page.waitForTimeout(1300);
+  // court view only: the page opens on the menu, over a court that does not move
+  if ((await page.evaluate(() => window.__tennis.state)) !== 'menu') note('the page did not open on the menu');
+  const camAt = () => page.evaluate(() => window.__tennis.camera.position.toArray().map((v) => v.toFixed(3)).join());
+  await page.waitForTimeout(1500); const c0 = await camAt(); await page.waitForTimeout(1500);
+  if ((await camAt()) !== c0) note('the camera moves behind the menu');
   // every menu screen (slice 3.2): the card fits the width, tap targets are at least 40 px, and a tall screen scrolls by touch
   const screens = [['home', null], ['setup', '#goSetup'], ['settings', '#goSettings'], ['help', '#goHelp']];
   for (const [scr, open] of screens) {
@@ -111,7 +108,13 @@ async function run(browser, sz) {
   await page.locator('#goSetup').tap(); await page.waitForTimeout(400);
   await page.locator('#play').first().scrollIntoViewIfNeeded(); await page.locator('#play').tap();
   await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: 120000 });
-  await page.waitForTimeout(2500); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');
+  await page.waitForTimeout(600); await shot('play-card');
+  if (!(await boxesOf(['#names .ncard'])).length) note('no name card before the first serve');
+  { const all = await boxesOf(['#names .ncard', ...CONTROLS]), card = all.find((b) => b.s === '#names .ncard'); if (card) { if (card.l < -1 || card.r > sz.width + 1 || card.b > sz.height + 1) note('the name card is outside the screen'); for (const o of all) { if (o === card) continue; if (Math.min(card.r, o.r) - Math.max(card.l, o.l) > 2 && Math.min(card.b, o.b) - Math.max(card.t, o.t) > 2) note(`the name card overlaps ${o.s}`); } } }
+  { const feet = await page.evaluate(() => { const T = window.__tennis, cam = T.camera, c = document.querySelector('#names .ncard').getBoundingClientRect(); cam.updateMatrixWorld();
+      return T.m.pl.flatMap((p) => [0, 1.8].map((y) => { const v = cam.position.clone().set(p.x, y, p.z).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, sy = (0.5 - v.y * 0.5) * innerHeight; return x > c.left && x < c.right && sy > c.top && sy < c.bottom; })).some(Boolean); });
+    if (feet) note('the name card covers a player'); }
+  await page.waitForTimeout(3200); await shot('play-serve'); await overlaps('serve'); await playersClear('serve');
   // the commentary card (slice 3.4): a long caller and analyst line must stay on screen and clear of the score, tools, stick and shot buttons, in both of its
   // phone steps (caller, then analyst), also with a hint up
   const capClear = async (label, steps = ['caller', 'analyst']) => {

@@ -56,8 +56,6 @@ export class Broadcast {
   lower(html, ms = 4600) { const el = this.$('lower'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.lowerT); this.lowerT = setTimeout(() => el.classList.remove('show'), ms); }
   hideLower() { clearTimeout(this.lowerT); this.$('lower').classList.remove('show'); }
   /** The changeover or set-break card, at the side of the wide view. */
-  side(html, kind = '') { const el = this.$('side'); el.innerHTML = html; el.className = `hud show ${kind}`.trim(); }
-  hideSide() { this.$('side').classList.remove('show'); }
   serveTag(kmh, no, kind) {
     const el = this.$('pinfo'); el.innerHTML = `<b>${kmh}</b><small>KM/H</small><span>${no === 2 ? '2nd' : '1st'} serve · ${esc(kind)}</span>`; el.classList.add('show');
     clearTimeout(this.tagT); this.tagT = setTimeout(() => el.classList.remove('show'), 3200);
