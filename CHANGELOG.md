@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0: an open stadium that shows the venue (Dec 26, 2026)
+View only; no sim change. Sego's iPhone play ("stands look blocky and the backdrop barely shows"; "lower the stadium far side and thin out the stadium") and choice D from the prototype frames, with more polish.
+- **Open ends.** No end seats or end screens; side stands a tier lower and shallower; the far wall is low.
+- **The broadcast camera is lower** (12 m, was 17 m), with the top quarter of the frame for the view. On a tall phone the court sits lower and the venue fills the screen above it.
+- **Every venue has its own far end** (`src/farside.js`): planting, buildings or land, flags and one landmark, all different; water and boats at the harbour venues; a hall with lanterns or painted domes for the two indoor venues. It glows a little after dark, and the end behind the camera is not drawn.
+- **Rounder crowd figures**, in colours that lean to each venue's. Fewer of them (about 40% of before), on the sides only.
+- Floodlights and camera flashes moved to the sides; roof masts no longer stand across the ends; a small scoreboard at the far right corner replaces the end screens.
+- New README screenshots and link preview picture.
+- **Not verified:** frame rate on a phone or a real laptop GPU, real iPhone Safari, how the far end reads on a real small screen, and whether the Gameplay and Classic cameras feel right with open ends (Gameplay cuts the tops off landmarks). Frames were taken headless on a Mac.
+
 ## 0.16.4: players move their feet (Dec 26, 2026)
 View only; no sim change (fingerprints and determinism unmoved). Sego's iPhone play: "players look wooden".
 - **A planted foot stays planted** (`src/gait.js`): it is picked up, carried ahead and put down, instead of being dragged with the body. Stride and step rate follow ground speed; a side step opens and closes.

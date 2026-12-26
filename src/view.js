@@ -2,6 +2,7 @@
 // boards and backdrop walls, the bowl of stands with an instanced crowd, light banks, a retractable roof, the umpire's chair, player chairs
 // and the city beyond. Everything is code; nothing is a file. Metres, y up, the net at the origin, the court along z.
 import * as THREE from 'three';
+import { buildFarSide, FAR } from './farside.js';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { splitFor, sideOf } from '@prime-time/engine/stadium/crowd.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -158,27 +159,49 @@ const lift = (r, y) => r.pts.map((p) => [p[0], y, p[1]]);
 export function tiersFor(venue) { return venue.capacity > 0.95 ? 3 : 2; }
 export function tierGeom(k) { const S = STAND, off = k * (S.run + S.walk), y = S.y0 + k * (S.rise + S.bump); return { off, y, A: S.A0 + off, B: S.B0 + off, A1: S.A0 + off + S.run, B1: S.B0 + off + S.run, y1: y + S.rise }; }
 
+// The bowl is open at both ends (Sego, Dec 2026: lower and thinner, so the venue shows): seats run down the sides and ease away round the
+// corners, a tier fewer than the capacity would fill, and behind each baseline there is only a low wall with the venue's scenery beyond it.
+const SIDE_RUN = 0.55;                        // how much of a stand's depth a side tier uses
+/** 0 on a side stand, 1 across an end, easing round the corners. `A` is the ring's half width. */
+const endness = (x, A) => { const k = clamp((0.93 - Math.abs(x) / A) / 0.2, 0, 1); return k * k * (3 - 2 * k); };
+export const sideTiers = (venue) => tiersFor(venue) - 1;
+/** The side arcs of a ring, as runs of point indices. */
+const sideRuns = (r, A) => { const out = []; let cur = null; r.pts.forEach((p, i) => { if (Math.abs(p[0]) / A >= 0.9) { if (!cur) out.push(cur = []); cur.push(i); } else cur = null; }); return out; };
+
 function buildStands(venue) {
-  const grp = new THREE.Group(), S = STAND, n = tiersFor(venue), L = venue.look;
-  const seatMat = new THREE.MeshLambertMaterial({ map: seatTexture(venue), side: THREE.DoubleSide }), conc = new THREE.MeshLambertMaterial({ color: L.stand, side: THREE.DoubleSide }), dark = new THREE.MeshLambertMaterial({ color: mixHex(L.stand, 0x000000, 0.35), side: THREE.DoubleSide });
+  const grp = new THREE.Group(), S = STAND, n = sideTiers(venue), L = venue.look;
+  const seatMat = new THREE.MeshLambertMaterial({ map: seatTexture(venue), side: THREE.DoubleSide }), conc = new THREE.MeshLambertMaterial({ color: L.stand, side: THREE.DoubleSide });
   const trim = new THREE.MeshLambertMaterial({ color: L.trim, side: THREE.DoubleSide });
-  for (let k = 0; k < n; k++) {
-    const t = tierGeom(k), a = ring(t.A, t.B, 240), b = ring(t.A1, t.B1, 240), nx = k + 1 < n ? tierGeom(k + 1) : null, front = ring(t.A, t.B, 240);
-    const seats = strip(lift(a, t.y), lift(b, t.y1), 22); grp.add(new THREE.Mesh(seats, seatMat));
-    grp.add(new THREE.Mesh(strip(lift(front, k ? t.y - S.bump : 0), lift(front, t.y), 1), k ? dark : conc));        // the face below the tier
-    const rim = ring(t.A, t.B, 240); grp.add(new THREE.Mesh(strip(lift(rim, t.y - 0.12), lift(rim, t.y + 0.35), 1), trim));         // a coloured fascia band
-    if (nx) { const c = ring(nx.A, nx.B, 240); grp.add(new THREE.Mesh(strip(lift(b, t.y1), lift(c, t.y1), 1), conc)); }            // the walkway to the next tier
-    else {                                                                                                                      // the back wall and canopy edge
-      grp.add(new THREE.Mesh(strip(lift(b, t.y1), lift(b, t.y1 + 4.4), 1), conc));
-      const lip = ring(t.A1 + 3.4, t.B1 + 3.4, 240); grp.add(new THREE.Mesh(strip(lift(b, t.y1 + 4.4), lift(lip, t.y1 + 5.6), 1), dark));
+  const add = (a, b, m, rep = 1) => grp.add(new THREE.Mesh(strip(a, b, rep), m));
+  // the lowest tier runs into the ground across the ends
+  const t = tierGeom(0), a = ring(t.A, t.B, 240), b = ring(t.A1, t.B1, 240);
+  const front = a.pts.map((p) => [p[0], t.y * (1 - endness(p[0], t.A)), p[1]]);
+  const back = b.pts.map((p, i) => { const q = a.pts[i], w = endness(q[0], t.A), k = SIDE_RUN * (1 - w); return [q[0] + (p[0] - q[0]) * k, t.y * (1 - w) + S.rise * k, q[1] + (p[1] - q[1]) * k]; });
+  add(front, back, seatMat, 22);
+  for (const run of sideRuns(a, t.A)) { const at = (y) => run.map((i) => [a.pts[i][0], y, a.pts[i][1]]); add(at(0), at(t.y), conc); add(at(t.y - 0.12), at(t.y + 0.35), trim); }
+  add(back, back.map((p) => [p[0], p[1] + 0.35, p[2]]), trim);
+  for (let k = 1; k < n; k++) {
+    const u = tierGeom(k), c = ring(u.A, u.B, 240), d = ring(u.A1, u.B1, 240), prev = tierGeom(k - 1), e = ring(prev.A1, prev.B1, 240);
+    for (const run of sideRuns(c, u.A)) {
+      const at = (r, y) => run.map((i) => [r.pts[i][0], y, r.pts[i][1]]);
+      add(at(e, prev.y1), at(c, prev.y1), conc); add(at(c, u.y - S.bump), at(c, u.y), conc); add(at(c, u.y - 0.12), at(c, u.y + 0.35), trim); add(at(c, u.y), at(d, u.y1), seatMat, 8);
     }
   }
-  // the lowest wall: the sponsor board ring's base and a walkway round the court
-  const wall = ring(S.A0, S.B0, 240), floor = ring(S.A0 - 2.3, S.B0 - 2.3, 240); grp.add(new THREE.Mesh(strip(lift(floor, 0.02), lift(wall, 0.02), 1), new THREE.MeshLambertMaterial({ color: mixHex(L.surround, 0x000000, 0.25) })));
+  if (n > 1) { const top = tierGeom(n - 1), e = ring(top.A1, top.B1, 240); for (const run of sideRuns(e, top.A1)) add(run.map((i) => [e.pts[i][0], top.y1, e.pts[i][1]]), run.map((i) => [e.pts[i][0], top.y1 + 1.6, e.pts[i][1]]), conc); }
+  // a walkway round the court
+  const wall = ring(S.A0, S.B0, 240), floor = ring(S.A0 - 2.3, S.B0 - 2.3, 240); add(lift(floor, 0.02), lift(wall, 0.02), new THREE.MeshLambertMaterial({ color: mixHex(L.surround, 0x000000, 0.25) }));
   return grp;
 }
 
-const CROWD_COUNT = { low: 1600, standard: 5200, high: 9000 };
+/** The scenery beyond each end; the end the camera is behind is hidden. */
+function buildEnds(venue, rnd) {
+  const grp = new THREE.Group(), far = buildFarSide(venue, venue.look, rnd), near = far.clone();
+  far.position.z = -STAND.B0; near.position.z = STAND.B0; near.rotation.y = Math.PI; grp.add(far, near);
+  const faceCamera = (cam) => { far.visible = !cam || cam.position.z > -(STAND.B0 - 5); near.visible = !cam || cam.position.z < STAND.B0 - 5; };
+  return { group: grp, faceCamera };
+}
+
+const CROWD_COUNT = { low: 640, standard: 2100, high: 3600 };   // for a capacity of 1: the sides only
 function crowdMaterial(uni) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
@@ -212,25 +235,29 @@ function crowdMaterial(uni) {
   return mat;
 }
 function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
-  const S = STAND, tiers = tiersFor(venue), per = (CROWD_COUNT[tier] || 5200) * venue.capacity, seats = [];
+  const S = STAND, tiers = sideTiers(venue), per = (CROWD_COUNT[tier] || 2100) * venue.capacity, seats = [];
   for (let k = 0; k < tiers; k++) {
     const t = tierGeom(k);
     for (let r = 0; r < S.rows; r++) {
       const f = (r + 0.5) / S.rows, A = t.A + f * S.run, B = t.B + f * S.run, y = t.y + f * S.rise, rg = ring(A, B, 360), step = 0.56, m = Math.floor(rg.len / step);
-      for (let i = 0; i < m; i++) seats.push([atLen(rg, (i + 0.5) * step), y]);
+      for (let i = 0; i < m; i++) {
+        const p = atLen(rg, (i + 0.5) * step), w = endness(p[0], A);
+        if (k ? Math.abs(p[0]) / A >= 0.9 : f <= SIDE_RUN * (1 - w)) seats.push([p, k ? y : t.y * (1 - w) + f * S.rise]);
+      }
     }
   }
   const keep = Math.min(1, per / seats.length), n = Math.max(240, Math.min(seats.length, Math.round(seats.length * keep)));
   // a seated figure: torso, lap and two arms in one geometry (`aPart` 0, 2, 1), and a head
   const part = (g, p) => g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(p), 1));
-  const body = mergeGeometries([part(new THREE.BoxGeometry(0.4, 0.46, 0.26).translate(0, 0.53, 0), 0), part(new THREE.BoxGeometry(0.38, 0.16, 0.46).translate(0, 0.24, 0.1), 2),
-    ...[-1, 1].map((s) => part(new THREE.BoxGeometry(0.1, 0.38, 0.12).translate(s * 0.26, 0.53, 0.02), 1))]);
-  const head = part(new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0), 0);
+  const low = tier === 'low';
+  const body = mergeGeometries([part(new THREE.CylinderGeometry(0.19, 0.15, 0.46, low ? 6 : 9).scale(1.12, 1, 0.74).translate(0, 0.53, 0), 0), part(new THREE.BoxGeometry(0.34, 0.16, 0.46).translate(0, 0.24, 0.1), 2),
+    ...[-1, 1].map((s) => part(new THREE.CylinderGeometry(0.062, 0.044, 0.4, low ? 4 : 6).translate(s * 0.26, 0.53, 0.02), 1))]);
+  const head = part(new THREE.SphereGeometry(0.135, low ? 7 : 10, low ? 5 : 7).scale(1, 1.12, 1).translate(0, 0.9, 0), 0);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
   const uni = { uStand: { value: new THREE.Vector3() }, uClap: { value: 0 }, uHush: { value: 0 }, uSimple: { value: tier === 'low' ? 1 : 0 }, uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
   const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  const neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a, 0xe8e2d4, 0x22262e], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
+  const fans = FAR[venue.id]?.fans || [], neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a, 0xe8e2d4, 0x22262e, ...fans, ...fans, ...fans], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
   const sideCols = [[0xe8512a, 0xffd23a], [0x2f6fd8, 0xf2f2f2]];
   const idx = []; for (let i = 0; i < seats.length; i++) idx.push(i); for (let i = idx.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
   for (let i = 0; i < n; i++) {
@@ -242,15 +269,15 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
   }
   for (const [geo] of [[body], [head]]) { geo.setAttribute('aHair', new THREE.InstancedBufferAttribute(hair, 1)); geo.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1)); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1)); geo.setAttribute('aAng', new THREE.InstancedBufferAttribute(ang, 1)); }
   mesh.frustumCulled = false; heads.frustumCulled = false;
-  return { mesh, heads, uni, count: n };
+  return { mesh, heads, uni, count: n, seats: idx.slice(0, n).map((i) => seats[i]) };
 }
 
 /** Camera flashes in the stands at dusk and night (and under a shut roof's lights): one Points draw call, each flash a quick white blink at a random seat. */
-function buildFlashes(venue, tier, look, rnd, uTime) {
-  const k = tiersFor(venue) - 1, t = tierGeom(k), n = tier === 'low' ? 36 : 90, pos = new Float32Array(n * 3), ph = new Float32Array(n), S = STAND;
+function buildFlashes(seats, tier, look, rnd, uTime) {
+  const n = tier === 'low' ? 36 : 90, pos = new Float32Array(n * 3), ph = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const f = rnd(), rg = ring(t.A + f * S.run, t.B + f * S.run, 120), [x, z] = atLen(rg, rnd() * rg.len);
-    pos.set([x, t.y + f * S.rise + 1.15, z], i * 3); ph[i] = rnd() * 40;
+    const [[x, z], y] = seats[(rnd() * seats.length) | 0];
+    pos.set([x, y + 1.15, z], i * 3); ph[i] = rnd() * 40;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
   const mat = new THREE.ShaderMaterial({
@@ -295,7 +322,7 @@ function buildBoards(venue) {
   mk(2 * BZ, Math.PI / 2, -BX, 0); mk(2 * BZ, Math.PI / 2, BX, 0);                   // side boards
   // backdrop walls behind the baselines, taller, with the venue name; and the side screens
   const mkWall = (len, ang, x, z, h) => { const t = wallT.clone(); t.repeat.set(len / 8, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.3), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: L.wall })).concat([new THREE.MeshLambertMaterial({ map: t }), new THREE.MeshLambertMaterial({ map: t })])); m.position.set(x, 1.1 + h / 2, z); m.rotation.y = ang; grp.add(m); };
-  mkWall(2 * BX, 0, 0, -BZ - 0.4, 2.4); mkWall(2 * BX, Math.PI, 0, BZ + 0.4, 2.4);
+  mkWall(2 * BX, 0, 0, -BZ - 0.4, 0.8); mkWall(2 * BX, Math.PI, 0, BZ + 0.4, 0.8);
   mkWall(2 * BZ, Math.PI / 2, -BX - 0.4, 0, 1.2); mkWall(2 * BZ, -Math.PI / 2, BX + 0.4, 0, 1.2);
   return grp;
 }
@@ -339,19 +366,19 @@ function lightCones(spots) {
   return spots.map(([x, y, z]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.lookAt(0, 0, 0); return m; });
 }
 function buildLights(venue, look, tier) {
-  const grp = new THREE.Group(), on = look.lights, tiers = tiersFor(venue), t = tierGeom(tiers - 1), A = t.A1 + 3.4, B = t.B1 + 3.4, y = t.y1 + 6.4;
+  const grp = new THREE.Group(), on = look.lights, t = tierGeom(sideTiers(venue) - 1), A = t.A1 + 3.4, B = t.B1 + 3.4, y = t.y1 + 6.4;
   const glow = new THREE.MeshBasicMaterial({ color: on > 0.3 ? 0xfff6d8 : 0x9aa0a8 }), steel = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
-  const rg = ring(A, B, 240), n = 22;
+  const n = 22, half = n / 2, spot = (i) => [(i < half ? 1 : -1) * A, -B * 0.6 + (i % half) / (half - 1) * B * 1.2];   // a row of banks down each side
   for (let i = 0; i < n; i++) {
-    const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
+    const [x, z] = spot(i), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel); post.position.set(x, y - 3, z); grp.add(post);
   }
   const loud = venue.signature === 'floodlights';
   if ((loud || tier === 'high') && on > 0.3) {                      // New York's floodlit night: a glare round every bank (High: a smaller one at every venue with lights on)
     const mat = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xfff0c8, transparent: true, opacity: loud ? 0.55 : 0.26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    for (let i = 0; i < n; i++) { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(loud ? 17 : 12, loud ? 11 : 8, 1); grp.add(s); }
+    for (let i = 0; i < n; i++) { const [x, z] = spot(i), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(loud ? 17 : 12, loud ? 11 : 8, 1); grp.add(s); }
   }
-  if (tier === 'high' && on > 0.3) grp.add(...lightCones(Array.from({ length: n }, (_, i) => { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len); return [x * 0.985, y, z * 0.985]; })));
+  if (tier === 'high' && on > 0.3) grp.add(...lightCones(Array.from({ length: n }, (_, i) => { const [x, z] = spot(i); return [x * 0.985, y, z * 0.985]; })));
   return grp;
 }
 
@@ -361,7 +388,7 @@ function buildDrum(venue) {
   g.fillStyle = '#161b28'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#222a3c'; for (let x = 0; x < 512; x += 32) g.fillRect(x, 0, 3, 256);
   g.fillStyle = hexs(L.trim); g.globalAlpha = 0.9; g.fillRect(0, 150, 512, 5); g.globalAlpha = 1; g.fillStyle = '#ffe9c0'; for (let x = 0; x < 512; x += 16) g.fillRect(x + 2, 100, 12, 30);
   const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
-  const r = ring(Ao, Bo, 160), m = new THREE.Mesh(strip(lift(r, t.y1 + 0.5), lift(r, ROOF_Y - 0.4), 14), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  const r = ring(Ao, Bo, 160), m = new THREE.Mesh(strip(lift(r, 0), lift(r, ROOF_Y - 0.4), 14), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
   return m;
 }
 
@@ -377,7 +404,8 @@ function buildRoof(venue) {
   // ring beam, masts and the glow of a closed roof's lights
   const steel = new THREE.MeshLambertMaterial({ color: 0x59606a }), rg = ring(Ao, Bo, 120);
   const rp = rg.pts.map((p) => new THREE.Vector3(p[0], ROOF_Y - 1.2, p[1])); const beam = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 240, 0.9, 6, true), steel); grp.add(beam);
-  for (let i = 0; i < 12; i++) { const [x, z] = atLen(rg, i / 12 * rg.len); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, ROOF_Y - 1.2 - t.y1 + 3, 6), steel); m.position.set(x, t.y1 - 3 + (ROOF_Y - 1.2 - t.y1 + 3) / 2, z); grp.add(m); }
+  for (let i = 0; i < 12; i++) { const [x, z] = atLen(rg, i / 12 * rg.len); if (Math.abs(x) < Ao * 0.8) continue;   // no mast across the open ends
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, ROOF_Y - 1.2, 6), steel); m.position.set(x, (ROOF_Y - 1.2) / 2, z); grp.add(m); }
   const lights = new THREE.Group(); const lm = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
   for (let ix = -2; ix <= 2; ix++) for (let iz = -4; iz <= 4; iz++) { const l = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 2.4), lm); l.position.set(ix * 8, ROOF_Y - 1.6, iz * 9); lights.add(l); }
   lights.visible = false; grp.add(lights);
@@ -445,7 +473,14 @@ function buildVideoBoards(venue) {
   draw(null);
   const mat = new THREE.MeshBasicMaterial({ map: tex }), grp = new THREE.Group(), t0 = tierGeom(0);
   const sides = [];
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * 192 / 1024), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(14.5, 2.95, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
+  for (const s of [-1, 1]) {
+    // in the far right corner as that end is seen (the score bug covers the left), turned a little toward the court
+    const at = new THREE.Group(); at.position.set(-s * 13.2, 0, s * (t0.B + 2)); at.rotation.y = (s > 0 ? Math.PI : 0) - 0.28;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 9 * 192 / 1024), mat); m.position.set(0, 3.4, 0.12);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.95, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.4, 0);
+    at.add(m, fr); for (const x of [-3.5, 3.5]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, 0.25), fr.material); leg.position.set(x, 1.2, 0); at.add(leg); }
+    grp.add(at); sides.push({ s, z: s * t0.B, objs: [at] });
+  }
   /** A camera behind a board would see only its dark back: hide that board while the camera is on its far side. */
   const faceCamera = (cam) => { for (const k of sides) { const hide = !!cam && cam.position.z * k.s > k.s * k.z; for (const o of k.objs) o.visible = !hide; } };
   return { group: grp, draw, faceCamera };
@@ -502,9 +537,10 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   grp.add(buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look, tier));
   if (tier === 'high') grp.add(netShade());
   const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads);
-  if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
+  if (look.lights > 0 || shut) grp.add(buildFlashes(crowd.seats, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
   const fx = buildFx(venue, look); grp.add(fx.group);
   const vb = buildVideoBoards(venue); grp.add(vb.group);
+  const ends = buildEnds(venue, forkRng(seed, 'ends:' + venue.id)); grp.add(ends.group);
   const roof = venue.roof ? buildRoof(venue) : null; if (roof) { grp.add(roof.group); roof.set(shut, true); }
   if (venue.indoor) grp.add(buildDrum(venue));
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.MeshLambertMaterial({ color: PLAZA[venue.id] || 0x70747a })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = -0.08; grp.add(plaza);
@@ -516,7 +552,7 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
     step(now, mood, wave, dt = 0.016, cam = null, acts = null) {
       if (acts) { crowd.uni.uStand.value.set(acts.a, acts.b, acts.neutral); crowd.uni.uClap.value = acts.clap; crowd.uni.uHush.value = acts.hush; }
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
-      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
+      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam); ends.faceCamera(cam);
     },
     dispose() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
   };

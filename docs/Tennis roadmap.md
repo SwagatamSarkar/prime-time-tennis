@@ -5,14 +5,14 @@ Updated Dec 26, 2026. This is the working list for the tennis upgrade; the reaso
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
 
 ## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
-**First, before release 4:** fixes from Sego's iPhone Safari play of v0.15.0, one branch each:
+**Done (Dec 26, 2026):** all four fixes below (0.16.1, 0.16.2, 0.16.4, 0.17.0). They were fixes from Sego's iPhone Safari play of v0.15.0, one branch each:
 
 | Fix | Work |
 | --- | --- |
 | 1 | Buttons work while a thumb is on the stick (not click-only), are at least 44 px tall, and the pause menu scrolls from the top on short screens |
 | 2 | Court view only: the menu over a still court, then a name card and the first serve. No splash flight or intro scene |
 | 3 | Players look wooden: compare run, ready stance and swings frame by frame with cricket and golf, then fix |
-| 4 | Stands and crowd look blocky and the backdrop barely shows: prototype a higher, farther camera, a lower far stand and rounder crowd figures. **Sego chooses from phone frames** |
+| 4 | Stands and crowd look blocky and the backdrop barely shows. Sego chose D from the frames: open ends, thinner sides, a lower camera (done, 0.17.0) |
 
 No sim changes in these.
 
