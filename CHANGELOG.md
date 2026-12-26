@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0: a tutorial, a ball machine, offline play (Dec 26, 2026)
+Slice 4.1. Match play is unchanged (`src/game.js` is not edited; fingerprints, determinism, balance and habits as before).
+- **Tutorial** (home screen; offered first to a new player): eight lessons, one at a time, each passed by doing it: move, hit it back, slice and lob, timing, hold for power, aim, serve, then serve and hold a five-shot rally. Skip a lesson or the whole thing. Nothing is scored. You swing yourself (Standard's help) with Easy's aids, and the coach feeds and returns softly.
+- **Practice** (home screen): a ball machine with pace, side and ball (each can be Random), or serve practice. It counts balls, balls landed in and well-timed swings.
+- **Offline and home screen:** a web app manifest, icons and a service worker (`src/sw.template.js`), so the built game loads and plays with no connection after one visit.
+- **Vibration:** a short buzz as your racket meets the ball, off in Settings. Android only: iPhone Safari has none, so the setting is not shown there.
+- **Measured** (a scripted new player with a random error on each press, 20 seeds each): every run finished all eight lessons; median 92 s at 40 ms error, 136 s at 180 ms, longest 202 s. It walks to the ball perfectly, so a person will take longer.
+- **Not verified:** whether a real new player gets through it; touch feel; vibration on any phone; installing to a home screen and offline play on a real iPhone or Android (offline was checked only in headless Chromium); sound; how the coach's and the machine's feeds look in motion; frame rate.
+
 ## 0.17.0: an open stadium that shows the venue (Dec 26, 2026)
 View only; no sim change. Sego's iPhone play ("stands look blocky and the backdrop barely shows"; "lower the stadium far side and thin out the stadium") and choice D from the prototype frames, with more polish.
 - **Open ends.** No end seats or end screens; side stands a tier lower and shallower; the far wall is low.

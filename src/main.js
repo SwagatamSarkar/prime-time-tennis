@@ -46,6 +46,9 @@ import { canChange } from './states.js';
 import { stickDown, stickMove } from './touchstick.js';
 import { secondFingerTaps } from './tap.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
+import { Drill, TUTORIAL_KEY, MACHINE_KEY, normalizeMachine } from './drill.js';
+import { createDrillView } from './drillview.js';
+import { cardHtml, machineHtml, repNote } from './drillui.js';
 
 const BUILD = __BUILD__;
 const NO_REVIEW = new URLSearchParams(location.search).get('cuts') === 'off';   // test only: a line-call review resolves at once, so a check never taps into one
@@ -76,6 +79,7 @@ if (sunShadows) {
   sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
 }
+const drillView = createDrillView(scene);   // the tutorial's ring and the ball machine
 // Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
 const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a replay (hidden otherwise)
 const flood = new THREE.DirectionalLight(0xfff0d8, 0); flood.position.set(0, 100, 8); scene.add(flood);
@@ -93,7 +97,7 @@ const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', graphics: 'standard', speech: 'off', volume: 80, hints: 'on', commentary: 'key' };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', graphics: 'standard', speech: 'off', volume: 80, hints: 'on', commentary: 'key', haptics: 'on' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -221,7 +225,7 @@ const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: 
 // ------------------------------------------------------------ starting a match
 async function startGame(setup) {
   sound.init(); sound.setVolume(cfg.volume);
-  level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear(); coach.newMatch();
+  level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear(); coach.newMatch(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show');
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
@@ -243,6 +247,68 @@ async function startGame(setup) {
   refreshBug(); buildPicker(); renderHint();
   startMatch();
 }
+
+// ------------------------------------------------------------ the tutorial and the ball machine (slice 4.1, src/drill.js)
+const TUTORIAL_LEVEL = Object.freeze({ ...LEVELS.easy, assist: 'standard' });   // Easy's aids and opponent, but you swing yourself: timing is one of the lessons
+let drillNote = '', drillHtml = '';
+const tutorialSeen = () => { try { return !!JSON.parse(localStorage.getItem(TUTORIAL_KEY) || 'null'); } catch { return false; } };
+const markTutorial = () => { try { localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ done: true })); } catch { /* storage may be off */ } };
+const loadMachine = () => { try { return normalizeMachine(JSON.parse(localStorage.getItem(MACHINE_KEY) || 'null')); } catch { return normalizeMachine(null); } };
+function startDrill(kind) {
+  sound.init(); sound.setVolume(cfg.volume); fixCfg();
+  const seed = randomSeed(); seedRandom(seed);
+  const v = venueById(cfg.venue), wx = 'clear', tm = timeFor(v, cfg.time);
+  level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = '';
+  m = new Drill({ venue: v, you: playerById(cfg.you), coach: playerById(cfg.opp), kind, difficulty: level.difficulty, assist: level.assist, machine: loadMachine() });
+  game = { seed, drill: kind };
+  buildScene(v, cfg.you, cfg.opp, seed, wx, tm); sound.rain(0); thunderAt = 1e9;
+  stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
+  st.camera = CAMERAS.includes(cfg.camera) ? cfg.camera : 'broadcast'; st.lock = false; scenes = []; rplay = null; paused = false; autoReplayAt = -1;
+  matchRound = 'Practice'; acc = 0; simT = 0; bc.hideServeTag(); bc.hideLineCall(); bc.hideBanner(); bc.hideComment(); hideNames(); $('chp').classList.remove('show');
+  $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; document.body.classList.remove('result'); document.body.classList.add('drill');
+  go('game'); showHud(); director.cut(serveCam()); m.begin();
+  for (const e of m.drain()) onEvent(e);
+  refreshBug(); buildPicker(); renderDrill(); sound.chime();
+}
+function renderDrill() {
+  const el = $('drill'), on = !!(m && m.drill && state === 'game');
+  el.classList.toggle('show', on); if (!on) return;
+  const html = cardHtml(m, { touch: document.body.classList.contains('touch'), note: drillNote });
+  if (html !== drillHtml) { el.innerHTML = html; drillHtml = html; }        // rewritten only on change, so a button is never swapped under a finger
+}
+/** The drill's own events. The rest (hits, bounces, the net) sound and look as they do in a match. */
+function onDrillEvent(e) {
+  switch (e.type) {
+    case 'ready': bc.hideServeTag(); rallyN = 0; if (!st.lock) director.cut(serveCam()); sound.quiet(); buildPicker(); break;
+    case 'step': drillNote = ''; bc.hideBanner(); break;
+    case 'progress': sound.ping(); break;
+    case 'feed': sound.hit(0.7, e.speed, false); break;
+    case 'spot': sound.ping(); break;
+    case 'rep': drillNote = repNote(e); if (e.passed) { sound.chime(); crowd('point', { e: { winner: 0, reason: 'winner', shots: e.shots } }); bc.banner('Well done', 'good', 1200); } break;
+    case 'finished': markTutorial(); buildPicker(); sound.fanfare(); break;
+    default: return false;
+  }
+  renderDrill(); return true;
+}
+$('drill').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-d]'); if (!b || !m || !m.drill) return; b.blur();
+  const act = b.dataset.d;
+  if (act === 'skip') { m.nextStep(); for (const ev of m.drain()) onEvent(ev); renderDrill(); }
+  else if (act === 'quit') { markTutorial(); toMenu(); }
+  else if (act === 'machine') togglePause();
+  else if (act === 'play') quick();
+  else if (act === 'practice') startDrill('practice');
+  else if (act === 'exit') toMenu();
+});
+$('pMachine').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mk]'); if (!b || !m || m.drill !== 'practice') return;
+  const next = normalizeMachine({ ...m.machine, [b.dataset.mk]: b.dataset.mv });
+  try { localStorage.setItem(MACHINE_KEY, JSON.stringify(next)); } catch { /* storage may be off */ }
+  m.setMachine(next); for (const ev of m.drain()) onEvent(ev); drillNote = ''; $('pMachine').innerHTML = machineHtml(next); renderDrill(); buildPicker();
+});
+/** A short buzz as your racket meets the ball, where the phone can (Android; iPhone Safari has no vibration). */
+const canBuzz = () => typeof navigator.vibrate === 'function';
+function buzz(e) { if (cfg.haptics !== 'off' && canBuzz() && m && m.isHuman(e.player)) { try { navigator.vibrate(Math.round(10 + 22 * Math.min(1, (e.speed || 20) / 55))); } catch { /* not allowed: ignore */ } } }
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
 const bugCtx = () => ({ short: venue.short, round: matchRound });
@@ -271,6 +337,8 @@ function talk(kind, e, extra = {}, ms = 3800) {
 
 function onEvent(e) {
   if (stage) stage.onEvent(e, m, arena);
+  if (e.type === 'hit') buzz(e);
+  if (m.drill && onDrillEvent(e)) return;
   switch (e.type) {
     case 'ready':
       bc.hideServeTag(); recEnd = -1; flags = 0; rallyN = 0; refreshBug(); buildPicker(); renderHint();
@@ -282,7 +350,8 @@ function onEvent(e) {
     case 'toss': hideNames(); nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; plog.reset(); break;
     case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) crowd('bigserve'); lastHitT = rec.t; break;
     case 'hit':
-      rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
+      rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && !m.drill && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
+      if (m.drill) break;
       crowd('rally', { e: { n: rallyN } });
       if (rallyN === 8 || rallyN === 12) talk('rally', { n: rallyN }, {}, 3000);
       break;
@@ -355,7 +424,7 @@ function markReplayFlags(lead = 2.6) {
   if (start >= 0) ring.flags[ring.slot(start)] |= 1; if (hit >= 0) ring.flags[ring.slot(hit)] |= 2;
 }
 function startReplay(lead = null, after = null) {
-  if (state !== 'game' || rplay || st.cutscene || !m) return false;
+  if (state !== 'game' || rplay || st.cutscene || !m || m.drill) return false;
   if (rec.recording) { rec.end(); recEnd = -1; }
   const ring = rec.cur; if (!ring || ring.length < 3) return false;
   const review = !!after;   // the line-call review: short, no chooser, no chart
@@ -481,7 +550,7 @@ function pollPad() {
 }
 function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
-function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; $('pause').scrollTop = 0; sound.hush(paused); }
+function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pMachine').innerHTML = paused && m && m.drill === 'practice' ? machineHtml(m.machine) : ''; $('pause').style.display = paused ? 'flex' : 'none'; $('pause').scrollTop = 0; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
 
@@ -500,7 +569,7 @@ function showStick(on) { $('stick').style.display = $('stickzone').style.display
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
-  const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus()) { el.style.display = 'none'; return; }
+  const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus() || (m.drill && (m.finished || m.lesson.kind === 'move'))) { el.style.display = 'none'; el.innerHTML = ''; return; }
   const serving = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss');
   const L = serving ? [['j', 'Flat', 'flat'], ['k', 'Slice', 'slice'], ['l', 'Kick', 'kick']] : [['j', 'Topspin', 'topspin'], ['k', 'Flat', 'flat'], ['l', 'Slice', 'slice'], ['i', 'Lob', 'lob'], ['o', 'Drop', 'drop']];
   el.dataset.mode = serving ? 's' : 'r'; el.style.display = 'flex';
@@ -521,7 +590,7 @@ function renderHint() {
 
 // ------------------------------------------------------------ Easy hints (slice: hints; view only, nothing here touches the sim)
 function tickCoach(dt) {
-  const el = $('coach'), on = level.id === 'easy' && normalizeHints(cfg.hints) === 'on' && state === 'game' && m && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused;
+  const el = $('coach'), on = level.id === 'easy' && normalizeHints(cfg.hints) === 'on' && state === 'game' && m && !m.drill && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused;
   let c = { on: false };
   if (on) {
     const me = m.pl[m.human], lp = landingPoint(m), net = m.pl.some((p) => p.team !== me.team && Math.abs(p.z) < 5);
@@ -578,6 +647,13 @@ function renderMenu() {
   const menu = $('menu'); menu.dataset.screen = screen;
   const you = playerById(cfg.you), opp = playerById(cfg.opp), lv = levelOf(firstRun && cfg.level === DEFAULT_LEVEL ? 'easy' : cfg.level);
   $('qmSub').textContent = `${you.short} v ${opp.short} · ${venueById(cfg.venue).city} · ${lv.label}`;
+  // someone who has never played (and did not come by a shared link) is offered the tutorial first
+  const fresh = firstRun && !tutorialSeen() && !$('shared'), tut = $('tutBtn');
+  if (fresh !== tut.classList.contains('gold')) {
+    tut.className = fresh ? 'tile gold wide' : 'tile'; $('qm').className = fresh ? 'tile wide' : 'tile gold wide';
+    if (fresh) $('tiles').insertBefore(tut, $('qm')); else $('tiles').insertBefore(tut, $('pracBtn'));
+  }
+  tut.querySelector('b').textContent = fresh ? 'New here? Learn to play' : 'Tutorial';
   if (screen === 'setup') {
     const v = venueById(cfg.venue), t = timeFor(v, cfg.time), w = menuWeather(v);
     const parts = [
@@ -598,6 +674,7 @@ function renderMenu() {
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
       ...(canChooseGraphics(gfx()) ? [seg('graphics', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd. Go back to Standard if play stutters.')] : []),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
+      ...(canBuzz() && isTouch() ? [seg('haptics', 'Vibration', [['on', 'On'], ['off', 'Off']], cfg.haptics, 'A short buzz when your racket meets the ball')] : []),
       seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
       seg('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
       seg('volume', 'Volume', [0, 25, 50, 80, 100].map((x) => [x, x ? `${x}%` : 'Off']), cfg.volume),
@@ -658,7 +735,7 @@ function buildPreview() {
   buildScene(v, cfg.you, cfg.opp, 1, wx, timeFor(v, cfg.time)); stage.group.visible = false; sound.rain(0);
 }
 function toMenu() {
-  aids.clear(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; document.body.classList.remove('cutscene', 'result'); hideNames(); $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  aids.clear(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show'); bc.hideBanner(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; document.body.classList.remove('cutscene', 'result'); hideNames(); $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview(); director.cut('broadcast');
 }
@@ -666,7 +743,7 @@ function toMenu() {
 const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('reduce') === '1';
 document.body.classList.toggle('calm', reduceMotion); bc.calm = reduceMotion;   // no blinking tag, no fading chart
-function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') showStick(isTouch()); }
+function applyTouch() { document.body.classList.toggle('touch', isTouch()); if (state === 'game' || state === 'replay') showStick(isTouch()); if (m && m.drill) renderDrill(); }
 addEventListener('resize', applyTouch); applyTouch();
 function showHud() { ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); showStick(isTouch()); }
 const begin = (setup) => startGame(setup);
@@ -676,6 +753,7 @@ $('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), hum
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: 0 }); };
 $('watch').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), mode: cfg.mode === 'versus' ? 'singles' : cfg.mode, human: -1 });
 $('tourBtn').onclick = () => showTour();
+$('tutBtn').onclick = () => startDrill('tutorial'); $('pracBtn').onclick = () => startDrill('practice');
 $('random').onclick = () => { const v = ALL_VENUES[(Math.random() * ALL_VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
 
 // ------------------------------------------------------------ the Grand Slam tour
@@ -822,6 +900,7 @@ function frame(now) {
     if (arena.rain) arena.rain.update(tsec, camera.position);
     if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
     drawMeter(); drawChallengePrompt();
+    if (m.drill) { drillView.update(m, stage, tsec); renderDrill(); }
   }
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
@@ -848,11 +927,13 @@ if (linked) {
 window.__tennis = {
   get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
-  aids, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
+  aids, drill: startDrill, get level() { return level; }, get tour() { return tour; }, showTour, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
   step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } } },
 };
 renderMenu(); buildPreview(); toMenu();
+// offline play: the built game keeps its own files (src/sw.template.js). Not in development, and `?sw=off` leaves it out.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && params.get('sw') !== 'off') navigator.serviceWorker.register('./sw.js').catch(() => { /* no offline play here */ });
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
 requestAnimationFrame(frame);

@@ -13,7 +13,9 @@ const problems = [];
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await context.addInitScript(() => { try { localStorage.setItem('tennis-tutorial', '{"done":true}'); } catch { /* no storage */ } });   // a returning player: Quick match is first
+  const page = await context.newPage();
   page.setDefaultTimeout(SLOW);
   const bad = (m) => { problems.push(m); console.log('  PROBLEM', m); };
   const step = (m) => console.log('•', m);
@@ -52,6 +54,8 @@ const problems = [];
   try { await page.waitForFunction(() => window.__tennis.state === 'game' && window.__tennis.m, null, { timeout: SLOW }); } catch { bad('no match started, state is ' + await state()); }
   await page.waitForTimeout(2000); await shot('match');
 
+  await page.evaluate(() => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p) => { window.__buzz.push(p); return true; } }); });
+
   step('a serve');
   // The AI may serve first: then a press is a return, which can whiff for every try (the failure seen on main after PR #10). Play on until it is the human's serve.
   // the recorded sounds: every file in the pack fetched and decoded, and the crowd loop started (nothing here can listen to them)
@@ -64,6 +68,7 @@ const problems = [];
     await page.keyboard.press('j'); await page.waitForTimeout(700); await page.keyboard.press('j'); await page.waitForTimeout(2500);
   }
   await shot('after-serve');
+  if (!(await page.evaluate(() => window.__buzz.length && window.__buzz.every((p) => p >= 10 && p <= 32)))) bad('no short vibration on contact: ' + await page.evaluate(() => JSON.stringify(window.__buzz)));
   if ((await shots()) <= before) bad(`the serve did not register (state ${await state()}, phase ${await page.evaluate(() => window.__tennis.m && window.__tennis.m.phase)})`);
 
   step('points play out');
@@ -105,6 +110,42 @@ const problems = [];
   if ((await page.evaluate(() => window.__tennis.tier)) !== 'high') bad('choosing High did not switch the tier');
   await page.click('[data-k=graphics][data-v=standard]'); await page.waitForTimeout(800); await frames(5);
   if ((await page.evaluate(() => window.__tennis.tier)) !== 'standard') bad('choosing Standard did not switch back');
+
+  step('the tutorial and practice');
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis && window.__tennis.state === 'menu', null, { timeout: SLOW * 2 });
+  await page.locator('#tutBtn').click();
+  const lesson = () => page.evaluate(() => window.__tennis.m && window.__tennis.m.lesson && window.__tennis.m.lesson.id);
+  if ((await lesson()) !== 'move') bad('the Tutorial tile did not open the first lesson, it is ' + await lesson());
+  await shot('tutorial');
+  await page.locator('#drill [data-d=skip]').click();
+  await page.evaluate(() => window.__tennis.until((m) => m.phase === 'flight' && m.pl[0].plan && m.tFlight > m.pl[0].plan.t - 0.11, 120 * 30));
+  await page.keyboard.press('j');
+  try { await page.waitForFunction(() => window.__tennis.m.tally.balls > 1 || window.__tennis.m.count > 0, null, { timeout: SLOW }); } catch { bad('the lesson did not go on after a swing'); }
+  await page.locator('#drill [data-d=quit]').click();
+  if ((await state()) !== 'menu') bad('Skip tutorial did not go back to the menu');
+  await page.locator('#pracBtn').click();
+  await page.evaluate(() => window.__tennis.until((m) => m.tally.balls >= 3, 120 * 30));
+  await shot('practice');
+  if ((await page.evaluate(() => window.__tennis.m.tally.balls)) < 3) bad('the ball machine did not feed three balls');
+  await page.locator('#drill [data-d=exit]').click();
+  if ((await state()) !== 'menu') bad('Exit did not leave practice');
+
+  step('offline');
+  // the built game only: the dev server has no service worker
+  const built = await page.evaluate(() => fetch('./sw.js').then((r) => r.ok && r.headers.get('content-type').includes('javascript')).catch(() => false));
+  if (built) {
+    try { await page.waitForFunction(() => navigator.serviceWorker.controller && caches.keys().then((k) => k.some((n) => n.startsWith('tennis-'))), null, { timeout: SLOW }); } catch { bad('the service worker did not take over'); }
+    await context.setOffline(true);
+    try {
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__tennis && window.__tennis.state === 'menu', null, { timeout: SLOW * 2 });
+      await page.locator('#qm').click();
+      await page.waitForFunction(() => window.__tennis.state === 'game', null, { timeout: SLOW });
+    } catch (e) { bad('with no connection the game did not load and start: ' + e.message.split('\n')[0]); }
+    await shot('offline');
+    await context.setOffline(false);
+  } else console.log('  (no sw.js here: offline not checked)');
 
   step('an old venue id');
   await page.goto(BASE + '&venue=halle&nosplash=1', { waitUntil: 'domcontentloaded' });
