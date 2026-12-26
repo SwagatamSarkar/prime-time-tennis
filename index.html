@@ -199,6 +199,8 @@
     #cards{display:flex;gap:10px;flex-wrap:wrap}#cards div{flex:1 1 220px;background:var(--glass);border-radius:4px;padding:8px 12px;border-left:5px solid #888}#cards b{font-size:17px}#cards span{display:block;color:var(--dim);font-size:12px}
     .note{color:var(--dim);font-size:12px}
     #pause .card,#over .card{align-items:center;text-align:center}
+    /* a panel taller than the screen starts at its top and scrolls (centring it with align-items put the top out of reach) */
+    #pause,#tour{align-items:flex-start}#pause .card,#tour .card{margin:auto}
     /* ---- phone layout (body.touch: a coarse pointer or a narrow window). Thumb stick bottom left, shot buttons bottom right, the
        four tools in a column at the top right, a compact score bug top left; no keyboard hints; nothing else on screen in play. */
     body.touch #wp,body.touch #hint,body.touch #picker kbd{display:none}
@@ -209,7 +211,7 @@
     body.touch #bug .pl s{font-size:14px;width:16px}
     body.touch #bug .pl .pt{font-size:16px;min-width:24px}
     body.touch #tools{top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));bottom:auto;flex-direction:column;gap:5px;opacity:.85}
-    body.touch #tools button{width:56px;height:34px;padding:0;font-size:12px;background:#0a101acc}
+    body.touch #tools button{width:56px;height:44px;padding:0;font-size:12px;background:#0a101acc}
     body.touch #picker{left:auto;transform:none;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:212px;flex-wrap:wrap-reverse;justify-content:flex-end;gap:8px;touch-action:none}
     body.touch #picker button{width:64px;height:56px;padding:0;font-size:13px;background:#0a101acc;border:1px solid #fff5}
     body.touch #picker button:active{background:var(--gold);color:#1e2400}
@@ -229,7 +231,9 @@
     /* portrait phones: above the stick and the buttons, on one line of text at a time */
     @media (orientation:portrait){body.touch #cap{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 176px)}body.touch #cap.two{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.two.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 196px)}}
     body.touch #lower{bottom:130px}
-    body.touch #chp{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;padding:10px 18px}
+    body.touch #chp{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;padding:10px 18px;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
+    /* every button and picker on touch is at least 44px tall; this is last and specific enough to win over the tighter short-screen rules */
+    html body.touch button,html body.touch select{min-height:44px}
     body.touch #rtag{right:auto;left:50%;transform:translateX(-50%);bottom:16px}
     body.replaying #picker,body.replaying #stick,body.replaying #stickzone,body.replaying #hint,body.replaying #wp{visibility:hidden!important}
     body.calm #rtag.show{animation:none}

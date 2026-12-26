@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1: buttons on a phone (Dec 26, 2026)
+View only; no sim change. From Sego's iPhone Safari play of 0.15.0.
+- **Buttons work while a thumb is on the stick.** A browser sends `click` only for the first finger down, so Camera, Replay, Sound, Menu, the replay bar and the pause and result buttons did nothing for the second finger (`src/tap.js`).
+- **Every button and picker on touch is at least 44 px tall** (the four tools were 34, the result card's buttons on a short screen about 30).
+- **The pause menu and the tour screen scroll from their top** on a short screen; centring had put the top out of reach.
+- `tools/mobile.cjs` now taps with a second finger, measures button heights and checks the top of the pause menu.
+- **Not verified:** real iPhone Safari (checked with an emulated phone in Chromium), how the taller tools feel, the result card on the smallest phone.
+
 ## 0.16.0: ponytails, buns and braids (Dec 25, 2026)
 View only; fingerprints match. The women who had one of these three styles on paper all wore the same long hair; they now have the real shape, on phones too (one small mesh each). Engine pin v0.18.1.
 - **Not verified:** how the hair looks in motion on a real screen, and at match distance on a phone.

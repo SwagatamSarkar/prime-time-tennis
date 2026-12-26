@@ -45,6 +45,7 @@ import { LENGTH, WIPE, wipeAt, keyStat } from './scenes.js';
 import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, TOUR_KEY } from './tour.js';
 import { canChange } from './states.js';
 import { stickDown, stickMove } from './touchstick.js';
+import { secondFingerTaps } from './tap.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
 const BUILD = __BUILD__;
@@ -534,7 +535,7 @@ function pollPad() {
 }
 function cycleCamera() { st.camera = CAMERAS[(CAMERAS.indexOf(st.camera) + 1) % CAMERAS.length]; cfg.camera = st.camera; saveCfg(); if (m && !st.cutscene) director.cut(m.phase === 'flight' ? playShot(st.camera) : serveCam()); bc.caption(`Camera: ${CAMERA_LABEL[st.camera]}`, 1800); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
-function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
+function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; $('pause').scrollTop = 0; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; sound.hush(false); toMenu(); };
 
@@ -548,6 +549,7 @@ $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $
   const up = (e) => { if (e.pointerId === id) drop(); };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, up);
   addEventListener('blur', drop); }
+secondFingerTaps(document);   // buttons work while the other thumb is on the stick
 function showStick(on) { $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
@@ -755,7 +757,7 @@ $('random').onclick = () => { const v = ALL_VENUES[(Math.random() * ALL_VENUES.l
 let tour = null, tourNote = '';
 const loadTour = () => { try { const t = JSON.parse(localStorage.getItem(TOUR_KEY) || 'null'); return t && t.v === 1 ? t : null; } catch { return null; } };
 const saveTour = () => { try { if (tour) localStorage.setItem(TOUR_KEY, JSON.stringify(tour)); else localStorage.removeItem(TOUR_KEY); } catch { /* storage may be off */ } };
-function showTour() { tour = tour || loadTour(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; renderTour(); }
+function showTour() { tour = tour || loadTour(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; $('tour').scrollTop = 0; renderTour(); }
 function recordTourResult(e) {
   if (!game || !game.tour || !tour || tour.done) return;
   const nx = nextMatch(tour); if (!nx) return;
