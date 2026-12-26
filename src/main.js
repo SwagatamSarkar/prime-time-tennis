@@ -170,7 +170,8 @@ const CARD_S = 3.2;
 let cardT = 0;
 function showCard() {
   const a = nm(0), b = nm(1);
-  $('names').innerHTML = `<div class="ncard"><span>${esc(venue.tournament)} · ${esc(venue.city)} · ${esc(matchRound)}</span><div><b>${chip(a)}${esc(a.name)}</b><em>v</em><b>${chip(b)}${esc(b.name)}</b></div></div>`;
+  const nameHtml = (p) => { const w = p.name.split(' '), last = w.pop(); return `${w.length ? `<i class="first">${esc(w.join(' '))} </i>` : ''}${esc(last)}`; };
+  $('names').innerHTML = `<div class="ncard"><span>${esc(venue.tournament)} · ${esc(venue.city)} · ${esc(matchRound)}</span><div><b>${chip(a)}${nameHtml(a)}</b><em>v</em><b>${chip(b)}${nameHtml(b)}</b></div></div>`;
   $('names').classList.add('show'); cardT = CARD_S;
 }
 const hideNames = () => { cardT = 0; $('names').classList.remove('show'); };
