@@ -2,7 +2,7 @@
 export { TIME_LABEL, WEATHER_LABEL } from './courts.js';
 
 const BASE = {
-  day:   { top: 0x3f86d8, mid: 0x7db8f0, horizon: 0xcfe6f6, fog: 0xbcd8ee, hemiSky: 0xcfe4ff, hemiGround: 0x7a806a, hemi: 1.0, sun: 1.6, sunColor: 0xfff4de, sunDir: [-30, 90, 50], flood: 0, stars: 0, lights: 0, glass: 0, body: 0xfff3c8, bodyR: 14, bodyAt: [-170, 150, -240], fogNear: 260, fogFar: 900, exposure: 1.0 },
+  day:   { top: 0x3f86d8, mid: 0x7db8f0, horizon: 0xcfe6f6, fog: 0xbcd8ee, hemiSky: 0xcfe4ff, hemiGround: 0x7a806a, hemi: 0.85, sun: 2.0, sunColor: 0xffedcc, sunDir: [-45, 70, 40], flood: 0, stars: 0, lights: 0, glass: 0, body: 0xfff3c8, bodyR: 14, bodyAt: [-170, 150, -240], fogNear: 260, fogFar: 900, exposure: 1.0 },
   dusk:  { top: 0x27386e, mid: 0xc26a62, horizon: 0xf6a860, fog: 0xd89a78, hemiSky: 0xe8b090, hemiGround: 0x4a4a4a, hemi: 0.85, sun: 1.0, sunColor: 0xffb070, sunDir: [90, 26, -60], flood: 1.0, stars: 0.25, lights: 0.7, glass: 0.55, body: 0xffd49a, bodyR: 22, bodyAt: [150, 34, -260], fogNear: 220, fogFar: 760, exposure: 1.0 },
   night: { top: 0x040812, mid: 0x0b1530, horizon: 0x1c2c4c, fog: 0x0e1a30, hemiSky: 0x7a8ab8, hemiGround: 0x25302a, hemi: 0.75, sun: 1.3, sunColor: 0xe6eeff, sunDir: [0, 120, 30], flood: 0, stars: 1, lights: 1, glass: 1, body: 0xeef2ff, bodyR: 8, bodyAt: [-190, 170, -250], fogNear: 220, fogFar: 700, exposure: 1.0 },
 };

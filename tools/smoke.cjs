@@ -6,7 +6,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 const SLOW = Number(process.env.SLOW || 60000);
-const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&time=day&weather=clear&cuts=off&dt=0.0167`;
+const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&time=day&weather=clear&cuts=off&dt=0.0167&nosplash=1`;
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
 const problems = [];
 
@@ -25,6 +25,13 @@ const problems = [];
   const state = () => page.evaluate(() => window.__tennis.state);
   const frames = (n = 5) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r(i) : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const shots = () => page.evaluate(() => { const m = window.__tennis.m; return m ? m.stats[0].shots + m.stats[1].shots + m.stats[0].firstTotal + m.stats[1].firstTotal : -1; });
+
+  step('splash');
+  await page.goto(BASE.replace('&nosplash=1', ''), { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#splash', { timeout: SLOW * 2 });
+  await page.keyboard.press('Space'); await page.waitForTimeout(500);
+  if (await page.locator('#splash').count()) bad('a key did not close the title screen');
+  if ((await state()) !== 'menu') bad('the title screen did not lead to the menu, state is ' + await state());
 
   step('menu');
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });

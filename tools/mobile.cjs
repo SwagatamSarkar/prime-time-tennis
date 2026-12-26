@@ -9,7 +9,7 @@
 // Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
-const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=day&cuts=off&dt=0.0167`;
+const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=day&cuts=off&dt=0.0167&nosplash=1`;
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
 const SIZES = [
   { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },

@@ -14,6 +14,17 @@ Tennis is frozen after these, in this order. Freeze then means bug fixes only.
 | 3 | Better swings and footwork | view only; frames to Sego first |
 | 4 | Visual polish (the backlog below) | a phone frame-time budget first, measured on Sego's phone |
 
+## Visual passes (Sego, Dec 26, 2026; replaces row 4 above and now comes first)
+Sego: tennis's figures and venues are far behind cricket's, and cricket took many phases; tennis shows its players larger, so plan around them. Each pass ships on its own, then the crosscourt fix (numbers first), then swings and footwork (frames first).
+
+| Pass | Work | Status |
+| --- | --- | --- |
+| 1 | Title screen, rounded crowd and gangways, stronger light, bigger players | 0.22.0 |
+| 2 | Players up close: limb shapes and joints (engine figure rig), shorts, head, face and hair, kit, racket | next |
+| 3 | Court and courtside: surface texture, net, officials and furniture, screens and boards | |
+| 4 | Each venue's own character: roofs, floodlights, colour and time of day | |
+| after 4 | New README screenshots and link preview picture, from the finished look (Sego) | |
+
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, winners target, the lob. Sego's hand play (and a new player, when one is found) is still the last flagship test.
 
 ## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
