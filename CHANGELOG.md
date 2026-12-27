@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0: player cards (Dec 27, 2026)
+Sego asked for cards like cricket's. Menu only; no sim change (fingerprints and determinism as before).
+- **Match setup:** the player dropdowns are gone. A tab for each place on court (you and the opponent; in doubles also your partner and the second opponent), then a card for each of the sixteen players, men and women apart.
+- **Cards** have a drawn portrait in the player's own skin, hair and kit, with country and ranking. Cards already taken say by whom; a player who cannot be picked for that place is greyed. Doubles partners show your own draw only.
+- **One panel** for the player in the open place, with serve, forehand, backhand, return, volley and speed as they play on this venue's surface. It replaces the box per player.
+- **320 px screens:** the venue filter row no longer runs off the side.
+- The career and slam tour still choose their player from a list.
+- **Not verified:** real iPhone Safari and a gamepad. The portraits are simple flat drawings, not the 3D figures.
+
 ## 0.26.0: a taller court on an upright phone (Dec 27, 2026)
 Sego chose it from frames ("35° moved down"). View only; no sim change (fingerprints and determinism as before).
 - **Upright screens** (narrower than 0.85 wide to tall): the Broadcast camera looks down at 35° (before, 23°) from the same distance, and the picture sits lower, just above the stick and shot buttons. At 390x844 the court fills about 42% of the height (before, 28%); your player is about a fifth smaller, the far player no smaller.

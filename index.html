@@ -228,7 +228,24 @@
     button.big{font-size:17px;padding:13px 22px;background:var(--gold);color:#1e2400}button.big.alt{background:#ffffff22;color:#fff}
     #venue{background:var(--glass);border-left:5px solid var(--gold);padding:8px 12px;border-radius:4px}
     #venue b{font-size:19px}#venue span{display:block;color:var(--dim);font-size:13px}
-    #cards{display:flex;gap:10px;flex-wrap:wrap}#cards div{flex:1 1 220px;background:var(--glass);border-radius:4px;padding:8px 12px;border-left:5px solid #888}#cards b{font-size:17px}#cards span{display:block;color:var(--dim);font-size:12px}
+    #plpick{display:flex;flex-direction:column;gap:10px}#plpick .lbl{margin:0}#plpick .sub{font-size:12px;color:var(--dim)}
+    .pslots{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+    #menu .pslot{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;text-align:left;background:#0a101acc;box-shadow:inset 0 0 0 2px #ffffff22}
+    #menu .pslot[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold);background:#d6e83a26}
+    .pslot .pface{width:40px;flex:none}.pslot span{display:flex;flex-direction:column;min-width:0}.pslot small{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}.pslot b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pdraw{display:flex;flex-direction:column;gap:6px}.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    #menu .pc{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:6px 2px 5px;background:#0a101acc;border-bottom:4px solid var(--kit);box-shadow:inset 0 0 0 2px #ffffff14}
+    #menu .pc[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold);background:#d6e83a26}
+    #menu .pc:disabled{opacity:.4;cursor:default}
+    .pc .pface{width:100%;max-width:64px}.pc b{max-width:100%;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc span{font-size:10.5px;font-weight:400;color:var(--dim)}
+    .pc i{position:absolute;top:3px;left:3px;right:3px;font-style:normal;font-size:9px;line-height:1.5;text-transform:uppercase;letter-spacing:.04em;border-radius:3px;background:#ffffff2e;white-space:nowrap;overflow:hidden}.pc i.on{background:var(--gold);color:#1e2400}
+    #pdetail{background:var(--glass);border-radius:4px;border-left:5px solid var(--kit);padding:8px 12px}#pdetail>b{font-size:17px}#pdetail .line{display:block;color:var(--dim);font-size:12px}
+    #pdetail .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:3px 14px;margin:6px 0 4px}
+    #pdetail .bars span{display:grid;grid-template-columns:64px 1fr 22px;align-items:center;gap:6px;font-size:12px}
+    #pdetail u{display:block;height:6px;border-radius:3px;background:#ffffff22;text-decoration:none}#pdetail s{display:block;height:100%;border-radius:3px;background:var(--gold);text-decoration:none}#pdetail em{font-style:normal;text-align:right}
+    @media (max-width:340px){#vpick .vhead .chips{flex-wrap:wrap}}
+    @media (max-width:340px){.pgrid{gap:4px}.pc b{font-size:11px}.pc span{font-size:9.5px}}
+    @media (min-width:700px){.pslots{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.pgrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
     .note{color:var(--dim);font-size:12px}
     #pause .card,#over .card{align-items:center;text-align:center}
     /* a panel taller than the screen starts at its top and scrolls (centring it with align-items put the top out of reach) */
