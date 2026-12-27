@@ -9,6 +9,8 @@ import { CHAIR } from './view.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+/** `?rig=new` puts the near player on the engine's smooth body, a sample to judge against today's (roadmap F0). */
+const SAMPLE = new URLSearchParams(globalThis.location?.search || '').get('rig') === 'new';
 
 /** Officials' clothes by venue: the blazer or shirt and trousers. */
 const KITS = {
@@ -95,7 +97,7 @@ export class Stage {
   /** Dress the two players for this venue. */
   dressAll(m) {
     this.players.forEach((f, i) => { const on = i < m.pl.length; f.show(on); f.shadow.visible = on; });
-    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman, left: p.hand < 0 }); f.px = null; });
+    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman, left: p.hand < 0, build: i === 0 && SAMPLE ? 'smooth' : 'athletic' }); f.px = null; });
     this.players.forEach((f, i) => { if (m.pl[i]) { f.x = m.pl[i].x; f.z = m.pl[i].z; } });
   }
 

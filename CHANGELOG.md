@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.1: a rig sample to judge; left-handers' shirts read right (Dec 27, 2026)
+Roadmap F0. View only; no sim change. Engine v0.20.0.
+- **`?rig=new`** puts your player (the near one) on the engine's smooth body: no visible joins, slimmer proportions, new head, hands and shoes. Without it nothing changes. It is a sample for Sego to judge.
+- **Fix:** left-handed players had their chest mark printed backwards.
+- **Frames:** `node tools/rigshots.cjs` takes the same moments with and without the sample.
+- **In the match view the difference is small**; it shows close up and in replays.
+- **Measured** (Apple M2): frame time is the same within the noise, laptop and phone settings. The new body takes under half a second to build, once.
+- **Not verified:** real iPhone Safari; how it moves on a phone; knees can look lumpy in a deep bend.
+
 ## 0.28.0: kits that stand out; a crowd in silhouette (Dec 27, 2026)
 Visual pass C. View and menu only; no sim change (fingerprints and determinism as before).
 - **Second shirts:** 11 of the 16 players wore a colour close to the court or its surround somewhere (blue on blue, red on clay, green on grass). Each now changes there, and the opponent changes if the two shirts look alike. A test checks every pair at every venue. London's whites are unchanged.
