@@ -1,14 +1,15 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 27, 2026, at 0.27.0. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 27, 2026, at 0.28.0. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
 1. Check the live site shows the version in `package.json`, and that the merge commit is tagged (create the tag if not).
-2. Portrait framing (0.26.0) and player cards (0.27.0, `src/playercards.js`) are done. **Wait for Sego's iPhone check:** how portrait looks, including in Safari with its toolbars (the far stand and scoreboard are mostly cut off there), and whether the cards are easy to use.
-2b. Next, after that check: the roadmap's table, starting with kit contrast (Sego's idea for it: darker stands, crowd as silhouettes; measure first), then **the one-player rig sample** (F0, moved up by Sego on Dec 27). What follows depends on what Sego thinks of the sample. One PR a pass; merge once every check is green, then stop for Sego's iPhone check.
+2. Portrait framing (0.26.0) and player cards (0.27.0, `src/playercards.js`) are merged and live. Sego will check them on the iPhone later: **it does not block the next pass** (Sego, Dec 27, 2026).
+2b. Kit contrast is done (0.28.0): second kits (`src/kits.js`), and Sego chose the silhouette crowd over a muted one. **Stop until Sego has checked it on the iPhone or says to go on.** Frames: `../tennis-before-after/contrast/`.
+2c. Next, in order: the one-player rig sample (F0, engine, opt-in, Sego judges it); if clearly better, the rest of the rig, then swings and footwork (frames first), if not, sharpness then light. Then the roadmap's table: remaining passes, README screenshots and link preview, crosscourt fix (numbers first, wait). One PR a pass; merge once every check is green, then stop until Sego has checked on the iPhone or says to go on.
 3. Give Sego a handoff prompt when a fresh context is due.
 4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo).
-5. The browser tools default to the cricket repo's Playwright. Install your own outside the repos (`npm i playwright@1.65.2`) and set `PLAYWRIGHT` to it.
+5. The browser tools default to the cricket repo's Playwright. One is installed outside the repos: set `PLAYWRIGHT` to `/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`.
 
 **Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego asked for the Grand Slam tour to have its own home tile again: done in 0.24.2 (`feat/slam-tile`, its own saved season under `tennis-slams`).
 
@@ -76,6 +77,8 @@ No new venues; online play stays off.
 - The Gameplay and Classic serve views are still close (434 and 595 px against the 260 px cap).
 
 ## Working notes that cost time before
+- Comparing frames: start the match with `__tennis.start({ seed, human: -1 })` (a URL load draws a random seed), move any free camera before pausing (a paused frame does not move it), and never name files that differ only in case.
+- `vite preview` refuses a second server for the same folder: a leftover one keeps serving. Run `node node_modules/vite/bin/vite.js preview` and stop it by its own process id.
 - `tools/lib/cardcheck.cjs` projects the near half of the court and fails if the commentary card covers any of it; anything new placed over the court needs the same care.
 - A browser check without `autostart` must load with `nosplash=1`, or the title screen covers the menu.
 - For frames that look like the real game, run headless Chromium with `--use-angle=metal`; SwiftShader lost the context in `closeshots.cjs` ("Graphics are back" over every frame).
@@ -89,7 +92,7 @@ No new venues; online play stays off.
 - The engine tag `v0.17.0` is incomplete; use 0.17.1 or later. After an engine merge, check the content on `main` before tagging.
 - Judge a backdrop with `VENUES=<id> node tools/venueshots.cjs` (dev server on 5199): landmarks hide behind the city ring or the score bug at top left.
 - Order: sim changes, then baselines, then looks. A view change must not move `tools/fingerprints.mjs`.
-- Browser tools: `npm run build && npx vite preview --port 5199`, stop it afterwards, and give `replayshots.cjs` and `mobile.cjs` up to 10 minutes. CI's phone job takes about 10 minutes.
+- Browser tools: `npm run build && npx vite preview --port 5199`, stop it afterwards, and give `replayshots.cjs` and `mobile.cjs` up to 10 minutes. CI's phone job takes about 20 minutes, and the deploy after a merge about 30.
 - A shot name the director does not have stops the frame loop (black screen); `test/stage.test.js` now checks the names.
 - `tools/habits.mjs` with 100 matches takes several minutes; sweeps run faster split into parallel processes with `TUNE` set in each.
 - A pushed commit cancels in-progress runs on the same PR: batch pushes.

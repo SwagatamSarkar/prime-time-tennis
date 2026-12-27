@@ -9,13 +9,12 @@ Tennis is frozen after the work below. Freeze then means bug fixes only. This is
 
 **Goal of the visual upgrade:** clear figures and nothing covering play. Tennis's figures and venues were far behind cricket's, and tennis shows its players larger, so figure detail and contrast matter most. Compare with cricket on its live site only.
 
-**Done:** 4.3 career season (0.21.0); visual pass 1, title screen, crowd, light, bigger players (0.22.0); pass 2, players up close (0.23.0); pass 3, court and courtside (0.24.0); pass 4, each venue's own character (0.25.0); the commentary card off the court (0.24.3, 0.25.0) and the coach hint off the near player (0.25.1); pass D's framing half, a taller court on an upright phone (0.26.0); player cards in match setup (0.27.0).
+**Done:** 4.3 career season (0.21.0); visual pass 1, title screen, crowd, light, bigger players (0.22.0); pass 2, players up close (0.23.0); pass 3, court and courtside (0.24.0); pass 4, each venue's own character (0.25.0); the commentary card off the court (0.24.3, 0.25.0) and the coach hint off the near player (0.25.1); pass D's framing half, a taller court on an upright phone (0.26.0); player cards in match setup (0.27.0); pass C, second kits and a silhouette crowd in darker stands (0.28.0, Sego's choice over a muted crowd).
 
 **Next, one PR each, in this order.** Letters are the names in Sego's Dec 27 brief.
 
 | Order | Pass | Work | What is known |
 | --- | --- | --- | --- |
-| 1 | C, contrast | Kits that stand out from each surface and from white lines; mute the crowd and fade the upper rows into shade without thinning stands; check the ball is easy to follow. Sego, Dec 27, 2026: perhaps draw the stands and crowd dark, as silhouettes, to save graphics work (measure the crowd's frame cost first; show frames of both) | Far opponent lost in blue on Melbourne's blue. 11 of 16 kits are close to the court or surround at some venue (blue on the blue hard courts, red on clay, green on grass), so a second kit chosen per venue, with a test |
 | 2 | F0, rig sample | One player with a new body, beside today's in the same frames (see "Player rig upgrade" below). **Sego judges it:** if clearly better, the rig and swings come next (3 and 4); if not, sharpness and light do, and the rig is dropped or rethought | Sego, Dec 27, 2026: moved up so the largest change is tried early |
 | 3 | F1 to F4, player rig | A better player body in the shared engine, so later sports games get it too (see "Player rig upgrade" below). Steps F1 to F4, only if the sample is preferred | Today: about 800 lines in the engine's `figure/rig.js`, bodies built from separate rigid shapes |
 | 4 | D, motion | Better swings and footwork, view only | Frames or a short clip to Sego before building it out |

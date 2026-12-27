@@ -28,6 +28,7 @@ import { HintCoach, HINTS, normalizeHints } from './hints.js';
 import { VENUES, ALL_VENUES, SURFACE_FILTERS, matchesFilter, isSlam, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
 import { PLAYERS, playerById } from './roster.js';
 import { playerPickerHtml } from './playercards.js';
+import { dressedFor } from './kits.js';
 import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, backdropWords } from './menuscreens.js';
 import { nearSeatsHidden } from './broadcastcam.js';
 import { REGIONS, ASPECT, regionOf, mapView, mapSvg, pinAt } from './venuemap.js';
@@ -252,7 +253,7 @@ async function startGame(setup) {
   const fmt = setup.format || cfg.format, mode = setup.mode || 'singles', human = setup.human ?? 0;
   const partner = mode === 'doubles' ? playerById(setup.partner || cfg.partner) : null, opp2 = mode === 'doubles' ? playerById(setup.opp2 || cfg.opp2) : null;
   game = { ...setup, seed, venue: v.id, you: you.id, opp: opp.id, format: fmt, time: tm, weather: wx, human, mode, partner: partner && partner.id, opp2: opp2 && opp2.id };
-  m = new Match({ venue: v, players: [you, opp], partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: level.difficulty, assist: level.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
+  m = new Match({ venue: v, players: dressedFor(v, you, opp), partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: level.difficulty, assist: level.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
   const ch = challengeById(setup.challenge); if (ch) applyStart(m.sc, ch.start);
   gameLog = []; challengeNote = '';
   buildScene(v, you.id, opp.id, seed, wx, tm);
@@ -280,7 +281,8 @@ function startDrill(kind) {
   const seed = randomSeed(); seedRandom(seed);
   const v = venueById(cfg.venue), wx = 'clear', tm = timeFor(v, cfg.time);
   level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = '';
-  m = new Drill({ venue: v, you: playerById(cfg.you), coach: playerById(cfg.opp), kind, difficulty: level.difficulty, assist: level.assist, machine: loadMachine() });
+  const [me, coachP] = dressedFor(v, playerById(cfg.you), playerById(cfg.opp));
+  m = new Drill({ venue: v, you: me, coach: coachP, kind, difficulty: level.difficulty, assist: level.assist, machine: loadMachine() });
   game = { seed, drill: kind };
   buildScene(v, cfg.you, cfg.opp, seed, wx, tm); sound.rain(0); thunderAt = 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
@@ -685,7 +687,7 @@ function renderMenu() {
       seg('mode', 'Match type', [['singles', 'Singles'], ['doubles', 'Doubles'], ['versus', 'Two players']], cfg.mode, { singles: 'You against the AI', doubles: 'You and an AI partner against two AI', versus: 'Two players, one keyboard' }[cfg.mode]),
       venuePicker(),
       `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(!v.indoor && cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.indoor ? ' · indoor, roof shut' : v.roof ? ' · roof' : ''}</div>`,
-      playerPickerHtml({ mode: cfg.mode, ids: cfg, slot: playerSlot, surface: v.surface }),
+      playerPickerHtml({ mode: cfg.mode, ids: cfg, slot: playerSlot, surface: v.surface, venue: v }),
       seg('format', 'Format', Object.values(FORMATS).map((f) => [f.id, FORMAT_SHORT[f.id] || f.label]), cfg.format, FORMATS[cfg.format].label),
       seg('level', 'Difficulty', LEVEL_IDS.map((k) => [k, LEVELS[k].label]), cfg.level, LEVELS[cfg.level].short),
       `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${v.indoor ? field('weather', 'Weather', [['clear', 'Indoors: none']], 'clear').replace('<select', '<select disabled') : field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
