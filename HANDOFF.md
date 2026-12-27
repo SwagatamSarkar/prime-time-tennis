@@ -2,9 +2,9 @@
 
 Last updated Dec 26, 2026, after 0.24.0 (visual passes 1 to 3). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
-## Start here (written Dec 26, 2026, at the context switch)
-1. **0.24.1 (camera on the court)** is in the PR from `fix/court-camera`: merge it once every check is green, delete the branch, tag `v0.24.1` if releases are being tagged, and confirm the live site.
-2. **Visual pass 4** is committed on `feat/visual-pass-4` (pushed, no PR yet) as 0.25.0: `src/character.js`, light by time of day, title banner fix. Merge `main` into it (0.24.2, the Grand Slam tile, ships first: check it is merged) (expect conflicts in the version strings, CHANGELOG and this file), check the frames with the closer camera (the side walls may now sit at the screen edge), then PR and merge. Its higher title sweep was undone, so drop that line from its CHANGELOG entry and from this file.
+## Start here
+1. 0.24.1, 0.24.2 and 0.24.3 (commentary card off the court, missing players) are merged; version tags are up to date.
+2. **Visual pass 4** is on `feat/visual-pass-4` (pushed, no PR yet): `src/character.js`, light by time of day, title banner fix. Merge `main` into it, check the frames with the closer camera (the side walls may now sit at the screen edge), then PR and merge.
 3. Then the README screenshots and link preview, then the crosscourt fix (**numbers first, wait for Sego**), then swings and footwork (**frames first**).
 
 **Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego asked for the Grand Slam tour to have its own home tile again: done in 0.24.2 (`feat/slam-tile`, its own saved season under `tennis-slams`).
@@ -71,6 +71,7 @@ No new venues; online play stays off.
 - The Gameplay and Classic serve views are still close (434 and 595 px against the 260 px cap).
 
 ## Working notes that cost time before
+- `tools/lib/cardcheck.cjs` projects the near half of the court and fails if the commentary card covers any of it; anything new placed over the court needs the same care.
 - A browser check without `autostart` must load with `nosplash=1`, or the title screen covers the menu.
 - For frames that look like the real game, run headless Chromium with `--use-angle=metal`; SwiftShader lost the context in `closeshots.cjs` ("Graphics are back" over every frame).
 - `tools/mobile.cjs` leaves another camera chosen after its two-thumbs check; set `cfg.camera` before measuring anything after it.

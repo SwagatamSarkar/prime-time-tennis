@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.3: the commentary card off the court; players no longer go missing (Dec 26, 2026)
+View only; no sim change.
+- **Commentary card:** it covered the near player's legs and feet. It now sits beside the court: top right on a laptop, under the score on a phone held sideways. Portrait is as before. The smoke run and the phone pass now fail if it covers any of the near half of the court.
+- **Missing players:** starting a match within a fifth of a second of the menu opening hid the players, officials and ball for that match. Fixed, with a check in the smoke run.
+- **Not verified:** real iPhone Safari with its side insets; the card beside the line-call picture on a small screen.
+
 ## 0.24.2: the Grand Slam tour has its own tile again (Dec 26, 2026)
 Sego asked. No sim change.
 - **Grand Slam tour** is on the home screen next to Career. Career's season picker is gone: a career season is eight tournaments.
