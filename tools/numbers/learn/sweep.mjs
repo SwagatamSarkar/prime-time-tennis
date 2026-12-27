@@ -1,12 +1,12 @@
 // Slice 4.2 numbers: points won by scripted players with and without habits, against an AI that learns at strength L.
-// L is the learning strength (0 is the AI before slice 4.2). Usage: node tools/numbers/learn/sweep.mjs [matches]  (env L=0,1 LV=standard H=habit,habit)
+// L is the learning strength (0 is the AI before slice 4.2). Usage: node tools/numbers/learn/sweep.mjs [matches]  (env L=0,1 LV=standard H=habit,habit; REC=1 the player moves back to the middle after each shot; PROF='{"react":0.3,"posSd":0.6,"press":65}' a weaker player)
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { Match, LAG, SERVE_LAG, TOSS_APEX_T } from '../../../src/game.js';
 import { venueById } from '../../../src/courts.js';
 import { playerById } from '../../../src/roster.js';
 import { LEVELS } from '../../lib/habits.mjs';
 
-const P = { react: 0.20, tau: 0.08, posSd: 0.25, press: 40 };
+const P = { react: 0.20, tau: 0.08, posSd: 0.25, press: 40, ...JSON.parse(process.env.PROF || '{}') };
 // Each habit: aim (-1..1, screen terms) for a rally shot, serve aim for a serve, and the shot key.
 const one = () => 'topspin';
 const HABITS = {
@@ -45,6 +45,10 @@ function play(seed, { level, habit, learn }) {
       }
       m.inputs[0].aimX = aim; m.inputs[0].aimY = 0;
       if (m.tFlight >= pressAt) m.press(kind, 0);
+    }
+    else if (process.env.REC && m.phase === 'flight' && m.ball.lastHitter === h.team && !m.ball.dead) {   // back toward the middle of the baseline
+      const dx = -h.x, dz = h.end * 13 - h.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, d * 4 / h.vmax);
+      tx = dx / d * k * m.view; ty = -dz / d * k * m.view;
     }
     const a = 1 - Math.exp(-dt / P.tau); sx += (tx - sx) * a; sy += (ty - sy) * a; m.inputs[0].x = sx; m.inputs[0].y = sy;
     if (m.phase === 'ready' && m.sBody === 0 && m.timer >= 0.55 && !m.toss) {

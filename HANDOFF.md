@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 27, 2026, at 0.30.0. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 27, 2026, at 0.31.0. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
 1. Check the live site shows the version in `package.json` (the deploy takes about 30 minutes after a merge), and that the merge commit is tagged.

@@ -5,7 +5,7 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
 
 ## Freeze (Sego, Dec 27, 2026; replaces the order in the sections below)
-**One item is left, then tennis is frozen: the crosscourt fix.** Freeze means bug fixes only.
+**The crosscourt fix shipped in 0.31.0** (`docs/Crosscourt numbers.md`). Sego then added one visual round (firmer shadows, larger players: option B) and a README banner; after those, tennis is frozen. Freeze means bug fixes only.
 
 | Order | Work | How |
 | --- | --- | --- |
