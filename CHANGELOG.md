@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.2: the Grand Slam tour has its own tile again (Dec 26, 2026)
+Sego asked. No sim change.
+- **Grand Slam tour** is on the home screen next to Career. Career's season picker is gone: a career season is eight tournaments.
+- **Two saved seasons:** the tour and the career are kept apart, so starting one never touches the other. A Grand Slam tour saved before this moves to its new place. Save codes carry both, and older codes still load.
+- **Not verified:** a real saved season from an earlier version on the iPhone.
+
 ## 0.24.1: the camera stays on the court (Dec 26, 2026)
 From Sego's play: "the game camera seems to zoom out". View only; no sim change.
 - **Broadcast camera** (the default) is framed on the court: the doubles court and a little run-off, where before it kept deep run-off behind both baselines. The court is noticeably larger.

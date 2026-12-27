@@ -126,4 +126,7 @@ export function bracketView(t) {
   return [0, 1, 2].map((r) => (br.rounds[r] || []).map(([a, b]) => ({ a, b, w: br.winners[r] ? br.winners[r][br.rounds[r].findIndex((x) => x[0] === a && x[1] === b)] : null })));
 }
 
-export const TOUR_KEY = 'tennis-tour';
+export const TOUR_KEY = 'tennis-tour';                                   // the career's saved season
+export const SLAM_KEY = 'tennis-slams';                                  // the Grand Slam tour's, so neither can overwrite the other
+/** The Grand Slam tour (four events) rather than a career season. Until 0.24.2 both were saved under TOUR_KEY. */
+export const isSlamTour = (t) => !!t && calendarOf(t).length === VENUES.length;

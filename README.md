@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.24.1
+# Prime Time Tennis v0.24.2
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -45,7 +45,8 @@ It opens on a title screen over a match in play. A flagship upgrade is under way
 - **Daily match:** the same match for everyone on a given day.
 - **Watch a match,** **Surprise me,** and **share links** (`#tennis=...`) that open the same match.
 - **Line-call challenges:** three a set, with a broadcast review.
-- **Career:** season after season of eight tournaments (or the Grand Slam tour, the four slams alone), an eight-player draw at each (quarter-final, semi-final, final), ranking points and saved progress.
+- **Grand Slam tour:** the four slams in one year, with its own tile and its own saved season.
+- **Career:** season after season of eight tournaments, an eight-player draw at each (quarter-final, semi-final, final), ranking points and saved progress.
 - **Challenges:** six matches with a goal (aces, no double faults, a long rally, a tie-break, a comeback from 0-3, a runaway set).
 - **Records and a save code:** your bests and past seasons, and a text code that moves them and your career to another browser.
 - **Copy result:** after the daily match, the score and one square per game to paste to a friend.
