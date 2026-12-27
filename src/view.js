@@ -97,6 +97,9 @@ export function paintCourt(venue, px = 12, wet = false) {
   line(-hW, -sv, hW, -sv, 0.05); line(-hW, sv, hW, sv, 0.05);                    // service lines
   line(0, -sv, 0, sv, 0.05);                                                      // centre service line
   line(0, -hL, 0, -hL + 0.1, 0.05); line(0, hL, 0, hL - 0.1, 0.05);              // centre marks
+  { const edge = 2.6, fade = (x0, z0, x1, z1, rx, rz, rw, rh) => { const gr = g.createLinearGradient(X(x0), Z(z0), X(x1), Z(z1)); gr.addColorStop(0, 'rgba(4,8,16,0.42)'); gr.addColorStop(1, 'rgba(4,8,16,0)'); g.fillStyle = gr; g.fillRect(X(rx), Z(rz), rw * px, rh * px); };
+    fade(-BX, 0, -BX + edge, 0, -BX, -BZ, edge, 2 * BZ); fade(BX, 0, BX - edge, 0, BX - edge, -BZ, edge, 2 * BZ);
+    fade(0, -BZ, 0, -BZ + edge, -BX, -BZ, 2 * BX, edge); fade(0, BZ, 0, BZ - edge, -BX, BZ - edge, 2 * BX, edge); }
   if (wet) { g.fillStyle = 'rgba(14,24,44,0.22)'; g.fillRect(0, 0, W, H); }
   return cv;
 }
@@ -119,14 +122,14 @@ function wallTexture(venue) {
   if (venue.surface === 'grass') { for (let i = 0; i < 2600; i++) { g.fillStyle = rgba(mixHex(L.wall, rnd() < 0.5 ? 0x4c8a3a : 0x1c3a20, 0.5 + rnd() * 0.3), 0.5); g.beginPath(); g.ellipse(rnd() * 1024, rnd() * 128, 2 + rnd() * 4, 1.5 + rnd() * 3, rnd() * 3, 0, TAU); g.fill(); } }
   else if (venue.surface === 'clay') { g.fillStyle = 'rgba(255,255,255,0.06)'; for (let x = 0; x < 1024; x += 64) g.fillRect(x, 0, 2, 128); }
   g.fillStyle = hexs(L.trim); g.fillRect(0, 118, 1024, 10);
-  g.fillStyle = hexs(L.boardText); g.globalAlpha = 0.86; g.font = '800 50px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const nm = venue.tournament.toUpperCase(), wMax = 470, tw = (g.measureText(nm) || {}).width || 1; if (tw > wMax) g.font = `800 ${Math.floor(50 * wMax / tw)}px "Helvetica Neue",Arial,sans-serif`;   // a long name shrinks to fit its half of the wall
+  g.fillStyle = hexs(L.boardText); g.globalAlpha = 0.86; g.font = '800 34px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const nm = venue.tournament.toUpperCase(), wMax = 470, tw = (g.measureText(nm) || {}).width || 1; if (tw > wMax) g.font = `800 ${Math.floor(34 * wMax / tw)}px "Helvetica Neue",Arial,sans-serif`;   // a long name shrinks to fit its half of the wall
   if (venue.surface !== 'grass') { g.fillText(nm, 256, 58); g.fillText(nm, 768, 58); } else { g.fillText(venue.short, 512, 58); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function seatTexture(venue) {
   const cv = canvas(64, 128), g = cv.getContext('2d'), L = venue.look;
-  for (let r = 0; r < 8; r++) { g.fillStyle = hexs(r % 2 ? L.seat2 : L.seat); g.fillRect(0, r * 16, 64, 16); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, r * 16 + 12, 64, 4); for (let x = 0; x < 64; x += 8) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, r * 16, 1, 12); } }
+  for (let r = 0; r < 8; r++) { g.fillStyle = hexs(mixHex(r % 2 ? L.seat2 : L.seat, L.stand, 0.45)); g.fillRect(0, r * 16, 64, 16); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, r * 16 + 12, 64, 4); for (let x = 0; x < 64; x += 8) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, r * 16, 1, 12); } }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function netTexture() {
@@ -178,6 +181,26 @@ function buildStands(venue) {
   return grp;
 }
 
+const AISLES = 20;
+const inAisle = (a) => { const u = ((a / TAU) * AISLES % 1 + 1) % 1; return u < 0.075; };
+/** Stair gangways up each tier, where `inAisle` leaves no seats. */
+function buildAisles(venue) {
+  const S = STAND, pos = [], mat = new THREE.MeshLambertMaterial({ color: mixHex(venue.look.stand, 0xffffff, 0.3), side: THREE.DoubleSide });
+  for (let k = 0; k < tiersFor(venue); k++) {
+    const t = tierGeom(k), steps = S.rows;
+    for (let r = 0; r < steps; r++) {
+      const f0 = r / steps, f1 = (r + 0.6) / steps, a = ring(t.A + f0 * S.run, t.B + f0 * S.run, 720), b = ring(t.A + f1 * S.run, t.B + f1 * S.run, 720);
+      for (let i = 0; i < a.pts.length - 1; i++) {
+        if (!inAisle(a.pts[i][2]) || !inAisle(a.pts[i + 1][2])) continue;
+        const p = [a.pts[i][0], t.y + f0 * S.rise + 0.07, a.pts[i][1]], q = [a.pts[i + 1][0], p[1], a.pts[i + 1][1]], u = [b.pts[i][0], t.y + f1 * S.rise + 0.07, b.pts[i][1]], w = [b.pts[i + 1][0], u[1], b.pts[i + 1][1]];
+        pos.push(...p, ...u, ...q, ...q, ...u, ...w);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
 const CROWD_COUNT = { low: 1600, standard: 5200, high: 9000 };
 function crowdMaterial(uni) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -187,7 +210,7 @@ function crowdMaterial(uni) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // slice 2.2: a head's top is hair (five colours, by seat); the lower third of a body is darker (trousers)
         vHair = aHair < 0.5 ? vec3(0.08, 0.06, 0.05) : aHair < 1.5 ? vec3(0.28, 0.17, 0.09) : aHair < 2.5 ? vec3(0.78, 0.6, 0.3) : aHair < 3.5 ? vec3(0.66, 0.66, 0.68) : vec3(0.55, 0.2, 0.1);
-        vPart = aPart > 1.5 ? -1.0 : (position.y > 0.93 ? 1.0 : 0.0);
+        vPart = aPart > 1.5 ? -1.0 : (position.y > 0.97 - 0.35 * min(position.z, 0.0) ? 1.0 : 0.0);
         float m = aSide < 0.5 ? uMood.z : (aSide < 1.5 ? uMood.x : uMood.y);
         float up = max(m, 0.0) * abs(sin(uTime * 7.0 + aPhase)) * 0.34;
         float down = min(m, 0.0) * 0.14;
@@ -217,27 +240,31 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
     const t = tierGeom(k);
     for (let r = 0; r < S.rows; r++) {
       const f = (r + 0.5) / S.rows, A = t.A + f * S.run, B = t.B + f * S.run, y = t.y + f * S.rise, rg = ring(A, B, 360), step = 0.56, m = Math.floor(rg.len / step);
-      for (let i = 0; i < m; i++) seats.push([atLen(rg, (i + 0.5) * step), y]);
+      for (let i = 0; i < m; i++) { const at = atLen(rg, (i + 0.5) * step); if (!inAisle(at[2])) seats.push([at, y]); }
     }
   }
   const keep = Math.min(1, per / seats.length), n = Math.max(240, Math.min(seats.length, Math.round(seats.length * keep)));
-  // a seated figure: torso, lap and two arms in one geometry (`aPart` 0, 2, 1), and a head
-  const part = (g, p) => g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(p), 1));
-  const body = mergeGeometries([part(new THREE.BoxGeometry(0.4, 0.46, 0.26).translate(0, 0.53, 0), 0), part(new THREE.BoxGeometry(0.38, 0.16, 0.46).translate(0, 0.24, 0.1), 2),
-    ...[-1, 1].map((s) => part(new THREE.BoxGeometry(0.1, 0.38, 0.12).translate(s * 0.26, 0.53, 0.02), 1))]);
-  const head = part(new THREE.SphereGeometry(0.15, 6, 5).translate(0, 0.9, 0), 0);
+  // a seated figure: a rounded torso and shoulders, lap, shins and two arms in one geometry (`aPart` 0, 2, 1), and a head
+  const part = (g, p) => { const q = g.index ? g.toNonIndexed() : g; q.setAttribute('aPart', new THREE.Float32BufferAttribute(new Array(q.attributes.position.count).fill(p), 1)); return q; };
+  const lite = tier === 'low', sides = lite ? 5 : 7;
+  const torsoG = new THREE.LatheGeometry([[0, 0.3], [0.15, 0.32], [0.14, 0.46], [0.2, 0.66], [0.19, 0.73], [0.07, 0.79], [0, 0.8]].map(([x, y]) => new THREE.Vector2(x, y)), sides).scale(1.12, 1, 0.74);
+  const limbG = (r, len) => new THREE.CylinderGeometry(r, r * 0.82, len + 1.4 * r, lite ? 4 : 5);   // closed cylinders: a capsule cost three times the triangles
+  const body = mergeGeometries([part(torsoG, 0),
+    ...[-1, 1].map((s) => part(limbG(0.085, 0.3).rotateX(Math.PI / 2).translate(s * 0.1, 0.27, 0.15), 2)), ...[-1, 1].map((s) => part(limbG(0.07, 0.2).translate(s * 0.1, 0.12, 0.36), 2)),
+    ...[-1, 1].map((s) => part(limbG(0.052, 0.3).rotateZ(s * 0.14).translate(s * 0.245, 0.53, 0.03), 1))]);
+  const head = part(new THREE.SphereGeometry(0.135, lite ? 6 : 7, lite ? 5 : 6).scale(0.94, 1.1, 1).translate(0, 0.93, 0), 0);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
   const uni = { uStand: { value: new THREE.Vector3() }, uClap: { value: 0 }, uHush: { value: 0 }, uSimple: { value: tier === 'low' ? 1 : 0 }, uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
   const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  const neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a, 0xe8e2d4, 0x22262e], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
-  const sideCols = [[0xe8512a, 0xffd23a], [0x2f6fd8, 0xf2f2f2]];
+  const neutrals = [0xe9e7e2, 0xd8d5ce, 0xf4f2ec, 0x9aa4b0, 0x56657a, 0x2c3442, 0x1d2129, 0xc3ad8c, 0x8d5f58, 0x6f8577], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
+  const sideCols = [[0xc4553a, 0xd9b45a], [0x3d67ad, 0xe6e6e6]];
   const idx = []; for (let i = 0; i < seats.length; i++) idx.push(i); for (let i = idx.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
   for (let i = 0; i < n; i++) {
     const [[x, z, a], y] = seats[idx[i]];
     q.setFromAxisAngle(up, Math.atan2(-x, -z)); pos.set(x, y + 0.02, z); tmp.compose(pos, q, sc); mesh.setMatrixAt(i, tmp); heads.setMatrixAt(i, tmp);
     const sd = sideOf(rnd(), split); side[i] = sd; phase[i] = rnd() * TAU; ang[i] = a; hair[i] = Math.min(4, Math.floor(rnd() ** 1.6 * 5));
-    if (sd === 1) c.setHex(rnd() < 0.6 ? sideCols[0][0] : sideCols[0][1]); else if (sd === 2) c.setHex(rnd() < 0.6 ? sideCols[1][0] : sideCols[1][1]); else c.setHex(neutrals[(rnd() * neutrals.length) | 0]);
+    if (sd === 1 && rnd() < 0.6) c.setHex(rnd() < 0.6 ? sideCols[0][0] : sideCols[0][1]); else if (sd === 2 && rnd() < 0.6) c.setHex(rnd() < 0.6 ? sideCols[1][0] : sideCols[1][1]); else c.setHex(neutrals[(rnd() * neutrals.length) | 0]);
     c.offsetHSL(0, 0, (rnd() - 0.5) * 0.1); mesh.setColorAt(i, c); heads.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0]));
   }
   for (const [geo] of [[body], [head]]) { geo.setAttribute('aHair', new THREE.InstancedBufferAttribute(hair, 1)); geo.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1)); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1)); geo.setAttribute('aAng', new THREE.InstancedBufferAttribute(ang, 1)); }
@@ -294,8 +321,8 @@ function buildBoards(venue) {
   mk(2 * BX, 0, 0, -BZ); mk(2 * BX, Math.PI, 0, BZ);                                // back boards (faces both ways)
   mk(2 * BZ, Math.PI / 2, -BX, 0); mk(2 * BZ, Math.PI / 2, BX, 0);                   // side boards
   // backdrop walls behind the baselines, taller, with the venue name; and the side screens
-  const mkWall = (len, ang, x, z, h) => { const t = wallT.clone(); t.repeat.set(len / 8, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.3), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: L.wall })).concat([new THREE.MeshLambertMaterial({ map: t }), new THREE.MeshLambertMaterial({ map: t })])); m.position.set(x, 1.1 + h / 2, z); m.rotation.y = ang; grp.add(m); };
-  mkWall(2 * BX, 0, 0, -BZ - 0.4, 2.4); mkWall(2 * BX, Math.PI, 0, BZ + 0.4, 2.4);
+  const mkWall = (len, ang, x, z, h, plainBack = false) => { const t = wallT.clone(); t.repeat.set(len / 14, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.3), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: L.wall })).concat([new THREE.MeshLambertMaterial({ map: t }), plainBack ? new THREE.MeshLambertMaterial({ color: L.wall }) : new THREE.MeshLambertMaterial({ map: t })])); m.position.set(x, 1.1 + h / 2, z); m.rotation.y = ang; grp.add(m); };
+  mkWall(2 * BX, 0, 0, -BZ - 0.4, 2.4, true); mkWall(2 * BX, Math.PI, 0, BZ + 0.4, 2.4, true);
   mkWall(2 * BZ, Math.PI / 2, -BX - 0.4, 0, 1.2); mkWall(2 * BZ, -Math.PI / 2, BX + 0.4, 0, 1.2);
   return grp;
 }
@@ -438,7 +465,7 @@ function buildVideoBoards(venue) {
       const y = 64 + i * 66; g.fillStyle = hexs(L.boardText); g.font = '800 44px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'left'; g.fillText(r.name, 40, y);
       g.fillStyle = r.serving ? '#d6e83a' : 'rgba(255,255,255,0)'; g.beginPath(); g.arc(30, y, 6, 0, TAU); g.fill();
       r.sets.forEach((v, k) => { g.fillStyle = r.hi && r.hi[k] ? '#ffffff' : '#9fb0c4'; g.textAlign = 'center'; g.font = '800 46px "Helvetica Neue",Arial,sans-serif'; g.fillText(String(v), 560 + k * 74, y); });
-      g.fillStyle = '#d6e83a'; g.font = '800 50px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(String(r.points), 940, y);
+      g.fillStyle = '#d6e83a'; g.font = '800 34px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(String(r.points), 940, y);
     });
     tex.needsUpdate = true;
   };
@@ -501,7 +528,7 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   grp.add(buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look, tier));
   if (tier === 'high') grp.add(netShade());
-  const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads);
+  const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads, buildAisles(venue));
   if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
   const fx = buildFx(venue, look); grp.add(fx.group);
   const vb = buildVideoBoards(venue); grp.add(vb.group);

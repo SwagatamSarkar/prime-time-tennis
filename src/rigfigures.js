@@ -79,12 +79,12 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
   const skirtOn = woman || !!look.dress;
   const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
   f.rig.setKit({
-    height: look.scale ?? 1, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
+    height: (look.scale ?? 1) * 1.1, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
     hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
   setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
-  f.woman = woman; f.baseScale = look.scale ?? 1; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
+  f.woman = woman; f.baseScale = (look.scale ?? 1) * 1.1; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { showSplash, splashShot } from './splash.js';
 import { createPost } from '@prime-time/engine/render/post.js';
 import { GRAPHICS, tierFor, canChooseGraphics, sunShadowFor, exposureLift, POST_OPTS } from './graphics.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
@@ -954,6 +955,7 @@ function frame(now) {
       if (cardT > 0 && (cardT -= raw) <= 0) hideNames();
       if (state === 'game' && !st.cutscene) { updateInput(); simulate(f.dt); } else if (state === 'over') simulate(f.dt);
       stage.update(m, st.cutscene && m.phase === 'between' ? raw : f.dt, arena);
+      if (splashT >= 0) { splashT += raw; st.lock = true; director.cut('free', splashShot(splashT)); }
       if (!st.cutscene && state === 'game') { st.aspect = innerWidth / innerHeight; chooseShot(director, m, st); }
       if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) { capture(nodes, slot); plog.sample(rec.t, m.ball); } flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
       if (autoReplayAt > 0 && state === 'game' && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; startReplay(); } }
@@ -993,6 +995,7 @@ if (linked) {
   const sh = document.createElement('button'); sh.type = 'button'; sh.id = 'shared'; sh.className = 'tile gold wide'; sh.innerHTML = '<b>Play shared match</b><span>The same match your friend played</span>'; sh.onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
+let splashT = -1;
 window.__tennis = {
   get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
@@ -1005,4 +1008,5 @@ renderMenu(); buildPreview(); toMenu();
 // offline play: the built game keeps its own files (src/sw.template.js). Not in development, and `?sw=off` leaves it out.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && params.get('sw') !== 'off') navigator.serviceWorker.register('./sw.js').catch(() => { /* no offline play here */ });
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
+if (!params.get('autostart') && !params.has('nosplash') && !linked) { splashT = 0; $('watch').click(); showSplash(() => { sound.init(); sound.setVolume(cfg.volume); splashT = -1; st.lock = false; toMenu(); }); }
 requestAnimationFrame(frame);

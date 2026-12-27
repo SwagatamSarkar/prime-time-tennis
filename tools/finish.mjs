@@ -6,7 +6,7 @@ fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(0, 4).join(' | '))); page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300)); });
-await page.goto(`http://127.0.0.1:5188/?dt=0.2&venue=${venue}&format=quick&weather=${process.env.WX || 'clear'}`); await page.waitForTimeout(1500);
+await page.goto(`http://127.0.0.1:5188/?nosplash=1&dt=0.2&venue=${venue}&format=quick&weather=${process.env.WX || 'clear'}`); await page.waitForTimeout(1500);
 await page.evaluate(() => document.getElementById('watch').click()); await page.waitForTimeout(800);
 console.log(await page.evaluate(() => { __tennis.until((m) => m.phase === 'ready' && Math.max(...m.sc.games) >= 3 && m.sc.points[0] + m.sc.points[1] >= 1); return JSON.stringify(__tennis.m.sc.games); }));
 const seen = new Set(); let n = 0; const t0 = Date.now();

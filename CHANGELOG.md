@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0: a title screen, a better crowd, stronger light, bigger players (Dec 26, 2026)
+Visual pass 1 of 4 (`docs/Tennis roadmap.md`, "Visual passes"). View only; no sim change (fingerprints and determinism as before).
+- **Title screen** over a match in play, with the camera sweeping the stadium. Any key, click, tap or pad button opens the menu. Not shown for shared-match links or with `?nosplash=1`.
+- **Crowd:** rounded seated people in quieter clothes, with the two players' colours as accents, and stair gangways up every tier.
+- **Light and court:** a lower, warmer sun with less fill, a soft shade along the boards, calmer seats, and a smaller venue name on the walls (none on the side of an end wall facing a camera behind it).
+- **Players** are drawn about 10% taller and broader. The sim's reach is unchanged.
+- **Measured** (Apple M2, 1280x720, median frame, 0.21.0 to this): low tier 3.3 to 3.6 ms, standard 4.6 to 6.6 ms, High 6.5 to 9.8 ms.
+- **Not verified:** frame rate on a phone and on real iPhone Safari; whether the racket still looks to meet the ball in replays; the look by hand on any device.
+
 ## 0.21.0: a career season, challenges, records, a save code (Dec 26, 2026)
 Slice 4.3. No sim change (`src/game.js` is not edited; fingerprints and determinism as before).
 - **Career** replaces the Grand Slam tour tile: a full season of eight tournaments (a smaller event on the same surface before each slam, 300 points to its winner against 1300), or the Grand Slam tour of four as before. After a season, play the next year; its first draw is seeded by last year's table. A tour saved by an earlier version carries on.
