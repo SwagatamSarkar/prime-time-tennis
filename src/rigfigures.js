@@ -88,9 +88,9 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */
-export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false }) {
+export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false, sleeves = 'short', legwear = 'long' }) {
   // the rig's cap is drawn in the shirt colour, so an official's cap matches the top
-  f.rig.setKit({ build: 'classic', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : 'long', sleeves: 'short', shirtTrim: 'plain' });
+  f.rig.setKit({ build: 'classic', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : legwear, sleeves, shirtTrim: 'plain' });
   f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) f.skirt.material.color.set(bottom);
 }
 

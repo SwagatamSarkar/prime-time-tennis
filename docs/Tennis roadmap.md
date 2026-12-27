@@ -21,8 +21,8 @@ Sego: tennis's figures and venues are far behind cricket's, and cricket took man
 | --- | --- | --- |
 | 1 | Title screen, rounded crowd and gangways, stronger light, bigger players | 0.22.0 |
 | 2 | Players up close: limb shapes and joints (engine figure rig), shorts, head, face and hair, kit, racket | 0.23.0 |
-| 3 | Court and courtside: surface texture, net, officials and furniture, screens and boards | next |
-| 4 | Each venue's own character: roofs, floodlights, colour and time of day | |
+| 3 | Court and courtside: surface texture, net, officials and furniture, screens and boards | 0.24.0 |
+| 4 | Each venue's own character: roofs, floodlights, colour and time of day | next |
 | after 4 | New README screenshots and link preview picture, from the finished look (Sego) | |
 
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, winners target, the lob. Sego's hand play (and a new player, when one is found) is still the last flagship test.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.0: the court and courtside (Dec 26, 2026)
+Visual pass 3 of 4. View only; no sim change (fingerprints and determinism as before).
+- **Lines** are their own geometry, a little wider than real (7 cm, baselines 12 cm). Painted on the ground they were under a pixel wide and came out soft.
+- **Surfaces:** hard courts are two colours (the playing court and its run-off) with acrylic grain and soft ageing; clay has drag-mat bands; grass has stronger stripes and a cross cut.
+- **Net:** a clean white tape (the mesh no longer draws through it), 4.5 cm mesh that stays steady far off, side and bottom bands, thicker posts with a winder, singles sticks.
+- **Officials and furniture:** a rebuilt umpire's chair (splayed legs, ladder, armchair, desk), two-seat benches with towel, racket bag, bottles, fridge and striped umbrella, a table, towel boxes, cameras, better line judges' chairs. Judges and the umpire wear long sleeves, ball kids shorts.
+- **Boards and screens:** sponsor panels are about four times wider and read as different brands; padded walls with the venue's name once at each end; serve-speed clocks in the corners; a taller score screen.
+- **Measured** (Apple M2, 1280x720, median frame, live 0.23.0 to this): low 3.6 to 3.6 ms, standard 6.3 to 6.3 ms, High 8.4 to 8.6 ms.
+- **Not verified:** phone frame rate and real iPhone Safari; whether the ball stands out against the boards in real play.
+
 ## 0.23.0: players up close (Dec 26, 2026)
 Visual pass 2 of 4. View only; no sim change (fingerprints as before). Engine v0.19.2.
 - **Players** have a shaped chest and waist, shorts and short sleeves that stand off the legs and arms, a jaw, fuller hair and rounded shoes (the engine's new `build: 'athletic'`). Officials and ball kids are as before.
