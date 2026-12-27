@@ -57,6 +57,16 @@ function chairMesh(color) {
 /** The rig's level of detail by role: the four players keep the full figure except on the low tier (lite); officials and ball kids are small and still, so lite everywhere and minimal on the low tier. */
 export function figureLods(tier) { const low = tier === 'low'; return { player: low ? 1 : 0, official: low ? 2 : 1 }; }
 
+/** A disc that is solid in the middle and fades out at the edge (an alpha map: white is opaque). */
+let disc = null;
+function softDisc() {
+  if (disc) return disc;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#ccc'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return (disc = new THREE.CanvasTexture(c));
+}
+
 export class Stage {
   constructor(scene, venue, tier = 'standard') {
     this.venue = venue; this.group = new THREE.Group(); scene.add(this.group);
@@ -93,11 +103,11 @@ export class Stage {
    */
   setSunShadows(on) {
     this.sunShadows = on;
-    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.2 : 0.32; }
+    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.75 : 0.85; }
     for (const f of [this.ump, ...this.judges, ...this.kids]) setCasting(f, on, false);
     this.ball.ball.castShadow = on; this.ball.shadow.visible = !on;
   }
-  _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
+  _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ color: 0x000000, map: null, alphaMap: softDisc(), transparent: true, opacity: 0.6, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
   get roots() { return [this.group]; }
 
   /** Dress the two players for this venue. */

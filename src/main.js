@@ -157,7 +157,7 @@ const go = (next) => { if (state !== next && !canChange(state, next)) console.wa
 function applyLook() {
   scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear ?? 200, look.fogFar ?? 900);
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
-  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0); sun.shadow.intensity = look.shadow ?? 0.8; flood.intensity = (look.flood || 0) * (look.roofShut ? 0.6 : 1);
+  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0); sun.shadow.intensity = Math.min(1, (look.shadow ?? 0.8) * 1.25); flood.intensity = (look.flood || 0) * (look.roofShut ? 0.6 : 1);
   renderer.toneMappingExposure = (look.exposure ?? 1) * exposureLift(tier, time);
   if (post) { post.setFinish(true, false); post.setLook(venue.indoor ? 'day' : time); }   // the split-tone, no depth of field (the engine's is set for a cricket ground)
 }
