@@ -9,6 +9,7 @@ import { COURT, NET_HALF } from './courts.js';
 import { BX, BZ, CHAIR, BENCH, buildLines, buildNet, buildBoards, buildClocks, buildFurniture } from './courtside.js';
 import { lookFor } from './look.js';
 import { buildSky, buildRain, buildSkyline } from './skyline.js';
+import { buildCharacter, characterOf } from './character.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hexs = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -274,17 +275,37 @@ function lightCones(spots) {
 function buildLights(venue, look, tier) {
   const grp = new THREE.Group(), on = look.lights, tiers = tiersFor(venue), t = tierGeom(tiers - 1), A = t.A1 + 3.4, B = t.B1 + 3.4, y = t.y1 + 6.4;
   const glow = new THREE.MeshBasicMaterial({ color: on > 0.3 ? 0xfff6d8 : 0x9aa0a8 }), steel = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
-  const rg = ring(A, B, 240), n = 22;
-  for (let i = 0; i < n; i++) {
-    const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel); post.position.set(x, y - 3, z); grp.add(post);
+  // three ways of lighting the court: a ring of banks, four towers at the corners, or a lit strip round the rim
+  const style = characterOf(venue).lamps, rg = ring(A, B, 240);
+  let spots;
+  if (style === 'masts') {
+    spots = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (A - 1), z = sz * (B - 5), h = y + 11;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.8, h, 8), steel); mast.position.set(x * 1.06, h / 2, z * 1.06); grp.add(mast);
+      for (let row = 0; row < 3; row++) for (let col = -1; col <= 1; col++) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.35, 0.5), glow); lamp.position.set(x, h - 0.2 - row * 1.6, z); lamp.lookAt(0, 3, 0); lamp.translateX(col * 2.75); grp.add(lamp); }
+      spots.push([x, h - 1.8, z]);
+    }
+  } else if (style === 'strip') {
+    spots = [];
+    for (let i = 0; i < 64; i++) {
+      const [x, z] = atLen(rg, (i + 0.5) / 64 * rg.len), lamp = new THREE.Mesh(new THREE.BoxGeometry(rg.len / 64 - 0.5, 0.55, 0.4), glow); lamp.position.set(x * 0.95, y - 1.6, z * 0.95); lamp.lookAt(0, y - 1.6, 0); grp.add(lamp);
+      if (i % 4 === 0) spots.push([x * 0.95, y - 1.6, z * 0.95]);
+    }
+  } else {
+    spots = [];
+    for (let i = 0; i < 22; i++) {
+      const [x, z] = atLen(rg, (i + 0.5) / 22 * rg.len), bank = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.5), glow); bank.position.set(x, y, z); bank.lookAt(0, 3, 0); grp.add(bank);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel); post.position.set(x, y - 3, z); grp.add(post);
+      spots.push([x, y, z]);
+    }
   }
   const loud = venue.signature === 'floodlights';
   if ((loud || tier === 'high') && on > 0.3) {                      // New York's floodlit night: a glare round every bank (High: a smaller one at every venue with lights on)
     const mat = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xfff0c8, transparent: true, opacity: loud ? 0.55 : 0.26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    for (let i = 0; i < n; i++) { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len), s = new THREE.Sprite(mat); s.position.set(x * 0.985, y, z * 0.985); s.scale.set(loud ? 17 : 12, loud ? 11 : 8, 1); grp.add(s); }
+    for (const [x, sy, z] of spots) { const s = new THREE.Sprite(mat); s.position.set(x * 0.985, sy, z * 0.985); s.scale.set(loud ? 17 : 12, loud ? 11 : 8, 1); grp.add(s); }
   }
-  if (tier === 'high' && on > 0.3) grp.add(...lightCones(Array.from({ length: n }, (_, i) => { const [x, z] = atLen(rg, (i + 0.5) / n * rg.len); return [x * 0.985, y, z * 0.985]; })));
+  if (tier === 'high' && on > 0.3) grp.add(...lightCones(spots.map(([x, sy, z]) => [x * 0.985, sy, z * 0.985])));
   return grp;
 }
 
@@ -448,6 +469,9 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   if (tier === 'high') grp.add(netShade());
   const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads, buildAisles(venue));
   if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
+  const last = tierGeom(tiersFor(venue) - 1), lip = { A: last.A1 + 3.4, B: last.B1 + 3.4, y: last.y1 + 4.4 };
+  const around = (A, B, n) => { const r = ring(A, B, 240); return Array.from({ length: n }, (_, i) => atLen(r, (i + 0.5) / n * r.len)); };
+  const character = buildCharacter(venue, lip, around); grp.add(character.group);
   const fx = buildFx(venue, look); grp.add(fx.group);
   const vb = buildVideoBoards(venue); grp.add(vb.group);
   const roof = venue.roof ? buildRoof(venue) : null; if (roof) { grp.add(roof.group); roof.set(shut, true); }
@@ -461,7 +485,7 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
     step(now, mood, wave, dt = 0.016, cam = null, acts = null) {
       if (acts) { crowd.uni.uStand.value.set(acts.a, acts.b, acts.neutral); crowd.uni.uClap.value = acts.clap; crowd.uni.uHush.value = acts.hush; }
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
-      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); if (roof) roof.step(dt); vb.faceCamera(cam);
+      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); character.step(now); if (roof) roof.step(dt); vb.faceCamera(cam);
     },
     dispose() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
   };

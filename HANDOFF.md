@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 26, 2026, after 0.24.0 (visual passes 1 to 3). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 26, 2026, after 0.25.0 (visual passes 1 to 4). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0), the restored stadium (0.19.0), opponents that learn (0.20.0) and the career season (0.21.0).
@@ -16,7 +16,7 @@ Done: 4.2 (0.20.0): the computer learns where you aim (`src/learn.js`, `docs/Sli
 
 **Freeze scope (Sego, Dec 26, 2026):** tennis is frozen after these, then bug fixes only.
 1. ~~4.3, career season~~ done (0.21.0): `src/tour.js` (the calendar), `src/career.js` (records, challenges, save code, daily result), `src/careerui.js`.
-1b. **Visual passes first (start here: pass 4, each venue's own character)**, see the roadmap's "Visual passes". Pass 1 (title screen, crowd, light, bigger players) is 0.22.0; pass 2 (athletic build, engine v0.19.2; rackets) is 0.23.0; pass 3 (lines, surfaces, net, furniture, boards; `src/courtside.js`) is 0.24.0. Compare with cricket on its live site only. Sego: tennis shows players larger than cricket, so figure detail matters most; multiple passes are fine. After pass 4: new README screenshots (Sego asked).
+1b. **Visual passes first done (start here: README screenshots and link preview)**, see the roadmap's "Visual passes". Pass 1 (title screen, crowd, light, bigger players) is 0.22.0; pass 2 (athletic build, engine v0.19.2; rackets) is 0.23.0; pass 3 (lines, surfaces, net, furniture, boards; `src/courtside.js`) is 0.24.0; pass 4 (`src/character.js`, light by time of day, higher title sweep) is 0.25.0. Compare with cricket on its live site only. Sego: tennis shows players larger than cricket, so figure detail matters most; multiple passes are fine. After pass 4: new README screenshots (Sego asked).
 2. **Crosscourt fix** after the passes (moves the sim: **numbers first**, then wait for Sego; `docs/Slice 4.2 numbers.md`).
 3. **Better swings and footwork** (view only; frames first).
 4. The old visual-polish backlog is replaced by the passes. A phone frame-time budget is still owed, measured on Sego's phone.
@@ -33,6 +33,8 @@ No new venues; online play stays off.
 - Never push to `main`. Golf is frozen (bug fixes only; the shared plan's Status paragraph is the exception). Never touch the cricket repo.
 
 ## Sego's hand play so far
+**New in 0.25.0:** can you tell the venues apart; do day, dusk and night look right on the phone; does the title sweep look good moving.
+
 **New in 0.24.0:** can you follow the ball against the coloured boards; do the lines and net look clean on the phone.
 
 **New in 0.23.0:** do the players look better up close and in replays.

@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.24.0
+# Prime Time Tennis v0.25.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -128,7 +128,7 @@ npm run build
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
 - `splash.js`: the title screen. `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the career season. `career.js`: records, challenges, the daily result and the save code. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
-- `courtside.js` (lines, net, boards, speed clocks, the umpire's chair, benches and courtside kit), `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
+- `character.js` (what makes each venue itself: side walls, banners, roofing), `courtside.js` (lines, net, boards, speed clocks, the umpire's chair, benches and courtside kit), `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
 - `drill.js` (the tutorial and ball machine: the match with its own feeds, pure), `drillview.js`, `drillui.js`; `sw.template.js` (offline play).

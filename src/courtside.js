@@ -25,7 +25,7 @@ function fitText(g, text, size, max, weight = 800) {
 }
 
 /** Collects geometries per colour (or material) and adds one mesh for each. */
-function bag() {
+export function bag() {
   const lists = new Map();
   const put = (key, geo) => { if (!lists.has(key)) lists.set(key, []); lists.get(key).push(geo.index ? geo.toNonIndexed() : geo); };
   const up = new THREE.Vector3(0, 1, 0);
