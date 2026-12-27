@@ -5,7 +5,7 @@ Last updated Dec 27, 2026, at 0.27.0. Read this, then `CLAUDE.md`, `docs/Tennis 
 ## Start here
 1. Check the live site shows the version in `package.json`, and that the merge commit is tagged (create the tag if not).
 2. Portrait framing (0.26.0) and player cards (0.27.0, `src/playercards.js`) are done. **Wait for Sego's iPhone check:** how portrait looks, including in Safari with its toolbars (the far stand and scoreboard are mostly cut off there), and whether the cards are easy to use.
-2b. Next, after that check: the roadmap's table, starting with kit contrast (Sego's idea for it: darker stands, crowd as silhouettes; measure first). One PR a pass; merge once every check is green, then stop for Sego's iPhone check.
+2b. Next, after that check: the roadmap's table, starting with kit contrast (Sego's idea for it: darker stands, crowd as silhouettes; measure first), then **the one-player rig sample** (F0, moved up by Sego on Dec 27). What follows depends on what Sego thinks of the sample. One PR a pass; merge once every check is green, then stop for Sego's iPhone check.
 3. Give Sego a handoff prompt when a fresh context is due.
 4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo).
 5. The browser tools default to the cricket repo's Playwright. Install your own outside the repos (`npm i playwright@1.65.2`) and set `PLAYWRIGHT` to it.
