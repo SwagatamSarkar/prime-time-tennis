@@ -74,22 +74,24 @@ const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0
 const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail', bun: 'bun', braids: 'braids', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
 
 /** Dress a figure: the player's colours, hair and skin, or whites when the venue has a dress code. */
-export function dress(f, look, { whites = false, woman = false, left = false } = {}) {
+export function dress(f, look, { whites = false, woman = false, left = false, build = 'athletic' } = {}) {
   const shirtC = whites ? 0xf6f6f2 : look.kit, shortsC = whites ? 0xf6f6f2 : look.kit2;
   const skirtOn = woman || !!look.dress;
   const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
   f.rig.setKit({
     height: (look.scale ?? 1) * 1.1, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
-    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', build: 'athletic', wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
+    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', build, wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
   setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
+  f.skirt.scale.set(build === 'smooth' ? 1.1 : 1, 1, build === 'smooth' ? 0.86 : 1);   // the smooth body is wider and flatter at the hips
   f.woman = woman; f.baseScale = (look.scale ?? 1) * 1.1; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */
 export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false, sleeves = 'short', legwear = 'long' }) {
   // the rig's cap is drawn in the shirt colour, so an official's cap matches the top
+  f.skirt.scale.set(1, 1, 1);
   f.rig.setKit({ build: 'classic', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : legwear, sleeves, shirtTrim: 'plain' });
   f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) f.skirt.material.color.set(bottom);
 }

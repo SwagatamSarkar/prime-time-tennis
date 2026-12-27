@@ -1,12 +1,13 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 27, 2026, at 0.28.0. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 27, 2026, at 0.28.1. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
 1. Check the live site shows the version in `package.json`, and that the merge commit is tagged (create the tag if not).
 2. Portrait framing (0.26.0) and player cards (0.27.0, `src/playercards.js`) are merged and live. Sego will check them on the iPhone later: **it does not block the next pass** (Sego, Dec 27, 2026).
-2b. Kit contrast is done (0.28.0): second kits (`src/kits.js`), and Sego chose the silhouette crowd over a muted one. **Stop until Sego has checked it on the iPhone or says to go on.** Frames: `../tennis-before-after/contrast/`.
-2c. Next, in order: the one-player rig sample (F0, engine, opt-in, Sego judges it); if clearly better, the rest of the rig, then swings and footwork (frames first), if not, sharpness then light. Then the roadmap's table: remaining passes, README screenshots and link preview, crosscourt fix (numbers first, wait). One PR a pass; merge once every check is green, then stop until Sego has checked on the iPhone or says to go on.
+2b. Kit contrast is done (0.28.0): second kits (`src/kits.js`), and Sego chose the silhouette crowd over a muted one. Sego has not checked 0.27.0 or 0.28.0 on the iPhone and will later.
+2c. The rig sample is in (0.28.1): `?rig=new` draws the near player on the engine's `build: 'smooth'` (`figure/body.js`, v0.20.0). **Sego judges it; wait for that.** If clearly better: the rest of the rig (F1 to F4: everyone on it, officials too, knees, head and hair), then swings and footwork (frames first). If not: sharpness, then light, and drop or rethink the rig. Frames: `node tools/rigshots.cjs`; copies in `../tennis-before-after/rig/`.
+2d. Then the roadmap's table: remaining passes, README screenshots and link preview, crosscourt fix (numbers first, wait). One PR a pass; merge once every check is green, then stop until Sego has checked on the iPhone or says to go on.
 3. Give Sego a handoff prompt when a fresh context is due.
 4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo).
 5. The browser tools default to the cricket repo's Playwright. One is installed outside the repos: set `PLAYWRIGHT` to `/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`.
