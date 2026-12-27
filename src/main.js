@@ -242,6 +242,7 @@ const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: 
 async function startGame(setup) {
   sound.init(); sound.setVolume(cfg.volume);
   level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear(); coach.newMatch(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show');
+  clearTimeout(previewTimer);   // a menu preview still pending would hide the players mid-match
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
@@ -274,6 +275,7 @@ const markTutorial = () => { try { localStorage.setItem(TUTORIAL_KEY, JSON.strin
 const loadMachine = () => { try { return normalizeMachine(JSON.parse(localStorage.getItem(MACHINE_KEY) || 'null')); } catch { return normalizeMachine(null); } };
 function startDrill(kind) {
   sound.init(); sound.setVolume(cfg.volume); fixCfg();
+  clearTimeout(previewTimer);
   const seed = randomSeed(); seedRandom(seed);
   const v = venueById(cfg.venue), wx = 'clear', tm = timeFor(v, cfg.time);
   level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = '';

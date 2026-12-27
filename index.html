@@ -63,7 +63,12 @@
     #cap.two p{margin:0}#cap.two .a{margin-top:3px;color:var(--dim);font-size:13px}
     #cap.two small{display:inline-block;margin-right:8px;font-size:9px;letter-spacing:.16em;font-weight:800;color:var(--gold);vertical-align:2px}
     #cap.two .a small{color:#9fb3c8}
-    #cap.two.show+#coach{bottom:176px}
+    /* landscape: the card sits beside the court, never on it (the camera is framed on the court, so anything centred at the foot covers the near player) */
+    @media (orientation:landscape){
+      #cap,#cap.two{left:auto;right:14px;top:106px;bottom:auto;transform:translateY(20px);box-sizing:border-box;width:max-content;max-width:min(260px,18vw);white-space:normal;overflow:visible;text-overflow:clip;text-align:left;border-radius:10px;padding:8px 12px 9px;font-size:14px}
+      #cap.show{transform:none}
+      body:has(#lcall.show) #cap{top:300px}   /* under the line-call picture */
+    }
     #coach{left:50%;bottom:132px;transform:translateX(-50%);max-width:min(560px,90vw);box-sizing:border-box;text-align:center;background:var(--glass);border-left:4px solid var(--gold);padding:8px 16px;border-radius:6px;font-size:16px;font-weight:600;opacity:0;transition:opacity .25s}
     #coach.show{opacity:1}
     body.touch #coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px));max-width:min(320px,42vw);font-size:14px;padding:6px 10px}
@@ -239,14 +244,12 @@
     body.touch #lcall{right:76px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:150px}
     body.touch #meter{bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px));width:min(300px,40vw)}
     body.touch #cap{bottom:max(16px,env(safe-area-inset-bottom))}
-    /* landscape phones: the caption lives between the thumb stick (left) and the shot buttons (right) */
-    body.touch #cap.two{left:calc(max(14px,env(safe-area-inset-left)) + 124px);right:calc(max(10px,env(safe-area-inset-right)) + 224px);transform:translateY(20px);width:auto;max-width:none;margin:0 auto;padding:5px 10px 6px;font-size:12px;border-radius:10px}
-    body.touch #cap.two.show{transform:none}
+    /* landscape phones: left of the court, under the score and above the thumb stick */
+    @media (orientation:landscape){body.touch #cap,body.touch #cap.two{left:max(14px,env(safe-area-inset-left));right:auto;top:76px;bottom:auto;max-width:min(200px,22vw);padding:5px 9px 6px;font-size:12px}body.touch:has(#lcall.show) #cap{top:76px}body.touch:has(#cap.show) #lower{bottom:130px}}
     body.touch #cap.two .a{font-size:12px;margin-top:0}
     body.touch #cap.two small{font-size:8px;margin-right:6px}
-    body.touch #cap.two.show+#coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px))}
     /* portrait phones: above the stick and the buttons, on one line of text at a time */
-    @media (orientation:portrait){body.touch #cap{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 176px)}body.touch #cap.two{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.two.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 196px)}}
+    @media (orientation:portrait){body.touch #cap{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 176px)}body.touch #cap.two{left:10px;right:10px;width:auto;max-width:none;margin:0 auto;transform:translateY(20px);padding:5px 10px 6px;font-size:12px;border-radius:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}body.touch #cap.two.show{transform:none}body.touch #cap.two.show+#coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 196px)}}
     body.touch #lower{bottom:130px}
     body.touch #chp{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;padding:10px 18px;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
     /* every button and picker on touch is at least 44px tall; this is last and specific enough to win over the tighter short-screen rules */
