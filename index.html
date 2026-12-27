@@ -69,6 +69,11 @@
       #cap.show{transform:none}
       body:has(#lcall.show) #cap{top:300px}   /* under the line-call picture */
     }
+    /* 3:2 and squarer (1024x768): the court reaches nearer the sides, so the card starts just under the serve-speed tag and is set smaller */
+    @media (orientation:landscape) and (max-aspect-ratio:3/2){
+      #cap,#cap.two{top:92px;padding:6px 10px 7px;font-size:12px}
+      #cap.two .a{font-size:11.5px;margin-top:2px}
+    }
     #coach{left:50%;bottom:132px;transform:translateX(-50%);max-width:min(560px,90vw);box-sizing:border-box;text-align:center;background:var(--glass);border-left:4px solid var(--gold);padding:8px 16px;border-radius:6px;font-size:16px;font-weight:600;opacity:0;transition:opacity .25s}
     #coach.show{opacity:1}
     body.touch #coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px));max-width:min(320px,42vw);font-size:14px;padding:6px 10px}

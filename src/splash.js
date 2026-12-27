@@ -6,7 +6,7 @@ background:linear-gradient(180deg,rgba(4,10,20,.15) 0%,rgba(4,10,20,0) 45%,rgba(
 #splash i{display:block;width:min(46vw,520px);height:4px;margin:18px 0 14px;background:linear-gradient(90deg,transparent,#d9ee3a,transparent)}
 #splash p{margin:0;letter-spacing:.2em;font-size:clamp(11px,1.3vw,15px);opacity:.85}
 #splash .go{margin-top:26px;font-weight:700;animation:sp 1.6s ease-in-out infinite}@keyframes sp{50%{opacity:.3}}
-body.splash #bug,body.splash #wp,body.splash #lower,body.splash #cap,body.splash #hint,body.splash #tools,body.splash #menu,body.splash .touchui,body.splash #stick,body.splash #serveTag{display:none!important}`;
+body.splash #bug,body.splash #wp,body.splash #lower,body.splash #cap,body.splash #hint,body.splash #tools,body.splash #menu,body.splash .touchui,body.splash #stick,body.splash #pinfo,body.splash #banner,body.splash #lcall,body.splash #names,body.splash #coach{display:none!important}`;
 export function showSplash(done) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const el = document.createElement('div'); el.id = 'splash';
@@ -15,5 +15,5 @@ export function showSplash(done) {
   const go = (e) => { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', go, true); el.remove(); document.body.classList.remove('splash'); done(); };
   window.addEventListener('keydown', go, true); el.addEventListener('pointerup', go);
 }
-/** The camera at time `t`: a slow arc low inside the bowl, the court below and the stands behind it. */
+/** The camera at time `t`: a slow arc inside the bowl, the court below and the stands behind it. */
 export const splashShot = (t) => { const a = 0.55 + 0.32 * Math.sin(t * 0.09); return { pos: [Math.sin(a) * 30, 15, Math.cos(a) * 30], look: [0, -1.5, -2], hfov: 56 }; };

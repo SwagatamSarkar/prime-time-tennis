@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0: each venue's own character (Dec 26, 2026)
+Visual pass 4 of 4. View only; no sim change (fingerprints and determinism as before).
+- **Side walls** differ by venue: ivy and blooms, flower planters, stone balustrades, potted palms or cypresses, red lanterns, or a sliding light ribbon with the event's name.
+- **Rim of the bowl:** canopy, pennant awning, tensile sails, arches, gold-edged eaves or an open rail. **Lighting:** a ring of banks, four masts or a lit strip.
+- **Banners** with the venue's short name in the corners.
+- **Time of day:** day is brighter, dusk warmer with longer shadows, night a cooler floodlit white.
+- **Title screen:** the point banner and serve-speed tag no longer print over it.
+- **Commentary card at 1024x768** (and other screens 3:2 or squarer): it starts higher and is set smaller. With wider fonts (Linux) it reached the near half of the court, which also held back the 0.24.3 deploy.
+- **Measured** (Apple M2, 1280x720, median frame, live 0.23.0 to this): low 3.8 to 3.6 ms, standard 6.4 to 6.4 ms, High 8.4 to 8.3 ms.
+- **Not verified:** phone frame rate and real iPhone Safari; the sliding ribbon in motion.
+
 ## 0.24.3: the commentary card off the court; players no longer go missing (Dec 26, 2026)
 View only; no sim change.
 - **Commentary card:** it covered the near player's legs and feet. It now sits beside the court: top right on a laptop, under the score on a phone held sideways. Portrait is as before. The smoke run and the phone pass now fail if it covers any of the near half of the court.
