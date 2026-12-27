@@ -9,6 +9,7 @@ Sego asked. No sim change.
 ## 0.24.1: the camera stays on the court (Dec 26, 2026)
 From Sego's play: "the game camera seems to zoom out". View only; no sim change.
 - **Broadcast camera** (the default) is framed on the court: the doubles court and a little run-off, where before it kept deep run-off behind both baselines. The court is noticeably larger.
+- **Name card:** before the first serve it now sits below the net in landscape, where it covered the near player at the foot of the screen.
 - **No zoom during a point.** Tall screens used to tighten for the serve and ease back out as the ball was struck; now one still frame serves both.
 - **Trade-off:** a player more than about 15 m behind the net can drop to the screen edge (players are within 15 m 99.9% of the time in 24 computer matches). On a tall phone the far player is smaller at the serve than before.
 - **Not verified:** real iPhone Safari; whether a deep lob ever takes your player out of view in real play.
