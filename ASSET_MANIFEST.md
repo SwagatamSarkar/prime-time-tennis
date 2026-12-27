@@ -6,7 +6,7 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 
 | File | What it is | Source | Licence | Used by |
 |---|---|---|---|---|
-| `public/og.jpg` | Link preview picture, 1280x640: a frame of the game with the title | Own work | n/a | `index.html` (Open Graph and Twitter tags) |
+| `public/og.jpg` | Link preview picture, 1280x640: a frame of the game with the title (the same file as `docs/banner.jpg`, drawn by `tools/banner.cjs`) | Own work | n/a | `index.html` (Open Graph and Twitter tags) |
 | `public/icons/icon-192.png` | App icon, 192 px | Own work (`tools/icons.cjs`) | n/a | `manifest.webmanifest`, `index.html` |
 | `public/icons/icon-512.png` | App icon, 512 px | Own work (`tools/icons.cjs`) | n/a | `manifest.webmanifest` |
 | `public/icons/icon-maskable-512.png` | App icon with a safe edge, 512 px | Own work (`tools/icons.cjs`) | n/a | `manifest.webmanifest` |
