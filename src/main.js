@@ -609,6 +609,9 @@ function renderHint() {
   $('hint').textContent = t;
 }
 
+/** Put a coach hint up (where it goes is in index.html). */
+function showCoach(text) { const el = $('coach'); el.textContent = text; el.className = 'hud show'; }
+
 // ------------------------------------------------------------ Easy hints (slice: hints; view only, nothing here touches the sim)
 function tickCoach(dt) {
   const el = $('coach'), on = level.id === 'easy' && normalizeHints(cfg.hints) === 'on' && state === 'game' && m && !m.drill && m.human >= 0 && !versus() && !rplay && !st.cutscene && !paused;
@@ -618,7 +621,7 @@ function tickCoach(dt) {
     c = { on: true, touch: document.body.classList.contains('touch'), serving: m.sBody === m.human && m.phase === 'ready', coming: !!lp, dist: lp ? Math.hypot(lp.x - me.x, lp.z - me.z) : null, oppNet: net };
   }
   const id = coach.tick(c, dt);
-  if (id) { el.textContent = HINTS[id].text(c.touch); el.className = 'hud show'; } else if (el.className !== 'hud') el.className = 'hud';
+  if (id) showCoach(HINTS[id].text(c.touch)); else if (el.className !== 'hud') el.className = 'hud';
 }
 
 // ------------------------------------------------------------ the serve meter
@@ -1005,7 +1008,7 @@ if (linked) {
 let splashT = -1;
 window.__tennis = {
   get acts() { return acts; },
-  comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), get comm() { return comm; },
+  comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), showCoach, get comm() { return comm; },
   aids, drill: startDrill, get level() { return level; }, get tour() { return tour; }, showTour, get records() { return records; }, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), replay: startReplay, replayCtl, rpPrefs, get rp() { return rplay && { t: rplay.t, hitAt: rplay.hitAt, hold: rplay.hold, shot: director.name, review: rplay.review, plan: rplay.plan }; }, plog,
   until(fn, max = 120 * 900) { let i = 0; if (m) while (i++ < max && !fn(m)) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); if (m.phase === 'between' && !st.cutscene) m.resume(); } return i; },
