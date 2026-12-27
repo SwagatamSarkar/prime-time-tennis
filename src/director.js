@@ -4,7 +4,7 @@
 // Positions are written for the human's end of the court being +z; the director mirrors them (x,z -> -x,-z) when the players have swapped ends.
 import * as THREE from 'three';
 import { COURT } from './courts.js';
-import { broadcastFrame, SEE_SERVE, PORTRAIT } from './broadcastcam.js';
+import { broadcastFrame, PORTRAIT } from './broadcastcam.js';
 import { SIDE, sideFrame } from './replaymode.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -16,10 +16,7 @@ const hL = COURT.halfL;
 export const SHOTS = {
   // BROADCAST (the default camera): one still, high camera behind the human's baseline that keeps both players, the net and both baselines in frame
   // at every screen shape (src/broadcastcam.js). It never follows the ball and never cuts away mid-point.
-  broadcast: (c, t, o) => ({ ...broadcastFrame(c.aspect || 16 / 9), ...(o && o.glide ? { ease: [5, 5, 4] } : {}) }),
-  // BROADCAST SERVE (tall screens only): the same still camera with the lens tightened for the toss and serve, so the far player is not a speck; it
-  // eases back out to the full frame when the ball is struck (`glide`)
-  broadcastServe: (c, t, o) => ({ ...broadcastFrame(c.aspect || 16 / 9, undefined, SEE_SERVE), ...(o && o.glide ? { ease: [5, 5, 4] } : {}) }),
+  broadcast: (c) => broadcastFrame(c.aspect || 16 / 9),
   // CLASSIC: the earlier broadcast camera, high behind one baseline and easing after the ball, with the low serve shot
   tv: (c) => ({ pos: [c.ball.x * 0.1, 17, 40], look: [c.ball.x * 0.28, 0.2, 0 + c.ball.z * 0.03], hfov: 33, ease: [2.2, 3.5, 1.5] }),
   // a gameplay camera: closer and lower behind the human, easier to judge the ball
@@ -72,8 +69,8 @@ export const humanEnd = (m) => (m.human >= 0 ? m.pl[m.human].end : m.pl[0].end);
 export const CAMERAS = ['broadcast', 'gameplay', 'classic'];
 export const CAMERA_LABEL = { broadcast: 'broadcast (still, high, both players)', gameplay: 'gameplay (close behind you)', classic: 'classic (the earlier TV camera)' };
 /** The shot to cut to at the start of a point: the serve view of the chosen camera. */
-export function serveShot(m, camera, aspect = 16 / 9) {
-  if (camera === 'broadcast') return aspect < PORTRAIT ? 'broadcastServe' : 'broadcast';
+export function serveShot(m, camera) {
+  if (camera === 'broadcast') return 'broadcast';
   if (camera === 'gameplay') return m && m.human >= 0 && m.sBody === m.human ? 'serveHigh' : 'gameplay';
   return 'serve';
 }
@@ -83,10 +80,10 @@ export const playShot = (camera) => (camera === 'broadcast' ? 'broadcast' : came
 /** Which shot the director should be on for the match's phase. Called once a frame; cuts only when the choice changes. */
 export function chooseShot(d, m, st) {
   const gameplay = st.camera === 'gameplay', classic = st.camera === 'classic', main = playShot(st.camera);
-  const want = (name, opts) => { if (d.name !== name) d.cut(name, opts ?? ((d.name === 'broadcast' && name === 'broadcastServe') || (d.name === 'broadcastServe' && name === 'broadcast') ? { glide: true } : undefined)); };
+  const want = (name, opts) => { if (d.name !== name) d.cut(name, opts); };
   if (st.cutscene || st.lock) return;                                         // a cutscene owns the camera
   switch (m.phase) {
-    case 'ready': case 'toss': want(serveShot(m, st.camera, st.aspect)); break;
+    case 'ready': case 'toss': want(serveShot(m, st.camera)); break;
     case 'flight': {
       const serving = classic && m.ball.serve && m.ball.shots <= 1 && m.tFlight < 1.15;
       want(serving ? 'serve' : main); break;
