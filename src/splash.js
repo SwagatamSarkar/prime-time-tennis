@@ -15,5 +15,5 @@ export function showSplash(done) {
   const go = (e) => { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', go, true); el.remove(); document.body.classList.remove('splash'); done(); };
   window.addEventListener('keydown', go, true); el.addEventListener('pointerup', go);
 }
-/** The camera at time `t`: a slow arc inside the bowl, the court below, the roof line and the sky above. */
-export const splashShot = (t) => { const a = 0.55 + 0.32 * Math.sin(t * 0.09); return { pos: [Math.sin(a) * 33, 15, Math.cos(a) * 33], look: [0, 6.5, -8], hfov: 70 }; };
+/** The camera at time `t`: a slow arc inside the bowl, the court below and the stands behind it. */
+export const splashShot = (t) => { const a = 0.55 + 0.32 * Math.sin(t * 0.09); return { pos: [Math.sin(a) * 30, 15, Math.cos(a) * 30], look: [0, -1.5, -2], hfov: 56 }; };
