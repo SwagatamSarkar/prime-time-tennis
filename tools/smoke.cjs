@@ -93,6 +93,10 @@ const problems = [];
     const covers = await cardCoversCourt(page); if (covers) bad(`${width}x${height}: ${covers}`);
     await shot(`card-${width}x${height}`);
     await page.evaluate(() => window.__tennis.hideComment());
+    // the Easy coach hint with a long line, placed by the game's own code
+    const hid = await cardCoversCourt(page, 'coach', 'the coach hint', 'Move to the gold marker: that is where the ball bounces.'); if (hid) bad(`${width}x${height}: ${hid}`);
+    const both = await page.evaluate(() => { window.__tennis.showCoach('x'); const v = getComputedStyle(document.getElementById('hint')).visibility; document.getElementById('coach').className = 'hud'; return v !== 'hidden'; });
+    if (both) bad(`${width}x${height}: the key instructions print over the coach hint`);
   }
 
   step('both cameras');

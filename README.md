@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.25.0
+# Prime Time Tennis v0.25.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 

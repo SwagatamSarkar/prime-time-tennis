@@ -76,6 +76,11 @@
     }
     #coach{left:50%;bottom:132px;transform:translateX(-50%);max-width:min(560px,90vw);box-sizing:border-box;text-align:center;background:var(--glass);border-left:4px solid var(--gold);padding:8px 16px;border-radius:6px;font-size:16px;font-weight:600;opacity:0;transition:opacity .25s}
     #coach.show{opacity:1}
+    /* laptop: the hint sits under the win probability bar, off the near player, and takes the key instructions' place while it is up */
+    @media (orientation:landscape) and (min-width:641px){
+      body:not(.touch) #coach{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 198px);bottom:auto;transform:none;text-align:left;max-width:min(300px,calc(50vw - 46vh - 14px));font-size:14px;padding:8px 12px}
+      body:not(.touch):has(#coach.show) #hint{visibility:hidden!important}
+    }
     body.touch #coach{bottom:max(124px,calc(env(safe-area-inset-bottom) + 116px));max-width:min(320px,42vw);font-size:14px;padding:6px 10px}
     #banner{position:fixed;pointer-events:none;left:0;right:0;top:28%;text-align:center;opacity:0;transform:scale(.9);transition:.2s}
     #banner.show{opacity:1;transform:none}

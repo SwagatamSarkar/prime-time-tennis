@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.1: the coach hint off the near player (Dec 27, 2026)
+Sego asked. View only; no sim change.
+- **Coach hint (Easy, laptop):** it sat across your player's body. It now sits on the left, under the win probability bar, in place of the key instructions while it is up. Phones are unchanged. The smoke run fails if it covers the near half of the court.
+- **Not verified:** the hint appearing in real play at unusual window sizes.
+
 ## 0.25.0: each venue's own character (Dec 26, 2026)
 Visual pass 4 of 4. View only; no sim change (fingerprints and determinism as before).
 - **Side walls** differ by venue: ivy and blooms, flower planters, stone balustrades, potted palms or cypresses, red lanterns, or a sliding light ribbon with the event's name.
