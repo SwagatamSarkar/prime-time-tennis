@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { splitFor, sideOf } from '@prime-time/engine/stadium/crowd.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { COURT, NET_HALF, netHeight } from './courts.js';
+import { COURT, NET_HALF } from './courts.js';
+import { BX, BZ, CHAIR, BENCH, buildLines, buildNet, buildBoards, buildClocks, buildFurniture } from './courtside.js';
 import { lookFor } from './look.js';
 import { buildSky, buildRain, buildSkyline } from './skyline.js';
 
@@ -18,14 +19,11 @@ function rgba(n, a = 1) { return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n 
 
 // ---- the layout (metres)
 export const GX = 24, GZ = 36;                               // the ground plane is 2*GX by 2*GZ
-export const BX = 10.2, BZ = 19.4;                           // the sponsor boards: sidelines, back walls
+export { BX, BZ, CHAIR, BENCH };
 export const STAND = { A0: BX + 2.3, B0: BZ + 2.3, run: 8.6, rise: 5.3, walk: 1.3, rows: 9, y0: 1.3, bump: 2.9, exp: 4 };
-export const CHAIR = { x: NET_HALF + 1.1, z: 0, seatY: 2.15 };                 // the umpire's chair
-export const BENCH = [[-(BX - 1.5), -3.6], [-(BX - 1.5), 3.6]];               // the players' chairs, facing +x
 export const ROOF_Y = 38;
 
 const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058, palmsprings: 0xb8a37c, montecarlo: 0xa89c88, tokyo: 0x3c4048, leipzig: 0x6a8a52, miami: 0xc9bc9c, madrid: 0xb0987a, rome: 0xa8906c, dubai: 0xc0a880, shanghai: 0x44464e, moscow: 0xb8c0cc, barcelona: 0xbca888, buenosaires: 0x94908a, montreal: 0x5c8a4c, beijing: 0x6a5c58, belgrade: 0x6e8c54, rio: 0xd4c49c };
-const SPONSORS = [['NOVAFLEX', '#e8322b'], ['AEROLINE', '#2f6fd8'], ['KITE BANK', '#10a58a'], ['ORBITAL', '#f2b705'], ['SOLIS ENERGY', '#ff7a1a'], ['PRIMEWATCH', '#8a4fd8'], ['ALTO MOTORS', '#d8d8de'], ['FJORD TEA', '#2fb25a']];
 
 // ------------------------------------------------------------ the court canvas
 /** Paint the ground: surround, playing surface and lines, as seen from above. x spans -GX..GX, z -GZ..GZ (canvas top is -z). */
@@ -38,7 +36,8 @@ export function paintCourt(venue, px = 12, wet = false) {
   if (surf === 'grass') {
     // mown stripes along the court, lighter and darker
     const sw = 2.4;
-    for (let i = -GX; i < GX; i += sw) { const k = (Math.round((i + GX) / sw)) % 2; g.fillStyle = hexs(mixHex(L.court, k ? 0xa8e07a : 0x1f4a1c, k ? 0.1 : 0.14)); rect(i, -GZ, i + sw, GZ); }
+    for (let i = -GX; i < GX; i += sw) { const k = (Math.round((i + GX) / sw)) % 2; g.fillStyle = hexs(mixHex(L.court, k ? 0xb4e884 : 0x1c4418, k ? 0.17 : 0.2)); rect(i, -GZ, i + sw, GZ); }
+    for (let j = -GZ, k = 0; j < GZ; j += 3.2, k++) { g.fillStyle = k % 2 ? 'rgba(220,255,170,0.055)' : 'rgba(6,30,6,0.07)'; rect(-GX, j, GX, j + 3.2); }   // the cross cut: a faint chequer
     // wear: bare patches behind the baselines, at the net, and down the centre of each half
     for (const s of [-1, 1]) {
       for (let i = 0; i < 90; i++) { const x = (rnd() - 0.5) * 3.4 * (1 + rnd()), z = s * (COURT.halfL - 0.4 + (rnd() - 0.5) * 3), r = (0.15 + rnd() * 0.5) * px; g.fillStyle = rgba(0x8a7440, 0.05 + 0.1 * rnd()); g.beginPath(); g.ellipse(X(x), Z(z), r * 1.4, r, 0, 0, TAU); g.fill(); }
@@ -46,18 +45,23 @@ export function paintCourt(venue, px = 12, wet = false) {
     }
     for (let i = 0; i < 2600; i++) { g.fillStyle = rgba(rnd() < 0.5 ? 0xffffff : 0x1a3a18, 0.04 + 0.05 * rnd()); g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1); }
   } else {
-    g.fillStyle = hexs(L.court); rect(-IX, -IZ, IX, IZ);
+    // a hard court is two colours, the playing court and its run-off; clay is one bed of clay right out to the edge
+    if (surf === 'clay') { g.fillStyle = hexs(L.court); rect(-IX, -IZ, IX, IZ); }
+    else { g.fillStyle = hexs(L.court); rect(-COURT.halfWD, -COURT.halfL, COURT.halfWD, COURT.halfL); }
     // grain
     const n = surf === 'clay' ? 14000 : 6000;
     for (let i = 0; i < n; i++) {
-      const x = (rnd() * 2 - 1) * (IX + 4), z = (rnd() * 2 - 1) * (IZ + 4), inside = Math.abs(x) < IX && Math.abs(z) < IZ, base = inside ? L.court : L.surround;
+      const x = (rnd() * 2 - 1) * (IX + 4), z = (rnd() * 2 - 1) * (IZ + 4), inside = Math.abs(x) < IX && Math.abs(z) < IZ, base = (surf === 'clay' ? inside : Math.abs(x) < COURT.halfWD && Math.abs(z) < COURT.halfL) ? L.court : L.surround;
       const k = rnd(); g.fillStyle = rgba(k < 0.5 ? mixHex(base, 0xffffff, 0.18) : mixHex(base, 0x000000, surf === 'clay' ? 0.2 : 0.14), surf === 'clay' ? 0.18 : 0.1); g.fillRect(X(x), Z(z), surf === 'clay' ? 1 + rnd() * 2.5 : 1, surf === 'clay' ? 1 + rnd() * 1.4 : 1);
     }
     if (surf === 'clay') {          // brushed arcs and uneven patches
       for (let i = 0; i < 70; i++) { const x = (rnd() * 2 - 1) * IX, z = (rnd() * 2 - 1) * IZ, r = (1 + rnd() * 3) * px; g.fillStyle = rgba(rnd() < 0.5 ? 0xe9a37a : 0x7a2e18, 0.045); g.beginPath(); g.ellipse(X(x), Z(z), r * 1.6, r, rnd() * 3, 0, TAU); g.fill(); }
+      // the drag mat: long soft bands across the court, a shade lighter and darker by turns
+      for (let z = -IZ, k = 0; z < IZ; z += 0.9, k++) { g.fillStyle = k % 2 ? 'rgba(255,200,160,0.05)' : 'rgba(70,20,5,0.05)'; rect(-IX + rnd() * 1.5, z, IX - rnd() * 1.5, z + 0.9); }
       g.strokeStyle = 'rgba(80,25,10,0.05)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const x = (rnd() * 2 - 1) * IX, z = (rnd() * 2 - 1) * IZ; g.beginPath(); g.arc(X(x), Z(z), (2 + rnd() * 6) * px, 0, rnd() * 4 + 1); g.stroke(); }
-    } else {                        // hard court: a lighter panel inside the lines
-      g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.06), 0.45); rect(-COURT.halfWD, -COURT.halfL, COURT.halfWD, COURT.halfL);
+    } else {                        // hard court: broad soft patches where the paint has aged, and the roller's passes
+      for (let i = 0; i < 150; i++) { const x = (rnd() * 2 - 1) * (IX + 2), z = (rnd() * 2 - 1) * (IZ + 2), r = (0.5 + rnd() * 2.2) * px; g.fillStyle = rgba(rnd() < 0.5 ? 0xffffff : 0x000000, 0.012 + 0.018 * rnd()); g.beginPath(); g.ellipse(X(x), Z(z), r, r * (0.5 + rnd() * 0.6), rnd() * 3, 0, TAU); g.fill(); }
+      for (let x = -GX, k = 0; x < GX; x += 1.83, k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,0.016)' : 'rgba(0,0,0,0.018)'; rect(x, -GZ, x + 1.83, GZ); }
     }
     // the tournament's name on the surround behind each baseline (the near copy faces the camera at the far end of the court)
     const name = venue.tournament.toUpperCase(); g.font = `800 ${Math.round(1.55 * px)}px "Helvetica Neue",Arial,sans-serif`; const fitPx = Math.min(Math.round(1.55 * px), Math.floor(1.55 * px * 15 * px / Math.max(1, ((g.measureText(name) || {}).width || 1))));   // a long name shrinks to fit
@@ -87,16 +91,6 @@ export function paintCourt(venue, px = 12, wet = false) {
       }
     }
   }
-  // the lines
-  const line = (x0, z0, x1, z1, w) => { g.fillRect(X(Math.min(x0, x1)) - (x0 === x1 ? w * px / 2 : 0), Z(Math.min(z0, z1)) - (z0 === z1 ? w * px / 2 : 0), x0 === x1 ? w * px : Math.abs(x1 - x0) * px, z0 === z1 ? w * px : Math.abs(z1 - z0) * px); };
-  g.fillStyle = hexs(L.lines);
-  const hL = COURT.halfL, hW = COURT.halfW, hD = COURT.halfWD, sv = COURT.serviceZ;
-  line(-hD, -hL, hD, -hL, 0.1); line(-hD, hL, hD, hL, 0.1);                     // baselines
-  line(-hD, -hL, -hD, hL, 0.05); line(hD, -hL, hD, hL, 0.05);                    // doubles sidelines
-  line(-hW, -hL, -hW, hL, 0.05); line(hW, -hL, hW, hL, 0.05);                    // singles sidelines
-  line(-hW, -sv, hW, -sv, 0.05); line(-hW, sv, hW, sv, 0.05);                    // service lines
-  line(0, -sv, 0, sv, 0.05);                                                      // centre service line
-  line(0, -hL, 0, -hL + 0.1, 0.05); line(0, hL, 0, hL - 0.1, 0.05);              // centre marks
   { const edge = 2.6, fade = (x0, z0, x1, z1, rx, rz, rw, rh) => { const gr = g.createLinearGradient(X(x0), Z(z0), X(x1), Z(z1)); gr.addColorStop(0, 'rgba(4,8,16,0.42)'); gr.addColorStop(1, 'rgba(4,8,16,0)'); g.fillStyle = gr; g.fillRect(X(rx), Z(rz), rw * px, rh * px); };
     fade(-BX, 0, -BX + edge, 0, -BX, -BZ, edge, 2 * BZ); fade(BX, 0, BX - edge, 0, BX - edge, -BZ, edge, 2 * BZ);
     fade(0, -BZ, 0, -BZ + edge, -BX, -BZ, 2 * BX, edge); fade(0, BZ, 0, BZ - edge, -BX, BZ - edge, 2 * BX, edge); }
@@ -104,40 +98,11 @@ export function paintCourt(venue, px = 12, wet = false) {
   return cv;
 }
 
-/** A wide strip of sponsor panels. */
-function sponsorTexture(venue) {
-  const cv = canvas(2048, 128), g = cv.getContext('2d'), L = venue.look, pw = 256;
-  SPONSORS.forEach(([name, col], i) => {
-    g.fillStyle = hexs(L.board); g.fillRect(i * pw, 0, pw, 128);
-    g.fillStyle = col; g.fillRect(i * pw + 6, 10, 6, 108);
-    g.fillStyle = hexs(L.boardText); g.font = '800 40px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, i * pw + pw / 2 + 4, 66, pw - 36);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(i * pw, 0, pw, 6);
-  });
-  const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-/** The backdrop wall behind each baseline: the venue's colour with its name, and ivy for the grass slam. */
-function wallTexture(venue) {
-  const cv = canvas(1024, 128), g = cv.getContext('2d'), L = venue.look, rnd = forkRng(31, 'wall:' + venue.id);
-  g.fillStyle = hexs(L.wall); g.fillRect(0, 0, 1024, 128);
-  if (venue.surface === 'grass') { for (let i = 0; i < 2600; i++) { g.fillStyle = rgba(mixHex(L.wall, rnd() < 0.5 ? 0x4c8a3a : 0x1c3a20, 0.5 + rnd() * 0.3), 0.5); g.beginPath(); g.ellipse(rnd() * 1024, rnd() * 128, 2 + rnd() * 4, 1.5 + rnd() * 3, rnd() * 3, 0, TAU); g.fill(); } }
-  else if (venue.surface === 'clay') { g.fillStyle = 'rgba(255,255,255,0.06)'; for (let x = 0; x < 1024; x += 64) g.fillRect(x, 0, 2, 128); }
-  g.fillStyle = hexs(L.trim); g.fillRect(0, 118, 1024, 10);
-  g.fillStyle = hexs(L.boardText); g.globalAlpha = 0.86; g.font = '800 34px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const nm = venue.tournament.toUpperCase(), wMax = 470, tw = (g.measureText(nm) || {}).width || 1; if (tw > wMax) g.font = `800 ${Math.floor(34 * wMax / tw)}px "Helvetica Neue",Arial,sans-serif`;   // a long name shrinks to fit its half of the wall
-  if (venue.surface !== 'grass') { g.fillText(nm, 256, 58); g.fillText(nm, 768, 58); } else { g.fillText(venue.short, 512, 58); }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
 function seatTexture(venue) {
   const cv = canvas(64, 128), g = cv.getContext('2d'), L = venue.look;
   for (let r = 0; r < 8; r++) { g.fillStyle = hexs(mixHex(r % 2 ? L.seat2 : L.seat, L.stand, 0.45)); g.fillRect(0, r * 16, 64, 16); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, r * 16 + 12, 64, 4); for (let x = 0; x < 64; x += 8) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, r * 16, 1, 12); } }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function netTexture() {
-  const cv = canvas(64, 64), g = cv.getContext('2d'); g.clearRect(0, 0, 64, 64); g.strokeStyle = 'rgba(12,14,18,0.95)'; g.lineWidth = 3;
-  for (let i = 0; i <= 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
-}
-
 // ------------------------------------------------------------ the bowl
 /** Points round a rounded rectangle with half-axes A, B; returns arrays with arc length so seats can be spaced evenly. */
 function ring(A, B, n = 360) {
@@ -295,65 +260,6 @@ function netShade() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * NET_HALF, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.004; return m;
 }
-function buildNet(venue, dim = false) {   // `dim`: High under lights greys the tape a little, or the bloom turns it into a neon tube
-  const white = dim ? 0xd4d4d4 : 0xf6f6f6;
-  const grp = new THREE.Group(), N = 40, pos = [], uv = [], idx = [], H = COURT.postH;
-  for (let i = 0; i <= N; i++) { const x = -NET_HALF + i * (2 * NET_HALF / N), h = netHeight(x); pos.push(x, 0.0, 0, x, h, 0); uv.push(x * 4, 0, x * 4, h * 4); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const tex = netTexture(); const net = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, depthWrite: false })); grp.add(net);
-  // tape on the top, and the centre strap
-  const tp = [], ti = []; for (let i = 0; i <= N; i++) { const x = -NET_HALF + i * (2 * NET_HALF / N), h = netHeight(x); tp.push(x, h - 0.07, 0, x, h + 0.01, 0); if (i < N) { const a = i * 2; ti.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setIndex(ti);
-  grp.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: white, side: THREE.DoubleSide })));
-  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.06, netHeight(0)), new THREE.MeshBasicMaterial({ color: white, side: THREE.DoubleSide })); strap.position.set(0, netHeight(0) / 2, 0.002); grp.add(strap);
-  const postM = new THREE.MeshLambertMaterial({ color: 0x20242a });
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, H + 0.04, 8), postM); p.position.set(s * (NET_HALF + 0.03), (H + 0.04) / 2, 0); grp.add(p); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.4, 0.13), new THREE.MeshLambertMaterial({ color: venue.look.trim })); pad.position.set(s * (NET_HALF + 0.03), 0.2, 0); void pad; }
-  return grp;
-}
-
-function buildBoards(venue) {
-  const grp = new THREE.Group(), tex = sponsorTexture(venue), wallT = wallTexture(venue), L = venue.look;
-  const mk = (len, ang, x, z, h = 1.1, y = 0) => {
-    const t = tex.clone(); t.repeat.set(len / 4, 1); t.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.16), [new THREE.MeshLambertMaterial({ color: L.board }), new THREE.MeshLambertMaterial({ color: L.board }), new THREE.MeshLambertMaterial({ color: L.trim }), new THREE.MeshLambertMaterial({ color: L.board }), new THREE.MeshBasicMaterial({ map: t }), new THREE.MeshBasicMaterial({ map: t })]);
-    m.position.set(x, y + h / 2, z); m.rotation.y = ang; grp.add(m); return m;
-  };
-  mk(2 * BX, 0, 0, -BZ); mk(2 * BX, Math.PI, 0, BZ);                                // back boards (faces both ways)
-  mk(2 * BZ, Math.PI / 2, -BX, 0); mk(2 * BZ, Math.PI / 2, BX, 0);                   // side boards
-  // backdrop walls behind the baselines, taller, with the venue name; and the side screens
-  const mkWall = (len, ang, x, z, h, plainBack = false) => { const t = wallT.clone(); t.repeat.set(len / 14, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.3), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: L.wall })).concat([new THREE.MeshLambertMaterial({ map: t }), plainBack ? new THREE.MeshLambertMaterial({ color: L.wall }) : new THREE.MeshLambertMaterial({ map: t })])); m.position.set(x, 1.1 + h / 2, z); m.rotation.y = ang; grp.add(m); };
-  mkWall(2 * BX, 0, 0, -BZ - 0.4, 2.4, true); mkWall(2 * BX, Math.PI, 0, BZ + 0.4, 2.4, true);
-  mkWall(2 * BZ, Math.PI / 2, -BX - 0.4, 0, 1.2); mkWall(2 * BZ, -Math.PI / 2, BX + 0.4, 0, 1.2);
-  return grp;
-}
-
-function buildChairs(venue) {
-  const grp = new THREE.Group(), L = venue.look, frame = new THREE.MeshLambertMaterial({ color: 0xe9ecef }), seat = new THREE.MeshLambertMaterial({ color: L.trim }), dark = new THREE.MeshLambertMaterial({ color: 0x24282e });
-  // the umpire's chair
-  const ch = new THREE.Group(); ch.position.set(CHAIR.x, 0, CHAIR.z);
-  for (const [dx, dz] of [[-0.45, -0.4], [0.45, -0.4], [-0.45, 0.4], [0.45, 0.4]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, CHAIR.seatY, 0.08), frame); l.position.set(dx, CHAIR.seatY / 2, dz); ch.add(l); }
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 1.1), frame); plat.position.y = CHAIR.seatY; ch.add(plat);
-  const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.6), seat); st.position.set(0, CHAIR.seatY + 0.11, 0); ch.add(st);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.75, 0.1), seat); back.position.set(0.3, CHAIR.seatY + 0.52, 0); back.rotation.z = 0.0; back.rotation.y = Math.PI / 2; back.position.set(0.32, CHAIR.seatY + 0.5, 0); ch.add(back);
-  const desk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 1.0), dark); desk.position.set(-0.46, CHAIR.seatY + 0.72, 0); ch.add(desk);
-  const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 5), dark); mic.position.set(-0.4, CHAIR.seatY + 0.9, 0.1); ch.add(mic);
-  for (let i = 1; i <= 4; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.3), frame); s.position.set(-0.62, i * CHAIR.seatY / 5, -0.7 - 0.05); ch.add(s); }
-  const brella = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 5), dark); brella.position.set(0.5, CHAIR.seatY + 0.9, -0.45); ch.add(brella);
-  grp.add(ch);
-  // the players' chairs with a parasol and cooler each
-  for (const [bx, bz] of BENCH) {
-    const c = new THREE.Group(); c.position.set(bx, 0, bz);
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), seat); s.position.y = 0.46; c.add(s);
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.5), seat); bk.position.set(-0.22, 0.75, 0); c.add(bk);
-    for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.04), dark); l.position.set(dx, 0.23, dz); c.add(l); }
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.4, 6), dark); pole.position.set(-0.55, 1.2, 0); c.add(pole);
-    const top = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.4, 12), new THREE.MeshLambertMaterial({ color: L.trim, side: THREE.DoubleSide })); top.position.set(-0.55, 2.45, 0); c.add(top);
-    const cool = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.35), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 })); cool.position.set(-0.4, 0.23, bz > 0 ? 0.75 : -0.75); c.add(cool);
-    grp.add(c);
-  }
-  return grp;
-}
-
 /** High only: a faint cone of light under a bank, brightest at the lamps and gone before it reaches the court. */
 const CONE = { len: 20, top: 1.4, bottom: 6.5 };
 function lightCones(spots) {
@@ -456,23 +362,26 @@ function buildFx(venue, look) {
 
 // ------------------------------------------------------------ the big boards (the score on a video screen at each end)
 function buildVideoBoards(venue) {
-  const cv = canvas(1024, 192), g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const cv = canvas(1024, 256), g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const L = venue.look, draw = (s) => {
-    g.fillStyle = '#0a0e14'; g.fillRect(0, 0, 1024, 192); g.fillStyle = hexs(L.trim); g.fillRect(0, 0, 1024, 10); g.fillRect(0, 182, 1024, 10);
-    if (!s) { g.fillStyle = hexs(L.boardText); g.font = '800 70px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(venue.tournament.toUpperCase(), 512, 96); tex.needsUpdate = true; return; }
-    g.textBaseline = 'middle';
+    g.fillStyle = '#0a0e14'; g.fillRect(0, 0, 1024, 256); g.fillStyle = hexs(L.board); g.fillRect(0, 0, 1024, 62); g.fillStyle = hexs(L.trim); g.fillRect(0, 62, 1024, 6); g.fillRect(0, 246, 1024, 10);
+    g.fillStyle = hexs(L.boardText); g.textBaseline = 'middle';
+    const title = venue.tournament.toUpperCase();
+    if (!s) { g.font = '800 70px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(title, 512, 156); tex.needsUpdate = true; return; }
+    g.font = '800 36px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'left'; g.fillText(title, 36, 33);
     s.rows.forEach((r, i) => {
-      const y = 64 + i * 66; g.fillStyle = hexs(L.boardText); g.font = '800 44px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'left'; g.fillText(r.name, 40, y);
-      g.fillStyle = r.serving ? '#d6e83a' : 'rgba(255,255,255,0)'; g.beginPath(); g.arc(30, y, 6, 0, TAU); g.fill();
-      r.sets.forEach((v, k) => { g.fillStyle = r.hi && r.hi[k] ? '#ffffff' : '#9fb0c4'; g.textAlign = 'center'; g.font = '800 46px "Helvetica Neue",Arial,sans-serif'; g.fillText(String(v), 560 + k * 74, y); });
-      g.fillStyle = '#d6e83a'; g.font = '800 34px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(String(r.points), 940, y);
+      const y = 114 + i * 82; g.fillStyle = i ? '#3f7fe0' : '#f0603a'; g.fillRect(28, y - 30, 10, 60);
+      g.fillStyle = hexs(L.boardText); g.font = '800 54px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'left'; g.fillText(r.name, 84, y);
+      if (r.serving) { g.fillStyle = '#d6e83a'; g.beginPath(); g.arc(60, y, 9, 0, TAU); g.fill(); }
+      r.sets.forEach((v, k) => { g.fillStyle = r.hi && r.hi[k] ? '#ffffff' : '#9fb0c4'; g.textAlign = 'center'; g.font = '800 56px "Helvetica Neue",Arial,sans-serif'; g.fillText(String(v), 540 + k * 80, y); });
+      g.fillStyle = '#d6e83a'; g.fillRect(872, y - 32, 124, 64); g.fillStyle = '#10141a'; g.font = '800 44px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(String(r.points), 934, y);
     });
     tex.needsUpdate = true;
   };
   draw(null);
   const mat = new THREE.MeshBasicMaterial({ map: tex }), grp = new THREE.Group(), t0 = tierGeom(0);
   const sides = [];
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * 192 / 1024), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(14.5, 2.95, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(12.5, 3.4, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
   /** A camera behind a board would see only its dark back: hide that board while the camera is on its far side. */
   const faceCamera = (cam) => { for (const k of sides) { const hide = !!cam && cam.position.z * k.s > k.s * k.z; for (const o of k.objs) o.visible = !hide; } };
   return { group: grp, draw, faceCamera };
@@ -482,12 +391,13 @@ function buildVideoBoards(venue) {
 // ------------------------------------------------------------ the CC0 detail layer (slice 2.2)
 // A fine-grain colour map (ambientCG, see ASSET_MANIFEST.md) multiplies the painted court: it is divided by its own mean colour so it adds grain and
 // mottling, not a colour change. Until it has loaded (or where there is no image, as in tests) the layer is neutral.
-const DETAIL = { grass: ['tex/grass-court.jpg', 0.55, 0.9], clay: ['tex/clay-court.jpg', 0.7, 0.8] };   // file, strength, tiles per metre (x 0.1)
+const DETAIL = { grass: ['tex/grass-court.jpg', 0.55, 0.9], clay: ['tex/clay-court.jpg', 0.7, 0.8], hard: [null, 0.6, 5] };   // file (none: made here), strength, tiles per metre (x 0.1)
 const detailCache = {};
 function detailTexture(kind) {
   if (detailCache[kind]) return detailCache[kind];
   const d = { tex: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), mean: new THREE.Vector3(1, 1, 1), ready: [] };
   detailCache[kind] = d;
+  if (kind === 'hard') { d.tex = acrylicGrain(); d.mean.set(128 / 255, 128 / 255, 128 / 255); return d; }
   if (typeof Image === 'undefined' || !DETAIL[kind]) return d;
   const img = new Image();
   img.onload = () => {
@@ -499,7 +409,14 @@ function detailTexture(kind) {
   img.src = (import.meta.env?.BASE_URL ?? './') + 'assets/' + DETAIL[kind][0];
   return d;
 }
-/** The ground's material: Lambert on the painted canvas, with the detail layer multiplied on in the shader (not on hard courts). */
+/** A hard court's sandy acrylic: a small tile of seeded grain, mid grey on average. */
+function acrylicGrain() {
+  const n = 128, data = new Uint8Array(n * n * 4), rnd = forkRng(5, 'acrylic');
+  for (let i = 0; i < n * n; i++) { const v = 128 + Math.round((rnd() - 0.5) * (rnd() < 0.04 ? 120 : 46)); data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(data, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+/** The ground's material: Lambert on the painted canvas, with the detail layer multiplied on in the shader. */
 function groundMaterial(tex, surface) {
   const mat = new THREE.MeshLambertMaterial({ map: tex });
   if (!DETAIL[surface]) return mat;
@@ -526,7 +443,8 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const look = venue.signature === 'evening' && time === 'night' && weather === 'clear' ? { ...base, mid: 0x1b1f48, horizon: 0x8a4058, fog: 0x2c1e34 } : base, grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
-  grp.add(buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), buildStands(venue), buildChairs(venue), buildLights(venue, look, tier));
+  const clocks = buildClocks(venue);
+  grp.add(buildLines(venue, weather === 'rain' && !shut), buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), clocks.group, buildStands(venue), buildFurniture(venue), buildLights(venue, look, tier));
   if (tier === 'high') grp.add(netShade());
   const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads, buildAisles(venue));
   if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
@@ -539,7 +457,7 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const city = buildSkyline(venue.skyline, look, forkRng(seed, 'city:' + venue.id), tier); grp.add(city);
   const rain = look.rain ? buildRain(tier) : null; if (rain) grp.add(rain.group);
   return {
-    group: grp, look, crowd, fx, roof, rain, board: vb, sky,
+    group: grp, look, crowd, fx, roof, rain, board: vb, clocks, sky,
     step(now, mood, wave, dt = 0.016, cam = null, acts = null) {
       if (acts) { crowd.uni.uStand.value.set(acts.a, acts.b, acts.neutral); crowd.uni.uClap.value = acts.clap; crowd.uni.uHush.value = acts.hush; }
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;

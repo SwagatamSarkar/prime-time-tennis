@@ -366,7 +366,7 @@ function onEvent(e) {
       if (!st.cutscene) { sound.quiet(); if (!bc.commenting() && !cardT) { bc.umpire(scoreCall(m.sc, names2()), 2200); } }
       break;
     case 'toss': hideNames(); nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags = 1; recEnd = -1; lastHitT = -1; plog.reset(); break;
-    case 'serve': bc.serveTag(e.kmh, e.no, e.kind); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) crowd('bigserve'); lastHitT = rec.t; break;
+    case 'serve': bc.serveTag(e.kmh, e.no, e.kind); arena.clocks.speed(e.kmh); sound.hit(e.q ?? 0.8, e.kmh / 3.6, true); if (e.kmh > 200) crowd('bigserve'); lastHitT = rec.t; break;
     case 'hit':
       rallyN++; plog.hit(rec.t + simAdvanced, e); sound.hit(e.q, e.speed, false); onSwing(e, false); if (m && !m.drill && e.player === m.human && !e.auto) coach.onHit(e); lastHitT = rec.t; rec.recording && (flags |= 0);
       if (m.drill) break;
