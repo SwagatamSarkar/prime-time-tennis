@@ -119,6 +119,8 @@
     /* a small phone on its side: two lines whatever the font (surnames only), so the card stays below the players */
     @media (max-width:700px) and (orientation:landscape){.ncard{padding:4px 8px 5px;line-height:1.25}.ncard span{font-size:11px}.ncard b .first{display:none}body.touch .ncard b{font-size:14px}.ncard div{gap:8px;flex-wrap:nowrap}}
     @media (orientation:portrait){body.touch #names{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}}
+    /* in landscape the closer camera (0.24.1) has the near player at the foot of the screen: the name card sits below the net, between the two players */
+    @media (orientation:landscape){#names,body.touch #names{bottom:auto;top:50%}}
     /* ---- controls */
     #meter{left:50%;bottom:90px;transform:translateX(-50%);width:min(360px,70vw);height:16px;border-radius:9px;background:#0009;border:1px solid #fff5;display:none;overflow:visible}
     #meter i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4cc3ff,#d6e83a 75%,#ff5a46)}
