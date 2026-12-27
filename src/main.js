@@ -26,7 +26,8 @@ import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, levelFromLegacy, levelFromDi
 import { Aids } from './aids.js';
 import { HintCoach, HINTS, normalizeHints } from './hints.js';
 import { VENUES, ALL_VENUES, SURFACE_FILTERS, matchesFilter, isSlam, venueById, TIMES, WEATHERS, weatherFor, COURT } from './courts.js';
-import { PLAYERS, playerById, statLine } from './roster.js';
+import { PLAYERS, playerById } from './roster.js';
+import { playerPickerHtml } from './playercards.js';
 import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, backdropWords } from './menuscreens.js';
 import { nearSeatsHidden } from './broadcastcam.js';
 import { REGIONS, ASPECT, regionOf, mapView, mapSvg, pinAt } from './venuemap.js';
@@ -636,7 +637,7 @@ function drawMeter() {
 
 // ------------------------------------------------------------ the menu
 // ------------------------------------------------------------ the menu screens (slice 3.2): home, setup, settings, help
-let screen = 'home', fromPad = false, venueFilter = 'all', venueRegion = null, mapOpen = false;   // the picker's chips and map view (not saved)
+let screen = 'home', fromPad = false, venueFilter = 'all', venueRegion = null, mapOpen = false, playerSlot = 'you';   // the picker's chips and map view, and the place the player cards fill (not saved)
 const compactSetup = () => window.matchMedia('(max-width:640px), (max-height:500px)').matches;   // a phone either way up: venue cards first, the map behind a button
 const esc2 = (v) => esc(String(v));
 const FORMAT_SHORT = { quick: 'Quick set', set: 'One set', best3: 'Best of 3' };
@@ -684,9 +685,7 @@ function renderMenu() {
       seg('mode', 'Match type', [['singles', 'Singles'], ['doubles', 'Doubles'], ['versus', 'Two players']], cfg.mode, { singles: 'You against the AI', doubles: 'You and an AI partner against two AI', versus: 'Two players, one keyboard' }[cfg.mode]),
       venuePicker(),
       `<div id="venue" class="note">${esc(v.venue)} · ${esc(v.city)}, ${esc(v.country)} · ${esc(TIME_LABEL[t])} · ${esc(!v.indoor && cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])}${v.indoor ? ' · indoor, roof shut' : v.roof ? ' · roof' : ''}</div>`,
-      `<div class="grid">${[field('you', cfg.mode === 'versus' ? 'Player 1' : 'You play', playerItems(), cfg.you), field('opp', cfg.mode === 'versus' ? 'Player 2' : cfg.mode === 'doubles' ? 'Opponent 1' : 'Opponent', playerItems().filter(([id]) => id !== cfg.you), cfg.opp),
-        ...(cfg.mode === 'doubles' ? [field('partner', 'Your partner (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.partner), field('opp2', 'Opponent 2 (AI)', playerItems().filter(([id]) => ![cfg.you, cfg.opp, cfg.partner].includes(id) && playerById(id).draw === playerById(cfg.you).draw), cfg.opp2)] : [])].join('')}</div>`,
-      `<div id="cards">${(cfg.mode === 'doubles' ? [you, playerById(cfg.partner), opp, playerById(cfg.opp2)] : [you, opp]).map((p) => `<div style="border-color:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span>${esc(statLine(p))}</span><span>${esc(p.tag)}</span></div>`).join('')}</div>`,
+      playerPickerHtml({ mode: cfg.mode, ids: cfg, slot: playerSlot, surface: v.surface }),
       seg('format', 'Format', Object.values(FORMATS).map((f) => [f.id, FORMAT_SHORT[f.id] || f.label]), cfg.format, FORMATS[cfg.format].label),
       seg('level', 'Difficulty', LEVEL_IDS.map((k) => [k, LEVELS[k].label]), cfg.level, LEVELS[cfg.level].short),
       `<details class="more"><summary>More: time of day and weather</summary><div class="grid">${field('time', 'Time of day', [['auto', "Slam's usual"], ...TIMES.map((x) => [x, TIME_LABEL[x]])], cfg.time)}${v.indoor ? field('weather', 'Weather', [['clear', 'Indoors: none']], 'clear').replace('<select', '<select disabled') : field('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((x) => [x, WEATHER_LABEL[x]])], cfg.weather)}</div></details>`,
@@ -716,6 +715,7 @@ function refocus(redraw) {
 }
 function setCfg(k, v) {
   if (k === 'vfilter' || k === 'vregion' || k === 'vmap') { if (k === 'vfilter') venueFilter = v; else if (k === 'vregion') venueRegion = v; else mapOpen = !mapOpen; refocus(() => renderMenu()); if (k === 'vmap' && mapOpen) $('vmap').scrollIntoView({ block: 'start' }); return; }   // picker view only: nothing to save
+  if (k === 'slot') { playerSlot = v; refocus(() => renderMenu()); return; }
   cfg[k] = k === 'volume' ? Number(v) : v;
   if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
   saveCfg();

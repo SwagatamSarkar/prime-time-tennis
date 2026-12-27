@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.26.0, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.27.0, upgrade in progress)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -17,7 +17,7 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup**, then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Career, Challenges, Records, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
+1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup** (players are cards, men and women apart: tap the place to fill, then a card), then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Career, Challenges, Records, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
 2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: put your left thumb anywhere on the lower left and drag; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 **Tutorial** and **Practice** are on the home screen; in practice the machine's settings are under Settings on the card (or the pause menu).
 3. Two players on one keyboard, doubles (you and an AI partner) are in Match setup. Career is a season of eight tournaments (or the four slams); Records holds your bests and the save code (copy it, paste it on another device, press Load twice).
