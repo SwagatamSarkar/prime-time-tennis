@@ -1,10 +1,11 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 27, 2026, at 0.25.1. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 27, 2026, at 0.26.0. Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
 1. Check the live site shows the version in `package.json`, and that the merge commit is tagged (create the tag if not).
-2. Next: the roadmap's table in "Flagship freeze scope", starting with portrait framing, then kit contrast. One PR a pass; merge once every check is green, then stop for Sego's iPhone check.
+2. Portrait framing is done (0.26.0: 35° and a lens shift on upright screens, `src/broadcastcam.js`). Ask Sego how it looks on the iPhone.
+2b. Next: **player cards** (Sego, Dec 27, 2026): "separate mens and womens sections and have cards for players to choose from like we have in cricket". Today `renderMenu` in `src/main.js` uses dropdowns (`field('you' | 'opp' | 'partner' | 'opp2')`) over `src/roster.js` (eight men, eight women); compare with cricket's live site only. Then the roadmap's table: kit contrast and on. One PR a pass; merge once every check is green, then stop for Sego's iPhone check.
 3. Give Sego a handoff prompt when a fresh context is due.
 4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo).
 5. The browser tools default to the cricket repo's Playwright. Install your own outside the repos (`npm i playwright@1.65.2`) and set `PLAYWRIGHT` to it.
@@ -17,7 +18,7 @@ The outside review (Dec 24) said not to start release 4. Done since: lob defence
 **Venues:** 20, the four slams in `VENUES` and sixteen events in `EVENTS` (`src/courts.js`): 8 hard, 6 clay, 6 grass (a test holds the mix). Sego's choices: Belgrade is grass, not clay; Rio de Janeiro stands in place of Munich ("we already have one german city"), on grass to keep the mix. The slam tour and the daily match stay on the four slams. A renamed venue goes in `RENAMED` (`src/courts.js`) so old links and saved settings still work.
 
 ## Next, in this order (Sego, Dec 26, 2026)
-Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); link previews (PR #58, 0.16.3); fix 3, players move their feet (PR #59, 0.16.4, `src/gait.js`); fix 4, the open stadium, Sego's choice D (0.17.0, since undone in 0.19.0). No sim changes in any of them. The `proto/stadium` branch is spent and can be deleted.
+Done: fix 1, buttons (PR #56, 0.16.1); fix 2, court view only (PR #57, 0.16.2); link previews (PR #58, 0.16.3); fix 3, players move their feet (PR #59, 0.16.4, `src/gait.js`); fix 4, the open stadium, Sego's choice D (0.17.0, since undone in 0.19.0). No sim changes in any of them. The `proto/stadium` branch was deleted on Dec 27.
 
 Done: 4.1 (0.18.0): the tutorial and practice (`src/drill.js`, a `Match` subclass, so `game.js` is untouched), offline play and the home-screen manifest, Android vibration.
 
