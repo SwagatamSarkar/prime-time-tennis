@@ -5,13 +5,9 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
 
 ## Freeze (Sego, Dec 27, 2026; replaces the order in the sections below)
-**The crosscourt fix shipped in 0.31.0** (`docs/Crosscourt numbers.md`). Sego then added one visual round (firmer shadows, larger players: option B) and a README banner; after those, tennis is frozen. Freeze means bug fixes only.
+**The crosscourt fix shipped in 0.31.0** (`docs/Crosscourt numbers.md`). Sego then added one visual round (firmer shadows, larger players: option B) and a README banner; both shipped (0.32.0, 0.32.1). **Tennis is frozen (Dec 27, 2026):** bug fixes only.
 
-| Order | Work | How |
-| --- | --- | --- |
-| 1 | **Crosscourt fix** (next session): always aiming crosscourt is by far the strongest habit (on Standard it wins 75% of matches against 38% for not aiming: `docs/Slice 4.2 numbers.md`) | **It moves the sim: find the cause, try fixes, take numbers to Sego, wait for the choice**, then re-record the fingerprints and balance baselines, release and freeze |
-
-**Done:** 4.3 career season (0.21.0); visual passes 1 to 4 (0.22.0 to 0.25.0); the commentary card and coach hint off the players (0.24.3 to 0.25.1); a taller court on an upright phone (0.26.0); player cards (0.27.0); second kits (0.28.0); a rig sample behind `?rig=new` (0.28.1); phones on Standard with a frame watch (0.29.0); after Sego's play test, the TV camera, the colour crowd back and Graphics on every device (0.30.0).
+**Done:** 4.3 career season (0.21.0); visual passes 1 to 4 (0.22.0 to 0.25.0); the commentary card and coach hint off the players (0.24.3 to 0.25.1); a taller court on an upright phone (0.26.0); player cards (0.27.0); second kits (0.28.0); a rig sample behind `?rig=new` (0.28.1); phones on Standard with a frame watch (0.29.0); after Sego's play test, the TV camera, the colour crowd back and Graphics on every device (0.30.0); the crosscourt fix (0.31.0); larger players and firmer shadows (0.32.0); a banner (0.32.1).
 
 **Dropped at the freeze (backlog, not planned):** the light pass (B), the surroundings pass (E), the rest of the player rig (F1 to F4, engine; the sample stays behind `?rig=new`), better swings and footwork (D), distinct computer styles (4.2b), net tape flicker, map pins, skylines and new backdrops, the winners target, the lob. A real-iPhone frame-time budget and a playtest with friends were never done.
 

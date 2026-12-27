@@ -1,10 +1,12 @@
-# Prime Time Tennis v0.32.0
+# Prime Time Tennis v0.32.1
+
+![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. Screenshots are from v0.30.0.
+It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. **The game is frozen:** bug fixes only (Dec 27, 2026). Screenshots are from v0.30.0.
 
 <table>
 <tr>

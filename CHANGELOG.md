@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.1: a banner; tennis is frozen (Dec 27, 2026)
+- **Banner** at the top of the README, also the picture shown when the link is shared (`tools/banner.cjs`).
+- **Tennis is frozen:** bug fixes only from here.
+- **Not verified:** how the new link preview looks in messaging apps, which may keep the old picture for a while.
+
 ## 0.32.0: larger players, firmer shadows (Dec 27, 2026)
 The last visual round before the freeze; Sego chose option B from frames. View only; no sim change (fingerprints as after 0.31.0).
 - **Players** are drawn 16% larger. Officials and ball kids are unchanged.

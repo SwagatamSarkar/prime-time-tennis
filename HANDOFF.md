@@ -1,17 +1,18 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 27, 2026, at 0.32.0. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 27, 2026, at 0.32.1. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
-1. Check the live site shows the version in `package.json` (the deploy takes about 30 minutes after a merge), and that the merge commit is tagged.
-2. **The one thing left: the crosscourt fix**, then tennis is frozen (bug fixes only). Always aiming crosscourt wins 75% of matches on Standard against 38% for not aiming (`docs/Slice 4.2 numbers.md`; sweep: `node tools/numbers/learn/sweep.mjs 150`). Those numbers are from Dec 26: measure again first. Find why crosscourt pays, try fixes, **give Sego before-and-after numbers and wait for the choice**. Then re-record `tools/fingerprints.baseline.json` and `tools/balance.baseline.json`, update the docs, release.
-3. When it ships, mark tennis frozen in `README.md`, `PROJECT_STATE.md`, this file and the roadmap.
+**Tennis is frozen (Sego, Dec 27, 2026): bug fixes only.** Start no other work. If Sego reports something from playing, say what it would take before doing it.
 
-## Where things stand (0.30.0)
-- From Sego's play test of 0.29.0 (Dec 27): camera too top-down, visuals felt worse than before, no Graphics switch on phones. Done in 0.30.0: a lower TV camera, the colourful crowd back, Low/Standard/High on every device (laptop High, phone Standard), new README pictures and link preview.
-- **Sego has not yet played 0.30.0.** Open: the TV view on a real iPhone, frame rate and heat (above all High), whether the far player is big enough.
-- Still true: players and their shadows are well behind cricket and golf. No more visual passes are planned; do not start one without Sego asking.
-- If Sego asks for any visual change: **show before and after frames of the default in-match view first**, and say plainly when it is modest.
+1. Check the live site shows the version in `package.json` (the deploy takes about 30 minutes after a merge), and that the merge commit is tagged.
+2. Merge one PR at a time and wait for its deploy: a second merge cancels the deploy in progress.
+
+## Where things stand (0.32.1)
+- 0.31.0: the crosscourt fix (`docs/Crosscourt numbers.md`). 0.32.0: players 16% larger and firmer shadows. 0.32.1: a banner.
+- **Not yet played by Sego:** 0.30.0 onwards on a real iPhone (the TV view, frame rate and heat), and whether Standard feels too easy. A scripted player that moves back to the middle and does not aim wins almost every Standard match.
+- The players and shadows remain behind cricket and golf.
+- **If Sego reopens tennis:** the order is in the roadmap, "Third outside review".
 
 ## How Sego wants it done
 - Merge each PR yourself once every CI check is green, delete the merged branch, tag, update the docs. Say when a fresh context is due and give the prompt.
