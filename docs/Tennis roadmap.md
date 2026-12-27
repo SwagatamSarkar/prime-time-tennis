@@ -17,6 +17,19 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 Why the visual work stopped: the passes gave smaller gains in the match view than Sego expected, and players and shadows remain well behind cricket and golf.
 
+## Third outside review (ChatGPT, Dec 27, 2026): what it changes
+**It changes nothing before the freeze.** The reviewer read the published pages and docs and did not play, so its scores judge the design, not the game. Its comparison with other tennis games was not checked here. Its own main advice, make what exists feel good before adding features, agrees with the freeze.
+
+| Its suggestion | Take |
+| --- | --- |
+| 1. Player movement and animation | The real weak point, and unplayed by the reviewer. Already in the backlog (D, and the rig F1 to F4). Large, and the visual passes so far gave smaller gains than hoped: judge a sample in the match view before committing |
+| 2. AI playing styles | True: the styles barely differ (`docs/Slice 4.2 numbers.md`). Already 4.2b, numbers first. The best value if tennis is reopened, because a script can measure it |
+| 3. Visual and broadcast polish | Partly there already (replays, crowd reactions, celebrations). No more passes beyond the one round Sego asked for |
+| 4. Career achievement | Season history, titles, records, streaks and per-player ratings exist. Rivalries and milestones do not: small, menu only, new in the backlog |
+| 5. Online play | No. Online stays off |
+
+**If Sego reopens tennis**, the suggested order is: a play test on real phones first, then 4.2b styles, then movement, then rivalries and milestones.
+
 ## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
 **Done (Dec 26, 2026):** all four fixes below (0.16.1, 0.16.2, 0.16.4, 0.17.0). They were fixes from Sego's iPhone Safari play of v0.15.0, one branch each:
 
