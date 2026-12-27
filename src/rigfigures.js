@@ -15,16 +15,16 @@ const smooth = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
 
 // ---- the racket: grip at the origin, head along +y, the string face looks along +z
 const racketGeo = (() => {
-  const ring = new THREE.TorusGeometry(0.14, 0.009, 5, 18); ring.scale(0.82, 1.18, 1); ring.translate(0, 0.47, 0);
+  const ring = new THREE.TorusGeometry(0.14, 0.014, 6, 20); ring.scale(0.82, 1.18, 1); ring.translate(0, 0.47, 0);
   const strings = new THREE.CircleGeometry(0.135, 14); strings.scale(0.8, 1.16, 1); strings.translate(0, 0.47, 0);
   return {
-    grip: new THREE.CylinderGeometry(0.016, 0.016, 0.2, 8).translate(0, 0.05, 0),
-    throat: new THREE.BoxGeometry(0.025, 0.12, 0.008).translate(0, 0.24, 0),
+    grip: new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8).translate(0, 0.05, 0),
+    throat: new THREE.BoxGeometry(0.034, 0.12, 0.014).translate(0, 0.24, 0),
     frame: ring, strings,
   };
 })();
 const racketM = new THREE.MeshBasicMaterial({ color: 0x1b1b20 });
-const stringM = new THREE.MeshBasicMaterial({ color: 0xe8ecf0, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
+const stringM = new THREE.MeshBasicMaterial({ color: 0xe8ecf0, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
 const gripM = new THREE.MeshLambertMaterial({ color: 0xf0f0f0 });
 function buildRacket() { return new THREE.Group(); }
 /** The racket's four meshes are added on first use, so an official or a ball kid carries an empty group, not five nodes. */
@@ -80,7 +80,7 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
   const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
   f.rig.setKit({
     height: (look.scale ?? 1) * 1.1, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
-    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
+    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', build: 'athletic', wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
   setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
@@ -90,7 +90,7 @@ export function dress(f, look, { whites = false, woman = false, left = false } =
 /** Dress an official, ball kid or line judge in one colour pair. */
 export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false }) {
   // the rig's cap is drawn in the shirt colour, so an official's cap matches the top
-  f.rig.setKit({ shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : 'long', sleeves: 'short', shirtTrim: 'plain' });
+  f.rig.setKit({ build: 'classic', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : 'long', sleeves: 'short', shirtTrim: 'plain' });
   f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) f.skirt.material.color.set(bottom);
 }
 
