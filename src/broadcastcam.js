@@ -1,17 +1,16 @@
-// The Broadcast camera: one still, high camera behind the human's baseline, framed on the court: both players, the net and both baselines.
+// The Broadcast camera: one still TV camera behind the human's baseline, framed on the court: both players, the net and both baselines.
 // Pure maths (no three.js). The position is fixed; for each screen shape the lens (field of view) and the downward tilt are solved so the
 // "must see" box fits inside the safe frame. It never follows the ball, so the picture is calm and the ball's path is easy to read.
 // Written for the human's end being +z; the director mirrors it when the players swap ends.
-export const POS = [0, 17, 40];
+export const POS = [0, 10.5, 30.5];
 // The box that must stay in frame: the doubles court and a little run-off. Players are within 13.8 m of the net 95% of the time and within
 // 15 m 99.9% of the time (24 computer matches); the bottom margin covers most of the rest. The lens does not change during play.
 export const SEE = { halfX: 5.6, nearZ: 13.6, farZ: -13.2, top: 2.0 };
 /** A screen this tall and narrow (width / height) gets the tall frame. */
 export const PORTRAIT = 0.85;
-// The tall frame (Sego chose it from frames, Dec 27, 2026: "35° moved down"): the camera swings up the same arc, the same distance away, so the
-// court is taller on screen and the far player no smaller, and the picture is shifted down towards the thumb controls (a lens shift, so nothing
-// changes size), which also keeps the far stand, the scoreboard and the venue's name in view.
-export const TALL_ELEVATION = 35;
+// The tall frame: the camera swings a little up the same arc, the same distance away, and the picture is shifted down towards the thumb controls (a lens
+// shift, so nothing changes size), which keeps the far stand, the scoreboard and the venue's name in view.
+export const TALL_ELEVATION = 30;
 const R = Math.hypot(POS[1], POS[2]), E = TALL_ELEVATION * Math.PI / 180;
 export const TALL_POS = [0, R * Math.sin(E), R * Math.cos(E)];
 /** Where the near edge of the must-see box sits on a tall screen, as a fraction of the height from the top: above the stick and shot buttons. */
@@ -21,6 +20,8 @@ export const TALL_FOOT = 0.72;
 export const NEAR_SEATS = 30;
 export const nearSeatsHidden = (shot, aspect) => (aspect < PORTRAIT && ['broadcast', 'replaySide'].includes(shot) ? NEAR_SEATS : 0);
 // Safe margins as a fraction of the screen: top, bottom, each side (the score bug sits top-left, the shot buttons bottom-centre).
+/** A wide screen keeps this much of the height above the far end for the stands and scoreboard. */
+export const WIDE_TOP = 0.23;
 export const MARGIN = { top: 0.04, bottom: 0.08, side: 0.02 };
 
 function corners(see = SEE) {
@@ -43,7 +44,7 @@ export function broadcastFrame(aspect = 16 / 9, see = SEE) {
     }
     if (!ok) continue;
     // tan(vfov / 2) needed. A tall screen moves the picture afterwards, so only the box's height counts there, between the top margin and the controls
-    const wide = txMax / (1 - 2 * M.side) / a, T = tall ? Math.max((tyMax - tyMin) / (2 * (TALL_FOOT - M.top)), wide) : Math.max(-tyMin / (1 - 2 * M.bottom), tyMax / (1 - 2 * M.top), wide);
+    const wide = txMax / (1 - 2 * M.side) / a, T = tall ? Math.max((tyMax - tyMin) / (2 * (TALL_FOOT - M.top)), wide) : Math.max(-tyMin / (1 - 2 * M.bottom), tyMax / (1 - 2 * WIDE_TOP), wide);
     if (!best || T < best.T) best = { T, th };
   }
   const th = best.th, d = 20;

@@ -65,9 +65,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const xbox = /Xbox/i.test(navigator.userAgent);   // stays on Low; a phone starts on Standard (pass A)
-const bootTier = tierFor({ url: params.get('quality'), saved: 'standard', phone: startsLowUa(navigator.userAgent), xbox });   // what Standard and High share is set from this
-setCharacterDetail(bootTier !== 'low'); setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the low tier skips the fine face; reduced motion stills the springs
-renderer.setPixelRatio(pixelRatioFor(bootTier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
+setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // reduced motion stills the springs
 const guard = createGlGuard(canvas, { onRestored() { /* the arena is rebuilt on the next match */ } });
 
 const scene = new THREE.Scene();
@@ -79,12 +77,9 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add
 const rim = new THREE.DirectionalLight(0xfff0d8, 0.55); rim.visible = params.get('rim') !== '0'; scene.add(rim); scene.add(rim.target);
 if (params.get('tone') !== '0') renderer.toneMapping = THREE.NeutralToneMapping;
 // Slice 2.2: sun shadows from the four players and the ball (not the low tier: it keeps the blobs). `?shadows=0` switches them off, `?shadows=1` forces them on.
-let sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : bootTier !== 'low';   // let: a slow phone switches them off (dropToLow)
-if (sunShadows) {
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
-}
+let sunShadows = false;   // set with the tier (applyGraphics)
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 27, bottom: -27, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
 const drillView = createDrillView(scene);   // the tutorial's ring and the ball machine
 // Slice 2.2: at dusk the sun is low (long shadows, hardly any light on the court), so the floodlights fill the court from above (`look.flood`).
 const replayFx = createReplayFx(scene);   // the trace and the bounce marks of a replay (hidden otherwise)
@@ -103,7 +98,7 @@ const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', graphics: 'standard', speech: 'off', volume: 80, hints: 'on', commentary: 'key', haptics: 'on' };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', gfx: '', speech: 'off', volume: 80, hints: 'on', commentary: 'key', haptics: 'on' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -127,25 +122,28 @@ const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!pl
 fixCfg();
 
 // ------------------------------------------------------------ graphics (step H): High adds bloom and grade, a finer sun shadow and, in view.js, floodlight glow and a net shadow
-let slow = false;   // a phone whose frames stayed slow: Low for the rest of the visit
-const gfx = () => ({ url: params.get('quality'), saved: cfg.graphics, phone: startsLowUa(navigator.userAgent), xbox, slow });
-const watch = !params.get('quality') && startsLowUa(navigator.userAgent) && !xbox ? makeFrameWatch() : null;
+const phone = startsLowUa(navigator.userAgent);
+let slow = false;   // frames stayed slow on the default tier: one tier down for the rest of the visit
+const gfx = () => ({ url: params.get('quality'), chosen: cfg.gfx, phone, xbox, slow });
+const watch = makeFrameWatch();
+const watching = () => !params.get('quality') && !cfg.gfx && !xbox && !slow;   // a tier the player or the address chose is never changed
 let tier = tierFor(gfx()), post = null;
+/** Everything that changes with the tier at once; the crowd and court texture follow with the next arena. */
 function applyGraphics() {
   tier = tierFor(gfx());
+  setCharacterDetail(tier !== 'low');
+  renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, phone));
   if (tier === 'high' && !post) post = createPost(renderer, scene, camera, POST_OPTS);   // made on first use: Standard and Low never pay for it
+  if (post) post.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight, false);
+  sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : tier !== 'low';
+  sun.castShadow = sunShadows;
   const s = sunShadowFor(tier); sun.shadow.mapSize.set(s.w, s.h); sun.shadow.radius = s.radius;
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }   // rebuilt at the new size on the next frame
-}
-applyGraphics();
-/** Pass A: a phone that cannot hold Standard goes to Low at once. Pixel ratio, faces, shadows and figure detail change now; the crowd and court texture with the next arena. */
-function dropToLow() {
-  slow = true; applyGraphics();
-  setCharacterDetail(false);
-  renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, true)); resize();
-  if (!params.get('shadows')) { sunShadows = false; sun.castShadow = false; }
   if (stage) { stage.setTier(tier); stage.setSunShadows(sunShadows); }
 }
+applyGraphics();
+function stepDown() { slow = true; applyGraphics(); }
 
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
@@ -168,7 +166,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
   arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
-  look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook(); watch?.rest();
+  look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook(); watch.rest();
   acts.clear();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
@@ -708,7 +706,7 @@ function renderMenu() {
   } else if (screen === 'settings') {
     $('settingsBody').innerHTML = [
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
-      ...(canChooseGraphics(gfx()) ? [seg('graphics', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd, with a slightly softer picture on Retina screens. Go back to Standard if play stutters.')] : []),
+      ...(canChooseGraphics(gfx()) ? [seg('gfx', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd. Choose Standard or Low if play stutters or the phone gets warm.')] : []),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
       ...(canBuzz() && isTouch() ? [seg('haptics', 'Vibration', [['on', 'On'], ['off', 'Off']], cfg.haptics, 'A short buzz when your racket meets the ball')] : []),
       seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
@@ -732,9 +730,9 @@ function setCfg(k, v) {
   cfg[k] = k === 'volume' ? Number(v) : v;
   if (k === 'you' && playerById(cfg.you).draw !== playerById(cfg.opp).draw) cfg.opp = PLAYERS.find((p) => p.draw === playerById(cfg.you).draw && p.id !== cfg.you).id;
   saveCfg();
-  if (k === 'graphics') applyGraphics();
+  if (k === 'gfx') applyGraphics();
   refocus(() => renderMenu());
-  if (k === 'graphics' || k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
+  if (k === 'gfx' || k === 'venue' || k === 'time' || k === 'weather' || k === 'you' || k === 'opp') schedulePreview();
 }
 let setupShape = null;
 window.addEventListener('resize', () => { const n = `${window.matchMedia('(max-width:640px)').matches}${compactSetup()}`; if (setupShape !== null && n !== setupShape && screen === 'setup' && menuOpen()) refocus(() => renderMenu()); setupShape = n; });   // the setup screen is laid out for the screen's shape
@@ -969,7 +967,7 @@ const camCtx = () => {
 function frame(now) {
   pollPad();
   const gap = now - last, raw = FIXED_DT || Math.min(0.1, gap / 1000); last = now;
-  if (watch && state === 'game' && !paused && !document.hidden && watch.step(gap)) dropToLow();
+  if (watching() && state === 'game' && !paused && !document.hidden && watch.step(gap)) stepDown();
   fpsMeter?.(gap);
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {

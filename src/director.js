@@ -68,9 +68,9 @@ export class Director {
 export const humanEnd = (m) => (m.human >= 0 ? m.pl[m.human].end : m.pl[0].end);
 
 /** Which shot the director should be on for the match's phase. Called once a frame; cuts only when the choice changes. */
-/** The camera modes: 'broadcast' (still, high, both players), 'classic' (the earlier TV camera with the low serve shot), 'gameplay' (close behind you). */
+/** The camera modes: 'broadcast' (still TV view, both players), 'classic' (the earlier TV camera with the low serve shot), 'gameplay' (close behind you). */
 export const CAMERAS = ['broadcast', 'gameplay', 'classic'];
-export const CAMERA_LABEL = { broadcast: 'broadcast (still, high, both players)', gameplay: 'gameplay (close behind you)', classic: 'classic (the earlier TV camera)' };
+export const CAMERA_LABEL = { broadcast: 'broadcast (still TV view from behind your end)', gameplay: 'gameplay (close behind you)', classic: 'classic (the earlier TV camera)' };
 /** The shot to cut to at the start of a point: the serve view of the chosen camera. */
 export function serveShot(m, camera) {
   if (camera === 'broadcast') return 'broadcast';

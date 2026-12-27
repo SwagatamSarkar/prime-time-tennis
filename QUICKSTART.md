@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.29.0, upgrade in progress)
+# Prime Time Tennis: Quick Start (v0.30.0)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -24,7 +24,7 @@ npm run dev                      # http://localhost:5173
 
 The page opens on the menu, over a still court; `?reduce=1` tries reduced motion and `?autostart=` (the look tools) starts a match.
 
-Graphics (Settings, laptop only): Standard or High. High adds glow, a colour grade, finer shadows and a bigger crowd; switch back if play stutters. A phone has no switch: it starts on Standard and drops to Low by itself if frames stay above 20 ms for 4 seconds.
+Graphics (Settings): Low, Standard or High on every device. A laptop starts on High and a phone on Standard; if frames stay above 20 ms the default steps down one tier until the page is reloaded. A tier you choose is kept. `?fps=1` shows frame time, tier and pixel ratio.
 
 On Standard and Pro the computer learns where you aim (singles). Commentary (Settings: Off, Key moments, Full) puts a caller line and an analyst line on screen; Key moments is the default and no line repeats within a set. Easy also shows a short hint now and then (serve, move to the marker, lob, hold for power, aim); the menu setting "Hints" turns them off. Aids: a gold marker where the ball will first bounce (Easy: until it bounces; Standard: briefly), a ring that closes on the ball at the moment to swing (Easy, Standard), and a word after each swing (all levels): Perfect, Good, Early, Late, Stretched, Cramped. Pro shows only the word.
 

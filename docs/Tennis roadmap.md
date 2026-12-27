@@ -4,42 +4,18 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Goal (Sego, Dec 23, 2026):** bring tennis to cricket's standard ("flagship"), full parity, phone and laptop equally, CC0 assets allowed, applying what golf taught. One slice per session, one branch per slice, wait for all CI checks, merge with `gh pr merge N --merge`. Play before presentation: do not start a release until the gate before it passes.
 
-## Flagship freeze scope (Sego, updated Dec 27, 2026; replaces the order in the sections below)
-Tennis is frozen after the work below. Freeze then means bug fixes only. This is the one current order.
+## Freeze (Sego, Dec 27, 2026; replaces the order in the sections below)
+**One item is left, then tennis is frozen: the crosscourt fix.** Freeze means bug fixes only.
 
-**Goal of the visual upgrade:** clear figures and nothing covering play. Tennis's figures and venues were far behind cricket's, and tennis shows its players larger, so figure detail and contrast matter most. Compare with cricket on its live site only.
+| Order | Work | How |
+| --- | --- | --- |
+| 1 | **Crosscourt fix** (next session): always aiming crosscourt is by far the strongest habit (on Standard it wins 75% of matches against 38% for not aiming: `docs/Slice 4.2 numbers.md`) | **It moves the sim: find the cause, try fixes, take numbers to Sego, wait for the choice**, then re-record the fingerprints and balance baselines, release and freeze |
 
-**Done:** 4.3 career season (0.21.0); visual pass 1, title screen, crowd, light, bigger players (0.22.0); pass 2, players up close (0.23.0); pass 3, court and courtside (0.24.0); pass 4, each venue's own character (0.25.0); the commentary card off the court (0.24.3, 0.25.0) and the coach hint off the near player (0.25.1); pass D's framing half, a taller court on an upright phone (0.26.0); player cards in match setup (0.27.0); pass C, second kits and a silhouette crowd in darker stands (0.28.0, Sego's choice over a muted crowd).
+**Done:** 4.3 career season (0.21.0); visual passes 1 to 4 (0.22.0 to 0.25.0); the commentary card and coach hint off the players (0.24.3 to 0.25.1); a taller court on an upright phone (0.26.0); player cards (0.27.0); second kits (0.28.0); a rig sample behind `?rig=new` (0.28.1); phones on Standard with a frame watch (0.29.0); after Sego's play test, the TV camera, the colour crowd back and Graphics on every device (0.30.0).
 
-**Next, one PR each, in this order.** Letters are the names in Sego's Dec 27 brief.
+**Dropped at the freeze (backlog, not planned):** the light pass (B), the surroundings pass (E), the rest of the player rig (F1 to F4, engine; the sample stays behind `?rig=new`), better swings and footwork (D), distinct computer styles (4.2b), net tape flicker, map pins, skylines and new backdrops, the winners target, the lob. A real-iPhone frame-time budget and a playtest with friends were never done.
 
-| Order | Pass | Work | What is known |
-| --- | --- | --- | --- |
-| 2 | F0, rig sample (built, 0.28.1: `?rig=new`; waiting for Sego) | One player with a new body, beside today's in the same frames (see "Player rig upgrade" below). **Sego judges it:** if clearly better, the rig and swings come next (3 and 4); if not, sharpness and light do, and the rig is dropped or rethought | Sego, Dec 27, 2026: moved up so the largest change is tried early |
-| 3 | F1 to F4, player rig | A better player body in the shared engine, so later sports games get it too (see "Player rig upgrade" below). Steps F1 to F4, only if the sample is preferred | Today: about 800 lines in the engine's `figure/rig.js`, bodies built from separate rigid shapes |
-| 4 | D, motion | Better swings and footwork, view only | Frames or a short clip to Sego before building it out |
-| 5 | A, sharpness (built, 0.29.0; Sego to read frame times with `?fps=1`) | Phones start on Standard (pixel ratio 2, shadows, fine faces) and drop to Low with the engine's autoStep if frames stay slow (handle boot-only settings; `?quality=` overrides). Laptops stay on Standard. Measure High on Retina, then sharpen it within budget or say so in the Graphics setting. Frame times in a debug overlay | Sego reads frame times on their iPhone |
-| 6 | B, light | `makeSkyEnv` environment lighting per venue and time of day (confirm which materials respond); rebalance exposure; Low stays as cheap | Standard looked darker than Low in emulated phone shots |
-| 7 | E, surroundings | A more polished court, stadium and backdrops, at every venue. The players stay on our own rigs | Sego, Dec 27, 2026 (reopens backdrops). The match camera shows little beyond the stands (checked at Melbourne, Paris, Rio, Rome), so first frame where the backdrop can be seen: menu, title sweep, replays. Do not thin the stands; keep the camera on the court |
-| 8 | | README screenshots and link preview picture, from the finished look | |
-| 9 | | Crosscourt fix: aiming crosscourt is much the strongest habit (`docs/Slice 4.2 numbers.md`) | **Moves the sim: numbers to Sego first, then wait** |
-
-### Player rig upgrade (pass F, Sego, Dec 27, 2026)
-The player is the most visible figure in any game. The work goes in `prime-time-engine`, not in tennis, and stays our own rig (no third-party models).
-
-| Step | Work |
-| --- | --- |
-| F0 | A sample: one player, new body, shown beside today's in the same frames, phone and laptop. Go on only if Sego prefers it |
-| F1 | One smooth body that bends at shoulders, elbows, hips and knees, with better proportions (no visible joins) |
-| F2 | Head, face, hair and hands |
-| F3 | Kit that moves with the body (shirt, shorts, skirt, shoes) and shading that suits it |
-| F4 | Engine tag, bump tennis's pin, then pass D builds swings and footwork on it |
-
-Rules: opt-in (a new `build` value), so cricket and golf look the same until they choose it; the same pose inputs (hands and feet on their targets), so no sim or fingerprint moves; keep the low and minimal detail levels and measure frame time on a phone; engine tests with each step.
-
-**Rules for each pass:** before and after frames from the same moments, phone and laptop, several venues; tests, balance, smoke and mobile checks; no sim change; merge once CI is green; then stop until Sego has checked it on their iPhone.
-
-Not in scope: 4.2b (styles that show), net tape flicker, map pins, winners target, the lob. Sego's hand play (and a new player, when one is found) is still the last flagship test.
+Why the visual work stopped: the passes gave smaller gains in the match view than Sego expected, and players and shadows remain well behind cricket and golf.
 
 ## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
 **Done (Dec 26, 2026):** all four fixes below (0.16.1, 0.16.2, 0.16.4, 0.17.0). They were fixes from Sego's iPhone Safari play of v0.15.0, one branch each:

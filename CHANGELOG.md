@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.30.0: a TV camera, the colour crowd back, Graphics on phones (Dec 27, 2026)
+From Sego's play test of 0.29.0. View and menu only; no sim change.
+- **Broadcast camera:** lower and closer (10.5 m high, before 17 m), with room above the far end for the stands, crowd and scoreboard, like the README pictures. On an upright phone it looks down at 30 degrees (before, 35).
+- **Crowd:** the colourful, lit crowd and stands from before 0.28.0 replace the dark silhouettes. Second kits stay.
+- **Graphics:** Settings offers Low, Standard and High on every device, phones included. A laptop now starts on **High**, a phone on Standard. The default steps down one tier if frames stay slow; a chosen tier is never changed. The setting is saved afresh, so an earlier choice has to be made again.
+- **Pictures:** new README screenshots and link preview.
+- **Plan:** the crosscourt fix is the one item left before tennis is frozen; the light, surroundings, rig and motion passes are dropped to the backlog.
+- **Trade-offs:** the far player is about a quarter smaller, and on an upright phone the court fills about a third of the height (before, 42%). The crowd costs about 1.5 ms more of a laptop frame, and High more than Standard.
+- **Not improved:** the player models and the look of their shadows.
+- **Not verified:** real iPhone frame rate and heat, above all on High; laptops slower than an Apple M2.
+
 ## 0.29.0: phones start on the sharper setting (Dec 27, 2026)
 Visual pass A. View only; no sim change (fingerprints as before). Laptops look as before.
 - **Phones start on Standard**, not Low: 2 pixels per point instead of 1.5, real sun shadows, fine faces, fingers, wristbands and shirt lettering, and a fuller crowd.
