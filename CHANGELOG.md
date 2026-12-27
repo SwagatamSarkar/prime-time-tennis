@@ -7,6 +7,7 @@ Visual pass 4 of 4. View only; no sim change (fingerprints and determinism as be
 - **Banners** with the venue's short name in the corners.
 - **Time of day:** day is brighter, dusk warmer with longer shadows, night a cooler floodlit white.
 - **Title screen:** the point banner and serve-speed tag no longer print over it.
+- **Commentary card at 1024x768** (and other screens 3:2 or squarer): it starts higher and is set smaller. With wider fonts (Linux) it reached the near half of the court, which also held back the 0.24.3 deploy.
 - **Measured** (Apple M2, 1280x720, median frame, live 0.23.0 to this): low 3.8 to 3.6 ms, standard 6.4 to 6.4 ms, High 8.4 to 8.3 ms.
 - **Not verified:** phone frame rate and real iPhone Safari; the sliding ribbon in motion.
 

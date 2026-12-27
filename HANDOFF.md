@@ -8,6 +8,8 @@ Last updated Dec 26, 2026, after 0.25.0 (visual passes 1 to 4). Read this, then 
 3. **Ask Sego:** at 1280x720 the coach hint (`#coach`, Easy and Standard) sits over the near player's body. Found while fixing the card; not changed. Move it the same way?
 4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo); show Sego if not yet seen.
 
+**Dec 27, 2026 (replaces the order in items 2 and 4 above):** follow "Passes after 0.25.0" in the roadmap, portrait first, then kit contrast. Stop after each pass for Sego's iPhone check. Merge each PR once its checks are green, and give Sego a handoff prompt when a fresh context is due.
+
 **Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego asked for the Grand Slam tour to have its own home tile again: done in 0.24.2 (`feat/slam-tile`, its own saved season under `tennis-slams`).
 
 ## Where things stand

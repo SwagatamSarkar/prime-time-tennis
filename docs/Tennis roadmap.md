@@ -25,6 +25,19 @@ Sego: tennis's figures and venues are far behind cricket's, and cricket took man
 | 4 | Each venue's own character: roofs, floodlights, colour and time of day | 0.25.0 |
 | after 4 | New README screenshots and link preview picture, from the finished look (Sego) | |
 
+### Passes after 0.25.0 (Sego, Dec 27, 2026)
+One PR each, in this order. For each: before and after frames from the same moments, phone and laptop, several venues; tests, balance, smoke and mobile checks; then stop until Sego has checked it on their iPhone. View only, no sim change.
+
+| Order | Work |
+| --- | --- |
+| 1 | Portrait phone: stop wasting the space behind the controls (about the bottom 40%). Enlarge or lower the court view; no zoom during a point |
+| 2 | Contrast: kits that stand out from each surface (blue on Melbourne's blue is the worst seen), white kit against white lines; mute the crowd and fade the upper rows into shade without thinning stands; check the ball is easy to follow |
+| 3 | Sharpness: phones start on Standard and drop to Low with the engine's autoStep if frames stay slow (handle boot-only settings; `?quality=` overrides); laptops stay on Standard; measure High on Retina; frame times in a debug overlay |
+| 4 | Light: `makeSkyEnv` environment lighting per venue and time of day; rebalance exposure (Standard looked darker than Low on phone); Low stays as cheap |
+| 5 | Motion: better swings and footwork (frames or a clip first) |
+
+After the last pass: README screenshots and link preview. The crosscourt fix stays separate (numbers first).
+
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, winners target, the lob. Sego's hand play (and a new player, when one is found) is still the last flagship test.
 
 ## Order from Dec 26, 2026 (Sego; replaces the order within release 4 below)
