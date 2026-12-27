@@ -1,11 +1,12 @@
-// Which graphics tier runs (step H, 3.8; pass A). Pure. A phone starts on Standard and drops to Low if frames stay slow; an Xbox stays on Low; a laptop runs
-// Standard unless High was chosen in Settings. `?quality=` beats all of it (the look tools and testing use it).
+// Which graphics tier runs. Pure. By default a laptop runs High and a phone Standard, and either steps down once if frames stay slow (High to
+// Standard, Standard to Low); an Xbox starts on Low. A tier chosen in Settings is kept as chosen, and `?quality=` beats everything.
 import { normalizeTier, autoStep, newAutoState, smooth } from '@prime-time/engine/render/quality.js';
 
-export const GRAPHICS = [['standard', 'Standard'], ['high', 'High']];
-export const tierFor = ({ url, saved, phone, xbox = false, slow = false }) => (url ? normalizeTier(url) : xbox || (phone && slow) ? 'low' : !phone && saved === 'high' ? 'high' : 'standard');
-/** Is the Graphics switch offered? Not on a phone, and not while the address bar fixes the tier. */
-export const canChooseGraphics = ({ url, phone }) => !url && !phone;
+export const GRAPHICS = [['low', 'Low'], ['standard', 'Standard'], ['high', 'High']];
+const isTier = (v) => GRAPHICS.some(([id]) => id === v);
+export const tierFor = ({ url, chosen, phone, xbox = false, slow = false }) => (url ? normalizeTier(url) : isTier(chosen) ? chosen : xbox ? 'low' : phone ? (slow ? 'low' : 'standard') : slow ? 'standard' : 'high');
+/** Is the Graphics switch offered? Not while the address bar fixes the tier. */
+export const canChooseGraphics = ({ url }) => !url;
 /** The sun's shadow map per tier: High is twice as fine each way, with a wider soft edge. */
 export const sunShadowFor = (tier) => (tier === 'high' ? { w: 2048, h: 4096, radius: 4 } : { w: 1024, h: 2048, radius: 2.5 });
 /** High's grade and vignette darken stands and corners (they are the engine's, tuned for a cricket ground), so the exposure is lifted to keep the picture as bright. */
@@ -18,8 +19,8 @@ export const STALL_MS = 250;
 /** The first seconds of play after a scene is built compile shaders and upload textures: they are left out too. */
 export const WARMUP_S = 3;
 /**
- * A phone's frame watch (pass A). `step(ms)` takes one frame of play and returns true, once, when the smoothed frame time has stayed above the engine's
- * limit (20 ms for 4 s): time to drop to Low. It never raises the tier again. `rest()` starts the warm-up over (after a scene is built).
+ * The frame watch (pass A). `step(ms)` takes one frame of play and returns true, once, when the smoothed frame time has stayed above the engine's
+ * limit (20 ms for 4 s): time to step down a tier. It never raises the tier again. `rest()` starts the warm-up over (after a scene is built).
  */
 export function makeFrameWatch() {
   let avg = 1000 / 60, warm = 0, state = newAutoState(), done = false;

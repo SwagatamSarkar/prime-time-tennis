@@ -1,19 +1,19 @@
-# Prime Time Tennis v0.29.0
+# Prime Time Tennis v0.30.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-It opens on a title screen over a match in play. A flagship upgrade is under way: play, the broadcast layer and the career season are built; more visual passes and better movement are still to come (`docs/Tennis roadmap.md`). Screenshots are from Dec 24 and 26, 2026.
+It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. One balance fix is left (aiming crosscourt pays too well), after which the game is frozen to bug fixes. Screenshots are from v0.30.0.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: Quick match, setup, career, daily, watch, settings and help over the live venue"></td>
-<td width="50%"><img src="docs/screenshots/night-newyork.jpg" alt="A night match at the New York Open from the Gameplay camera, with the score bug and the win probability bar"></td>
+<td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: tutorial, quick match, setup, career, daily, watch and settings over the live venue"></td>
+<td width="50%"><img src="docs/screenshots/night-newyork.jpg" alt="A night match at the New York Open from the TV camera, with the crowd, scoreboard and score bug"></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Gameplay camera on grass at London, with the worn baseline and the score bug"></td>
-<td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Gameplay camera on clay at the Paris Open, with the serve speed tag and the score bug"></td>
+<td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Grass at London from the TV camera, with the worn court and full stands"></td>
+<td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Clay at the Paris Open from the TV camera, with a line-call mark and commentary"></td>
 </tr>
 </table>
 
@@ -87,12 +87,12 @@ Twenty venues in real cities, with invented tournament and arena names. All of t
 The venue picker has surface filters and a world map. Each venue has its own skyline, stand colours and sound, with full stands around the court; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
-- **Broadcast camera:** one still, raised camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. It is framed on the court and does not zoom during a point. A phone held upright looks from a little higher, so the court fills more of the screen. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
+- **Broadcast camera:** one still TV view from behind your end, low enough to show the far stand, the crowd and the scoreboard, with both players, the net and both baselines in frame at every screen shape. It does not zoom during a point. A phone held upright looks from a little higher, with the court just above the controls.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and line-call reviews. No cutscenes: the menu sits over a still court, a name card shows for the first serve, ends change at once and the result card comes straight up.
 - **Kits:** each player has a second shirt and wears it where their own would blend into the court or look like the opponent's. London's whites are unchanged.
-- **Crowd and signatures:** silhouettes in dark stands, who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
+- **Crowd and signatures:** a colourful crowd, who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
-- **Graphics:** a laptop runs Standard and can switch to **High** in Settings: bloom and a colour grade, a finer sun shadow, a shadow under the net, floodlight glow and faint light cones when the lights are on, and a bigger crowd. High needs more of the graphics chip (about 14 ms a frame against 8 to 10 on an Apple M2 laptop) and its picture is a little softer on a Retina screen; go back to Standard if play stutters. A phone starts on Standard and drops to Low for the rest of the visit if frames stay slow.
+- **Graphics:** Low, Standard or **High** in Settings, on every device. A laptop starts on High (bloom and a colour grade, finer sun shadows, a shadow under the net, floodlight glow and a bigger crowd), a phone on Standard, and either steps down once if frames stay slow. A choice made in Settings is kept.
 
 ### Made from code
 - The venues, skylines, players and officials are drawn in code. The only third-party assets are two CC0 grain textures and the CC0 sound recordings (`public/assets/CREDITS.md`).
