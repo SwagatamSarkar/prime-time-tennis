@@ -20,8 +20,8 @@ Sego: tennis's figures and venues are far behind cricket's, and cricket took man
 | Pass | Work | Status |
 | --- | --- | --- |
 | 1 | Title screen, rounded crowd and gangways, stronger light, bigger players | 0.22.0 |
-| 2 | Players up close: limb shapes and joints (engine figure rig), shorts, head, face and hair, kit, racket | next |
-| 3 | Court and courtside: surface texture, net, officials and furniture, screens and boards | |
+| 2 | Players up close: limb shapes and joints (engine figure rig), shorts, head, face and hair, kit, racket | 0.23.0 |
+| 3 | Court and courtside: surface texture, net, officials and furniture, screens and boards | next |
 | 4 | Each venue's own character: roofs, floodlights, colour and time of day | |
 | after 4 | New README screenshots and link preview picture, from the finished look (Sego) | |
 

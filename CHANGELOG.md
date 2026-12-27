@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.0: players up close (Dec 26, 2026)
+Visual pass 2 of 4. View only; no sim change (fingerprints as before). Engine v0.19.2.
+- **Players** have a shaped chest and waist, shorts and short sleeves that stand off the legs and arms, a jaw, fuller hair and rounded shoes (the engine's new `build: 'athletic'`). Officials and ball kids are as before.
+- **Rackets** have a thicker frame and grip and clearer strings, so they read from the match camera.
+- **Measured** (Apple M2, 1280x720, median frame): no change from 0.22.0 beyond 0.2 ms.
+- **Not verified:** phone frame rate and real iPhone Safari; a skirted player close up; how the new kit moves in replays.
+
 ## 0.22.0: a title screen, a better crowd, stronger light, bigger players (Dec 26, 2026)
 Visual pass 1 of 4 (`docs/Tennis roadmap.md`, "Visual passes"). View only; no sim change (fingerprints and determinism as before).
 - **Title screen** over a match in play, with the camera sweeping the stadium. Any key, click, tap or pad button opens the menu. Not shown for shared-match links or with `?nosplash=1`.
