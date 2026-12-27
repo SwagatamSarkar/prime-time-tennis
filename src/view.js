@@ -105,6 +105,22 @@ function seatTexture(venue) {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // ------------------------------------------------------------ the bowl
+/**
+ * Pass C: the stands and crowd fall into shade with height, so the eye stays on the court. `base` is the brightness at the foot of the
+ * bowl, `top` at the back. Wraps a material's own shader changes; `yOf` is the height to shade by.
+ */
+export const BOWL_SHADE = { shade: [1.0, 0.42], silhouette: [0.6, 0.28] };
+function shaded(mat, shade, yOf = 'transformed.y') {
+  const own = mat.onBeforeCompile, uShade = { value: new THREE.Vector2(...shade) };
+  mat.onBeforeCompile = (sh, r) => {
+    own.call(mat, sh, r); sh.uniforms.uShade = uShade;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uShade; varying float vShade;')
+      .replace('#include <project_vertex>', `vShade = mix(uShade.x, uShade.y, smoothstep(3.0, 12.0, ${yOf}));\n#include <project_vertex>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShade;').replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb *= vShade;');
+  };
+  const key = `${own.toString().length}:${yOf}`; mat.customProgramCacheKey = () => key;
+  return mat;
+}
 /** Points round a rounded rectangle with half-axes A, B; returns arrays with arc length so seats can be spaced evenly. */
 function ring(A, B, n = 360) {
   const e = 2 / STAND.exp, pts = [];
@@ -127,10 +143,11 @@ const lift = (r, y) => r.pts.map((p) => [p[0], y, p[1]]);
 export function tiersFor(venue) { return venue.capacity > 0.95 ? 3 : 2; }
 export function tierGeom(k) { const S = STAND, off = k * (S.run + S.walk), y = S.y0 + k * (S.rise + S.bump); return { off, y, A: S.A0 + off, B: S.B0 + off, A1: S.A0 + off + S.run, B1: S.B0 + off + S.run, y1: y + S.rise }; }
 
-function buildStands(venue) {
+function buildStands(venue, shade) {
   const grp = new THREE.Group(), S = STAND, n = tiersFor(venue), L = venue.look;
   const seatMat = new THREE.MeshLambertMaterial({ map: seatTexture(venue), side: THREE.DoubleSide }), conc = new THREE.MeshLambertMaterial({ color: L.stand, side: THREE.DoubleSide }), dark = new THREE.MeshLambertMaterial({ color: mixHex(L.stand, 0x000000, 0.35), side: THREE.DoubleSide });
   const trim = new THREE.MeshLambertMaterial({ color: L.trim, side: THREE.DoubleSide });
+  for (const m of [seatMat, conc, dark, trim]) shaded(m, shade);
   for (let k = 0; k < n; k++) {
     const t = tierGeom(k), a = ring(t.A, t.B, 240), b = ring(t.A1, t.B1, 240), nx = k + 1 < n ? tierGeom(k + 1) : null, front = ring(t.A, t.B, 240);
     const seats = strip(lift(a, t.y), lift(b, t.y1), 22); grp.add(new THREE.Mesh(seats, seatMat));
@@ -150,8 +167,8 @@ function buildStands(venue) {
 const AISLES = 20;
 const inAisle = (a) => { const u = ((a / TAU) * AISLES % 1 + 1) % 1; return u < 0.075; };
 /** Stair gangways up each tier, where `inAisle` leaves no seats. */
-function buildAisles(venue) {
-  const S = STAND, pos = [], mat = new THREE.MeshLambertMaterial({ color: mixHex(venue.look.stand, 0xffffff, 0.3), side: THREE.DoubleSide });
+function buildAisles(venue, shade) {
+  const S = STAND, pos = [], mat = shaded(new THREE.MeshLambertMaterial({ color: mixHex(venue.look.stand, 0xffffff, 0.3), side: THREE.DoubleSide }), shade);
   for (let k = 0; k < tiersFor(venue); k++) {
     const t = tierGeom(k), steps = S.rows;
     for (let r = 0; r < steps; r++) {
@@ -168,10 +185,10 @@ function buildAisles(venue) {
 }
 
 const CROWD_COUNT = { low: 1600, standard: 5200, high: 9000 };
-function crowdMaterial(uni) {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+function crowdMaterial(uni, flat) {
+  const mat = flat ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uStand = uni.uStand; sh.uniforms.uClap = uni.uClap; sh.uniforms.uHush = uni.uHush; sh.uniforms.uSimple = uni.uSimple; sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave; sh.uniforms.uHide = uni.uHide;
+    sh.uniforms.uStand = uni.uStand; sh.uniforms.uClap = uni.uClap; sh.uniforms.uHush = uni.uHush; sh.uniforms.uSimple = uni.uSimple; sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave; sh.uniforms.uHide = uni.uHide; sh.uniforms.uSil = { value: flat ? 1 : 0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; attribute float aHair; attribute float aPart; uniform vec3 uStand; uniform float uClap; uniform float uHush; uniform float uSimple; uniform vec3 uMood; uniform float uTime; uniform float uWave; uniform float uHide; varying vec3 vHair; varying float vPart;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // slice 2.2: a head's top is hair (five colours, by seat); the lower third of a body is darker (trousers)
@@ -195,12 +212,13 @@ function crowdMaterial(uni) {
         else if (position.y > 0.3) { transformed.y += st * 0.34; transformed.z += 0.07 * uHush; }
         transformed.y += (position.y > 0.5 ? 1.0 : 0.35) * (up * (1.0 - 0.85 * uHush) * (1.0 - 0.5 * st) + down + wave);
         if (distance(instanceMatrix[3].xyz, cameraPosition) < uHide) transformed = vec3(0.0);   // a seat this close to the camera is not drawn`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHair; varying float vPart;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb = vPart > 0.5 ? vHair : (vPart < -0.5 ? diffuseColor.rgb * 0.42 : diffuseColor.rgb);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSil; varying vec3 vHair; varying float vPart;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb = uSil > 0.5 ? diffuseColor.rgb : vPart > 0.5 ? vHair : (vPart < -0.5 ? diffuseColor.rgb * 0.42 : diffuseColor.rgb);');
   };
   return mat;
 }
-function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
+function buildCrowd(venue, tier, aId, bId, homeId, rnd, style) {
+  const flat = style === 'silhouette', shade = BOWL_SHADE[style];
   const S = STAND, tiers = tiersFor(venue), per = (CROWD_COUNT[tier] || 5200) * venue.capacity, seats = [];
   for (let k = 0; k < tiers; k++) {
     const t = tierGeom(k);
@@ -216,12 +234,13 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
   const torsoG = new THREE.LatheGeometry([[0, 0.3], [0.15, 0.32], [0.14, 0.46], [0.2, 0.66], [0.19, 0.73], [0.07, 0.79], [0, 0.8]].map(([x, y]) => new THREE.Vector2(x, y)), sides).scale(1.12, 1, 0.74);
   const limbG = (r, len) => new THREE.CylinderGeometry(r, r * 0.82, len + 1.4 * r, lite ? 4 : 5);   // closed cylinders: a capsule cost three times the triangles
   const body = mergeGeometries([part(torsoG, 0),
-    ...[-1, 1].map((s) => part(limbG(0.085, 0.3).rotateX(Math.PI / 2).translate(s * 0.1, 0.27, 0.15), 2)), ...[-1, 1].map((s) => part(limbG(0.07, 0.2).translate(s * 0.1, 0.12, 0.36), 2)),
+    ...(flat ? [] : [-1, 1]).map((s) => part(limbG(0.085, 0.3).rotateX(Math.PI / 2).translate(s * 0.1, 0.27, 0.15), 2)), ...(flat ? [] : [-1, 1]).map((s) => part(limbG(0.07, 0.2).translate(s * 0.1, 0.12, 0.36), 2)),
     ...[-1, 1].map((s) => part(limbG(0.052, 0.3).rotateZ(s * 0.14).translate(s * 0.245, 0.53, 0.03), 1))]);
   const head = part(new THREE.SphereGeometry(0.135, lite ? 6 : 7, lite ? 5 : 6).scale(0.94, 1.1, 1).translate(0, 0.93, 0), 0);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n), hair = new Float32Array(n);
   const uni = { uStand: { value: new THREE.Vector3() }, uClap: { value: 0 }, uHush: { value: 0 }, uSimple: { value: tier === 'low' ? 1 : 0 }, uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 }, uHide: { value: 0 } };
-  const mesh = new THREE.InstancedMesh(body, crowdMaterial(uni), n), heads = new THREE.InstancedMesh(head, crowdMaterial(uni), n);
+  const mat = () => shaded(crowdMaterial(uni, flat), flat ? [1, 0.6] : shade, 'instanceMatrix[3].y');
+  const mesh = new THREE.InstancedMesh(body, mat(), n), heads = new THREE.InstancedMesh(head, mat(), n);
   const split = splitFor({ homeId, aId, bId }), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const neutrals = [0xe9e7e2, 0xd8d5ce, 0xf4f2ec, 0x9aa4b0, 0x56657a, 0x2c3442, 0x1d2129, 0xc3ad8c, 0x8d5f58, 0x6f8577], skins = [0xf3cfb0, 0xe0b48a, 0xc08a5e, 0x8c5a3a, 0x5e3b28];
   const sideCols = [[0xc4553a, 0xd9b45a], [0x3d67ad, 0xe6e6e6]];
@@ -231,7 +250,10 @@ function buildCrowd(venue, tier, aId, bId, homeId, rnd) {
     q.setFromAxisAngle(up, Math.atan2(-x, -z)); pos.set(x, y + 0.02, z); tmp.compose(pos, q, sc); mesh.setMatrixAt(i, tmp); heads.setMatrixAt(i, tmp);
     const sd = sideOf(rnd(), split); side[i] = sd; phase[i] = rnd() * TAU; ang[i] = a; hair[i] = Math.min(4, Math.floor(rnd() ** 1.6 * 5));
     if (sd === 1 && rnd() < 0.6) c.setHex(rnd() < 0.6 ? sideCols[0][0] : sideCols[0][1]); else if (sd === 2 && rnd() < 0.6) c.setHex(rnd() < 0.6 ? sideCols[1][0] : sideCols[1][1]); else c.setHex(neutrals[(rnd() * neutrals.length) | 0]);
-    c.offsetHSL(0, 0, (rnd() - 0.5) * 0.1); mesh.setColorAt(i, c); heads.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0]));
+    // pass C: the crowd is muted toward the venue's own stand colour, so no shirt competes with the players, the lines or the ball
+    c.offsetHSL(0, 0, (rnd() - 0.5) * 0.1); const skin = skins[(rnd() * skins.length) | 0];
+    if (flat) { c.setHex(mixHex(mixHex(c.getHex(), venue.look.stand, 0.8), 0x05070c, 0.72)); mesh.setColorAt(i, c); heads.setColorAt(i, c); continue; }
+    mesh.setColorAt(i, c.setHex(mixHex(mixHex(c.getHex(), venue.look.stand, 0.4), 0x0a0c12, 0.18))); heads.setColorAt(i, c.setHex(mixHex(skin, 0x2a2024, 0.28)));
   }
   for (const [geo] of [[body], [head]]) { geo.setAttribute('aHair', new THREE.InstancedBufferAttribute(hair, 1)); geo.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1)); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1)); geo.setAttribute('aAng', new THREE.InstancedBufferAttribute(ang, 1)); }
   mesh.frustumCulled = false; heads.frustumCulled = false;
@@ -458,16 +480,16 @@ function groundMaterial(tex, surface) {
 /**
  * Build the whole arena. `opts`: { tier, time, weather, aId, bId, homeId, seed }. Returns { group, look, crowd, fx, roof, rain, board, step(now, mood, wave), setWeather, dispose }.
  */
-export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut } = {}) {
+export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut, crowdStyle = 'shade' } = {}) {
   const shut = roofShut ?? (!!venue.roof && (!!venue.indoor || weather === 'rain')), base = lookFor(time, weather, shut, !!venue.indoor);
   // Melbourne's evening session: on a clear night the last of the sunset still sits along the horizon
   const look = venue.signature === 'evening' && time === 'night' && weather === 'clear' ? { ...base, mid: 0x1b1f48, horizon: 0x8a4058, fog: 0x2c1e34 } : base, grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
   const tex = new THREE.CanvasTexture(paintCourt(venue, tier === 'low' ? 8 : tier === 'high' ? 16 : 12, weather === 'rain' && !shut)); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), groundMaterial(tex, venue.surface)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   const clocks = buildClocks(venue);
-  grp.add(buildLines(venue, weather === 'rain' && !shut), buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), clocks.group, buildStands(venue), buildFurniture(venue), buildLights(venue, look, tier));
+  grp.add(buildLines(venue, weather === 'rain' && !shut), buildNet(venue, tier === 'high' && time !== 'day'), buildBoards(venue), clocks.group, buildStands(venue, BOWL_SHADE[crowdStyle]), buildFurniture(venue), buildLights(venue, look, tier));
   if (tier === 'high') grp.add(netShade());
-  const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd); grp.add(crowd.mesh, crowd.heads, buildAisles(venue));
+  const crowd = buildCrowd(venue, tier, aId, bId, homeId, rnd, crowdStyle); grp.add(crowd.mesh, crowd.heads, buildAisles(venue, BOWL_SHADE[crowdStyle]));
   if (look.lights > 0 || shut) grp.add(buildFlashes(venue, tier, look, forkRng(seed, 'flash:' + venue.id), crowd.uni.uTime));
   const last = tierGeom(tiersFor(venue) - 1), lip = { A: last.A1 + 3.4, B: last.B1 + 3.4, y: last.y1 + 4.4 };
   const around = (A, B, n) => { const r = ring(A, B, 240); return Array.from({ length: n }, (_, i) => atLen(r, (i + 0.5) / n * r.len)); };

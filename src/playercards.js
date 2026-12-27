@@ -1,5 +1,6 @@
 // Player cards for match setup: a tab for each place on court, then a card for each player, men and women apart.
 // Pure HTML strings (no DOM), so they are tested in node. A tap is a data-k / data-v button, read by the menu.
+import { dressedFor, kitAt } from './kits.js';
 import { SKIN, STYLES, playerById, drawOf, statLine, ratingsOn } from './roster.js';
 
 export const SLOTS = ['you', 'opp', 'partner', 'opp2'];
@@ -48,30 +49,38 @@ export function portraitSvg(p) {
     + '<path d="M26 26.500h3M35 26.500h3" stroke="#1a1410" stroke-width="1.8" stroke-linecap="round"/><path d="M29 33q3 1.6 6 0" fill="none" stroke="#00000066" stroke-width="1.2" stroke-linecap="round"/></svg>';
 }
 
-function tabHtml(slot, active, ids, mode) {
-  const p = playerById(ids[slot]);
+function tabHtml(slot, active, ids, mode, wear) {
+  const p = wear(playerById(ids[slot]), slot);
   return `<button type="button" class="pslot" data-k="slot" data-v="${slot}" aria-pressed="${slot === active}">${portraitSvg(p)}<span><small>${slotLabel(slot, mode)}</small><b>${esc(surname(p))}</b></span></button>`;
 }
 
-function cardHtml(p, slot, ids, slots, mode) {
+function cardHtml(p, slot, ids, slots, mode, shown = p) {
   const holder = slots.find((s) => ids[s] === p.id), off = BLOCKED_BY[slot].some((s) => ids[s] === p.id);
   const tag = holder ? `<i class="${holder === slot ? 'on' : ''}">${tagText(holder, mode)}</i>` : '';
-  return `<button type="button" class="pc" data-k="${slot}" data-v="${p.id}" aria-pressed="${holder === slot}"${off ? ' disabled' : ''} aria-label="${esc(p.name)}, ${p.cc}, number ${p.rank}${holder ? `, ${slotLabel(holder, mode)}` : ''}" style="--kit:${hex(p.look.kit)}">${tag}${portraitSvg(p)}<b>${esc(surname(p))}</b><span>${p.cc} · No. ${p.rank}</span></button>`;
+  return `<button type="button" class="pc" data-k="${slot}" data-v="${p.id}" aria-pressed="${holder === slot}"${off ? ' disabled' : ''} aria-label="${esc(p.name)}, ${p.cc}, number ${p.rank}${holder ? `, ${slotLabel(holder, mode)}` : ''}" style="--kit:${hex(shown.look.kit)}">${tag}${portraitSvg(shown)}<b>${esc(surname(p))}</b><span>${p.cc} · No. ${p.rank}</span></button>`;
 }
 
 /** What the player in the open place brings to this surface. */
-function detailHtml(p, surface) {
+function detailHtml(p, surface, shown = p) {
   const r = ratingsOn(p, surface);
   const bars = RATINGS.map(([k, label]) => `<span>${label}<u><s style="width:${Math.round(r[k] * 100)}%"></s></u><em>${Math.round(r[k] * 100)}</em></span>`).join('');
-  return `<div id="pdetail" style="--kit:${hex(p.look.kit)}"><b>${esc(p.name)}</b><span class="line">${esc(statLine(p))}</span><span class="line">${esc(p.tag)}</span><div class="bars">${bars}</div><span class="line">${esc(STYLES[p.style].label)} on ${esc(surface)}: ratings as they play here</span></div>`;
+  return `<div id="pdetail" style="--kit:${hex(shown.look.kit)}"><b>${esc(p.name)}</b><span class="line">${esc(statLine(p))}</span><span class="line">${esc(p.tag)}</span><div class="bars">${bars}</div><span class="line">${esc(STYLES[p.style].label)} on ${esc(surface)}: ratings as they play here</span></div>`;
 }
 
 /** The whole picker. `slot` is the place being filled; one that the match type does not have falls back to you. */
-export function playerPickerHtml({ mode, ids, slot, surface }) {
+export function playerPickerHtml({ mode, ids, slot, surface, venue = null }) {
+  // what each player would wear here: the two teams as dressed for this venue (a doubles partner in their lead's colours), anyone else in their own first choice
+  const teams = venue ? dressedFor(venue, playerById(ids.you), playerById(ids.opp)) : null;
+  const wear = (p, s) => {
+    if (!teams) return p;
+    const lead = s === 'you' || s === 'partner' ? teams[0] : s === 'opp' || s === 'opp2' ? teams[1] : null;
+    const k = lead ? { kit: lead.look.kit, kit2: lead.look.kit2 } : kitAt(p.look, venue);
+    return { ...p, look: { ...p.look, ...k } };
+  };
   const slots = slotsFor(mode), active = slots.includes(slot) ? slot : 'you';
   const partnered = active === 'partner' || active === 'opp2', yourDraw = playerById(ids.you).draw;
   const draws = partnered ? [yourDraw] : ['men', 'women'];   // doubles partners come from your own draw
-  const sections = draws.map((d) => `<div class="pdraw" role="group" aria-label="${DRAW_LABEL[d]}"><span class="lbl">${DRAW_LABEL[d]}</span><div class="pgrid">${drawOf(d).map((p) => cardHtml(p, active, ids, slots, mode)).join('')}</div></div>`).join('');
+  const sections = draws.map((d) => `<div class="pdraw" role="group" aria-label="${DRAW_LABEL[d]}"><span class="lbl">${DRAW_LABEL[d]}</span><div class="pgrid">${drawOf(d).map((p) => cardHtml(p, active, ids, slots, mode, wear(p, slots.find((s) => ids[s] === p.id)))).join('')}</div></div>`).join('');
   const note = partnered ? `<span class="sub">Partners come from the ${yourDraw === 'men' ? 'men' : 'women'}'s draw, like you.</span>` : '';
-  return `<div id="plpick"><span class="lbl">Players</span><div class="pslots" role="group" aria-label="Choose a place to fill">${slots.map((s) => tabHtml(s, active, ids, mode)).join('')}</div>${sections}${note}${detailHtml(playerById(ids[active]), surface)}</div>`;
+  return `<div id="plpick"><span class="lbl">Players</span><div class="pslots" role="group" aria-label="Choose a place to fill">${slots.map((s) => tabHtml(s, active, ids, mode, wear)).join('')}</div>${sections}${note}${detailHtml(playerById(ids[active]), surface, wear(playerById(ids[active]), active))}</div>`;
 }
