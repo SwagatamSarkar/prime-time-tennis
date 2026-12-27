@@ -2,6 +2,13 @@
 
 Last updated Dec 26, 2026, after 0.24.0 (visual passes 1 to 3). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
+## Start here (written Dec 26, 2026, at the context switch)
+1. **0.24.1 (camera on the court)** is in the PR from `fix/court-camera`: merge it once every check is green, delete the branch, tag `v0.24.1` if releases are being tagged, and confirm the live site.
+2. **Visual pass 4** is committed on `feat/visual-pass-4` (pushed, no PR yet) as 0.25.0: `src/character.js`, light by time of day, title banner fix. Merge `main` into it (expect conflicts in the version strings, CHANGELOG and this file), check the frames with the closer camera (the side walls may now sit at the screen edge), then PR and merge. Its higher title sweep was undone, so drop that line from its CHANGELOG entry and from this file.
+3. Then the README screenshots and link preview, then the crosscourt fix (**numbers first, wait for Sego**), then swings and footwork (**frames first**).
+
+**Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego also asked whether the Grand Slam tour is now only inside Career: it is (since 0.21.0); offer its own home tile and wait for the answer.
+
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0), the restored stadium (0.19.0), opponents that learn (0.20.0) and the career season (0.21.0).
 
@@ -23,7 +30,7 @@ Done: 4.2 (0.20.0): the computer learns where you aim (`src/learn.js`, `docs/Sli
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, the winners target, the lob.
 - **Friends' playtest** whenever Sego finds people (none yet, Dec 26, 2026); the guide is `docs/PLAYTEST.md`. Nothing waits on it.
 
-**New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The camera and stands stay: **do not move the camera or thin the stands again.**
+**New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The stands stay: **do not thin them again.** The default camera is framed on the court with no zoom during a point (0.24.1; Sego, Dec 26: "keep it focused on the court").
 
 No new venues; online play stays off.
 

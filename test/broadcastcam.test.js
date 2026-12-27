@@ -34,33 +34,18 @@ test('the lens stays sane and the camera is still', () => {
 });
 
 // Slice follow-up: on a tall phone the serve frame comes in at the sides so the far player is not a speck (Sego, Dec 24, 2026: "could not see opponent in portrait mode")
-import { SEE_SERVE, PORTRAIT } from '../src/broadcastcam.js';
-import { serveShot, Director, SHOTS, chooseShot } from '../src/director.js';
-test('the serve frame on a portrait screen fits its box and shows the far player larger', () => {
-  const height = (f, aspect, z) => { const a = project(f, aspect, [0, 0, z]), b = project(f, aspect, [0, 1.9, z]); return (b[1] - a[1]) / 2; };   // share of the screen height
-  for (const aspect of [0.46, 0.56, 0.75]) {
-    const wide = broadcastFrame(aspect), tight = broadcastFrame(aspect, undefined, SEE_SERVE);
-    for (const sx of [-1, 1]) for (const z of [SEE_SERVE.nearZ, SEE_SERVE.farZ, 0]) for (const y of [0, SEE_SERVE.top]) {
-      const s = project(tight, aspect, [sx * SEE_SERVE.halfX, y, z]);
-      assert.ok(Math.abs(s[0]) <= 1 - 2 * MARGIN.side + 0.02 && s[1] <= 1 - 2 * MARGIN.top + 0.02 && s[1] >= -(1 - 2 * MARGIN.bottom) - 0.02, `aspect ${aspect}: serve box outside the frame`);
-    }
-    assert.ok(height(tight, aspect, -12) > 1.4 * height(wide, aspect, -12), `aspect ${aspect}: the far player should be at least 1.4 times as tall`);
-    assert.deepEqual(tight.pos, wide.pos, 'the camera does not move');
-  }
-});
-test('only a tall screen gets the serve shot, and the lens glides in and out', () => {
-  assert.equal(serveShot(null, 'broadcast', 0.46), 'broadcastServe'); assert.equal(serveShot(null, 'broadcast', PORTRAIT + 0.01), 'broadcast'); assert.equal(serveShot(null, 'broadcast', 16 / 9), 'broadcast');
-  const ctx = { aspect: 0.46, ball: { x: 0, y: 1, z: 0 }, flip: 1, srv: 1, m: null, pl: [] };
-  const d = new Director(); d.cut('broadcast'); d.update(0.016, ctx); const wide = d.hfov;
-  d.cut('broadcastServe', { glide: true }); d.update(0.016, ctx); assert.ok(Math.abs(d.hfov - wide) < 3, 'no snap: it starts from the wide lens');
-  for (let i = 0; i < 120; i++) d.update(0.016, ctx); assert.ok(d.hfov < wide * 0.75, 'it settles on the tighter lens');
-  assert.ok(SHOTS.broadcastServe);
+import { PORTRAIT } from '../src/broadcastcam.js';
+import { serveShot, SHOTS } from '../src/director.js';
+
+test('the serve and the rally share one frame: the lens never zooms during a point', () => {
+  for (const aspect of [0.46, PORTRAIT + 0.01, 16 / 9]) assert.equal(serveShot(null, 'broadcast', aspect), 'broadcast');
+  assert.ok(!SHOTS.broadcastServe);
 });
 
 // Review, Dec 24, 2026: on a tall phone, two large near-stand figures sat behind the stick and buttons
 import { nearSeatsHidden, NEAR_SEATS, POS } from '../src/broadcastcam.js';
 test('a tall screen drops the seats nearest the play camera, and only then', () => {
-  for (const shot of ['broadcast', 'broadcastServe', 'replaySide']) assert.equal(nearSeatsHidden(shot, 0.46), NEAR_SEATS, shot);
+  for (const shot of ['broadcast', 'replaySide']) assert.equal(nearSeatsHidden(shot, 0.46), NEAR_SEATS, shot);
   assert.equal(nearSeatsHidden('broadcast', 16 / 9), 0); assert.equal(nearSeatsHidden('tv', 0.46), 0); assert.equal(nearSeatsHidden('free', 0.46), 0);
   const d = (x, y, z) => Math.hypot(x - POS[0], y - POS[1], z - POS[2]);
   assert.ok(d(0, 1.3, 21.7) < NEAR_SEATS, 'the front row behind the near baseline is hidden');
