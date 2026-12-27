@@ -3,8 +3,10 @@
 Last updated Dec 26, 2026, after 0.25.0 (visual passes 1 to 4). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
-1. 0.24.1 to 0.24.3 and visual pass 4 (0.25.0) are merged; version tags are up to date.
-2. Next: README screenshots and the link preview, then the crosscourt fix (**numbers first, wait for Sego**), then swings and footwork (**frames first**).
+1. 0.24.1 to 0.24.3 and visual pass 4 (0.25.0) are merged; check that the live site shows 0.25.0 and that tag `v0.25.0` is on the merge commit (create it if not).
+2. Next: README screenshots and the link preview (`docs/screenshots/`, `public/og.jpg`), then the crosscourt fix (**numbers first, wait for Sego**), then swings and footwork (**frames first**).
+3. **Ask Sego:** at 1280x720 the coach hint (`#coach`, Easy and Standard) sits over the near player's body. Found while fixing the card; not changed. Move it the same way?
+4. Before and after frames for the card and pass 4 are in `../tennis-before-after/` (outside the repo); show Sego if not yet seen.
 
 **Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego asked for the Grand Slam tour to have its own home tile again: done in 0.24.2 (`feat/slam-tile`, its own saved season under `tennis-slams`).
 
