@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0: kits that stand out; a crowd in silhouette (Dec 27, 2026)
+Visual pass C. View and menu only; no sim change (fingerprints and determinism as before).
+- **Second shirts:** 11 of the 16 players wore a colour close to the court or its surround somewhere (blue on blue, red on clay, green on grass). Each now changes there, and the opponent changes if the two shirts look alike. A test checks every pair at every venue. London's whites are unchanged.
+- **Score bar and player cards** show the shirt actually worn at the venue.
+- **Crowd and stands:** Sego chose silhouettes from frames. The crowd are flat dark shapes (no legs, faces or hair) and the stands are darker, more so higher up. As many people as before, and they still stand, wave and clap. The night venues are nearly black at the top.
+- **In the match view the change is small:** little of the stands shows there. It shows in upright play, replays and the title screen.
+- **Measured** (Apple M2): the crowd took 2.0 to 2.7 ms of a laptop frame and now takes about 0.6 to 1.4 ms; on the phone setting it was about 0.5 ms before and after.
+- **Not verified:** real iPhone Safari; frame rate on a phone; whether the ball is harder to follow against the two players in yellow.
+
 ## 0.27.0: player cards (Dec 27, 2026)
 Sego asked for cards like cricket's. Menu only; no sim change (fingerprints and determinism as before).
 - **Match setup:** the player dropdowns are gone. A tab for each place on court (you and the opponent; in doubles also your partner and the second opponent), then a card for each of the sixteen players, men and women apart.

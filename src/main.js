@@ -156,7 +156,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   if (arena) { scene.remove(arena.group); arena.dispose(); }
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
-  arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed, crowdStyle: params.get('crowd') === 'silhouette' ? 'silhouette' : 'shade' }); scene.add(arena.group);
+  arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
   look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook();
   acts.clear();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
