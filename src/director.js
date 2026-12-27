@@ -16,7 +16,8 @@ const hL = COURT.halfL;
 export const SHOTS = {
   // BROADCAST (the default camera): one still, high camera behind the human's baseline that keeps both players, the net and both baselines in frame
   // at every screen shape (src/broadcastcam.js). It never follows the ball and never cuts away mid-point.
-  broadcast: (c) => broadcastFrame(c.aspect || 16 / 9),
+  // (the tutorial and practice keep a tall screen's picture unshifted: their lesson card sits where the near court would be)
+  broadcast: (c) => { const f = broadcastFrame(c.aspect || 16 / 9); return c.m && c.m.drill ? { ...f, shift: 0 } : f; },
   // CLASSIC: the earlier broadcast camera, high behind one baseline and easing after the ball, with the low serve shot
   tv: (c) => ({ pos: [c.ball.x * 0.1, 17, 40], look: [c.ball.x * 0.28, 0.2, 0 + c.ball.z * 0.03], hfov: 33, ease: [2.2, 3.5, 1.5] }),
   // a gameplay camera: closer and lower behind the human, easier to judge the ball
@@ -44,7 +45,7 @@ export const SHOTS = {
 const topFov = (aspect) => 2 * Math.atan(Math.max(0.42 * aspect, 7.5 / 32)) * 180 / Math.PI;
 
 export class Director {
-  constructor() { this.name = 'tv'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 15.5, 36); this.look = new THREE.Vector3(0, 0.4, -3); this.hfov = 27; this.cuts = 0; this.flip = 1; }
+  constructor() { this.name = 'tv'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 15.5, 36); this.look = new THREE.Vector3(0, 0.4, -3); this.hfov = 27; this.shift = 0; this.cuts = 0; this.flip = 1; }
   /** `opts.glide`: do not snap; ease from where the camera is now (the shot must give an `ease`). */
   cut(name, opts = {}) { if (!SHOTS[name]) throw new Error('no shot ' + name); this.name = name; this.t = 0; this.opts = opts; this.fresh = !opts.glide; this.cuts++; }
   /** Advance the camera. `ctx` = { ball: {x,y,z}, flip (+1/-1), srv (the server's end), m, pl }. */
@@ -52,13 +53,15 @@ export class Director {
     this.t += dt; this.flip = ctx.flip ?? 1;
     const s = SHOTS[this.name](ctx, this.t, this.opts), f = s.noFlip || s.fixed ? 1 : ctx.flip ?? 1;
     const p = new THREE.Vector3(s.pos[0] * f, s.pos[1], s.pos[2] * f), l = new THREE.Vector3(s.look[0] * f, s.look[1], s.look[2] * f);
-    if (this.fresh || !s.ease || !(s.ease[0] + s.ease[1] + s.ease[2])) { this.pos.copy(p); this.look.copy(l); this.hfov = s.hfov; this.fresh = false; return this; }
+    if (this.fresh || !s.ease || !(s.ease[0] + s.ease[1] + s.ease[2])) { this.pos.copy(p); this.look.copy(l); this.hfov = s.hfov; this.shift = s.shift || 0; this.fresh = false; return this; }
     const k = (r) => 1 - Math.exp(-r * dt);
-    this.pos.lerp(p, k(s.ease[0])); this.look.lerp(l, k(s.ease[1])); this.hfov += (s.hfov - this.hfov) * k(s.ease[2]);
+    this.pos.lerp(p, k(s.ease[0])); this.look.lerp(l, k(s.ease[1])); this.hfov += (s.hfov - this.hfov) * k(s.ease[2]); this.shift += ((s.shift || 0) - this.shift) * k(s.ease[2]);
     return this;
   }
   /** Put the result on a three.js camera (shake is added by the caller). */
-  apply(camera, aspect) { camera.position.copy(this.pos); camera.lookAt(this.look); camera.fov = vfovFor(this.hfov, aspect); camera.aspect = aspect; camera.updateProjectionMatrix(); }
+  apply(camera, aspect) { camera.position.copy(this.pos); camera.lookAt(this.look); camera.fov = vfovFor(this.hfov, aspect); camera.aspect = aspect;
+    if (this.shift) camera.setViewOffset(aspect, 1, 0, -this.shift, aspect, 1); else camera.clearViewOffset();   // both update the projection
+  }
 }
 
 /** The side of the court the human (or the first player, when watching) defends: +1 or -1. */

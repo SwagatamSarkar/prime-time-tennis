@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0: a taller court on an upright phone (Dec 27, 2026)
+Sego chose it from frames ("35° moved down"). View only; no sim change (fingerprints and determinism as before).
+- **Upright screens** (narrower than 0.85 wide to tall): the Broadcast camera looks down at 35° (before, 23°) from the same distance, and the picture sits lower, just above the stick and shot buttons. At 390x844 the court fills about 42% of the height (before, 28%); your player is about a fifth smaller, the far player no smaller.
+- **Tutorial and practice** on an upright screen: the same higher view, but not moved down, so the lesson card does not cover your player.
+- **Screens held sideways and laptops** are framed exactly as before.
+- **Trade-off:** on short screens (Safari with its toolbars, about 390x664) the far stand and scoreboard are mostly cut off at the top.
+- **Not verified:** real iPhone Safari; frame rate; whether a very deep player ever goes under the buttons in real play.
+
 ## 0.25.1: the coach hint off the near player (Dec 27, 2026)
 Sego asked. View only; no sim change.
 - **Coach hint (Easy, laptop):** it sat across your player's body. It now sits on the left, under the win probability bar, in place of the key instructions while it is up. Phones are unchanged. The smoke run fails if it covers the near half of the court.

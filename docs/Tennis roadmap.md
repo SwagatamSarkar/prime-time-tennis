@@ -9,13 +9,13 @@ Tennis is frozen after the work below. Freeze then means bug fixes only. This is
 
 **Goal of the visual upgrade:** clear figures and nothing covering play. Tennis's figures and venues were far behind cricket's, and tennis shows its players larger, so figure detail and contrast matter most. Compare with cricket on its live site only.
 
-**Done:** 4.3 career season (0.21.0); visual pass 1, title screen, crowd, light, bigger players (0.22.0); pass 2, players up close (0.23.0); pass 3, court and courtside (0.24.0); pass 4, each venue's own character (0.25.0); the commentary card off the court (0.24.3, 0.25.0) and the coach hint off the near player (0.25.1).
+**Done:** 4.3 career season (0.21.0); visual pass 1, title screen, crowd, light, bigger players (0.22.0); pass 2, players up close (0.23.0); pass 3, court and courtside (0.24.0); pass 4, each venue's own character (0.25.0); the commentary card off the court (0.24.3, 0.25.0) and the coach hint off the near player (0.25.1); pass D's framing half, a taller court on an upright phone (0.26.0).
 
 **Next, one PR each, in this order.** Letters are the names in Sego's Dec 27 brief.
 
 | Order | Pass | Work | What is known |
 | --- | --- | --- | --- |
-| 1 | D, framing | Portrait phone: use the space behind the controls (about the bottom 40%) by enlarging or lowering the court view. No zoom during a point | At 390x844 the court fills 28% of the height, and the frame is limited by width. Computed, not rendered: a camera at 35 to 45 degrees (now 23) fills 42 to 53%, the far player unchanged, the near player 41 to 32 px (now 50) |
+| 1 | | **Player cards** (Sego, Dec 27, 2026): separate men's and women's sections in match setup, a card for each player like cricket's, in place of the dropdowns | Compare with cricket's live site only |
 | 2 | C, contrast | Kits that stand out from each surface and from white lines; mute the crowd and fade the upper rows into shade without thinning stands; check the ball is easy to follow | Far opponent lost in blue on Melbourne's blue. 11 of 16 kits are close to the court or surround at some venue (blue on the blue hard courts, red on clay, green on grass), so a second kit chosen per venue, with a test |
 | 3 | A, sharpness | Phones start on Standard (pixel ratio 2, shadows, fine faces) and drop to Low with the engine's autoStep if frames stay slow (handle boot-only settings; `?quality=` overrides). Laptops stay on Standard. Measure High on Retina, then sharpen it within budget or say so in the Graphics setting. Frame times in a debug overlay | Sego reads frame times on their iPhone |
 | 4 | B, light | `makeSkyEnv` environment lighting per venue and time of day (confirm which materials respond); rebalance exposure; Low stays as cheap | Standard looked darker than Low in emulated phone shots |
