@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0: larger players, firmer shadows (Dec 27, 2026)
+The last visual round before the freeze; Sego chose option B from frames. View only; no sim change (fingerprints as after 0.31.0).
+- **Players** are drawn 16% larger. Officials and ball kids are unchanged.
+- **Shadows:** a soft dark disc under each player in place of the faint flat one, and a darker sun shadow.
+- **The change is modest,** least on an upright phone.
+- **Not verified:** real iPhone Safari; whether a hit looks a few centimetres off with the larger figures (reach is the sim's and did not change).
+
 ## 0.31.0: crosscourt no longer gets the easy reply (Dec 27, 2026)
 **A sim change** (fingerprint and balance baselines re-recorded). Numbers: `docs/Crosscourt numbers.md`.
 - **Why it paid:** the computer always replies to the far side, so against crosscourt it could only send a straight ball, which you could reach.

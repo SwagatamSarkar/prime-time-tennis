@@ -73,19 +73,21 @@ const MARKS = ['NOVAFLEX', 'AEROLINE', 'ORBITAL', 'FJORD TEA'];
 const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
 const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail', bun: 'bun', braids: 'braids', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
 
+/** The players are drawn a little larger than life, to read better from the TV camera (view only: reach is the sim's). */
+const PLAYER_SCALE = 1.16;
 /** Dress a figure: the player's colours, hair and skin, or whites when the venue has a dress code. */
 export function dress(f, look, { whites = false, woman = false, left = false, build = 'athletic' } = {}) {
   const shirtC = whites ? 0xf6f6f2 : look.kit, shortsC = whites ? 0xf6f6f2 : look.kit2;
   const skirtOn = woman || !!look.dress;
   const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
   f.rig.setKit({
-    height: (look.scale ?? 1) * 1.1, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
+    height: (look.scale ?? 1) * 1.1 * PLAYER_SCALE, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
     hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', build, wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
   setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
   f.skirt.scale.set(build === 'smooth' ? 1.1 : 1, 1, build === 'smooth' ? 0.86 : 1);   // the smooth body is wider and flatter at the hips
-  f.woman = woman; f.baseScale = (look.scale ?? 1) * 1.1; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
+  f.woman = woman; f.baseScale = (look.scale ?? 1) * 1.1 * PLAYER_SCALE; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */
