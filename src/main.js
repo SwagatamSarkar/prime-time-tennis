@@ -3,10 +3,10 @@
 // (seeds, share links, screens, sound, the crowd model, replays, hit-stop, quality, the WebGL guard).
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
-import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { pixelRatioFor, startsLowUa } from '@prime-time/engine/render/quality.js';
 import { showSplash, splashShot } from './splash.js';
 import { createPost } from '@prime-time/engine/render/post.js';
-import { GRAPHICS, tierFor, canChooseGraphics, sunShadowFor, exposureLift, POST_OPTS } from './graphics.js';
+import { GRAPHICS, tierFor, canChooseGraphics, sunShadowFor, exposureLift, makeFrameWatch, POST_OPTS } from './graphics.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { FxClock } from '@prime-time/engine/render/fxclock.js';
 import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
@@ -64,7 +64,8 @@ const canvas = $('c');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
-const bootTier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));   // what Standard and High share is set once from this
+const xbox = /Xbox/i.test(navigator.userAgent);   // stays on Low; a phone starts on Standard (pass A)
+const bootTier = tierFor({ url: params.get('quality'), saved: 'standard', phone: startsLowUa(navigator.userAgent), xbox });   // what Standard and High share is set from this
 setCharacterDetail(bootTier !== 'low'); setSecondaryMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the low tier skips the fine face; reduced motion stills the springs
 renderer.setPixelRatio(pixelRatioFor(bootTier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
 const guard = createGlGuard(canvas, { onRestored() { /* the arena is rebuilt on the next match */ } });
@@ -78,7 +79,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add
 const rim = new THREE.DirectionalLight(0xfff0d8, 0.55); rim.visible = params.get('rim') !== '0'; scene.add(rim); scene.add(rim.target);
 if (params.get('tone') !== '0') renderer.toneMapping = THREE.NeutralToneMapping;
 // Slice 2.2: sun shadows from the four players and the ball (not the low tier: it keeps the blobs). `?shadows=0` switches them off, `?shadows=1` forces them on.
-const sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : bootTier !== 'low';
+let sunShadows = params.get('shadows') ? params.get('shadows') !== '0' : bootTier !== 'low';   // let: a slow phone switches them off (dropToLow)
 if (sunShadows) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -126,7 +127,9 @@ const fixCfg = () => { if (!playerById(cfg.you)) cfg.you = DEFAULTS.you; if (!pl
 fixCfg();
 
 // ------------------------------------------------------------ graphics (step H): High adds bloom and grade, a finer sun shadow and, in view.js, floodlight glow and a net shadow
-const gfx = () => ({ url: params.get('quality'), saved: cfg.graphics, phone: startsLowUa(navigator.userAgent) });
+let slow = false;   // a phone whose frames stayed slow: Low for the rest of the visit
+const gfx = () => ({ url: params.get('quality'), saved: cfg.graphics, phone: startsLowUa(navigator.userAgent), xbox, slow });
+const watch = !params.get('quality') && startsLowUa(navigator.userAgent) && !xbox ? makeFrameWatch() : null;
 let tier = tierFor(gfx()), post = null;
 function applyGraphics() {
   tier = tierFor(gfx());
@@ -135,6 +138,14 @@ function applyGraphics() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }   // rebuilt at the new size on the next frame
 }
 applyGraphics();
+/** Pass A: a phone that cannot hold Standard goes to Low at once. Pixel ratio, faces, shadows and figure detail change now; the crowd and court texture with the next arena. */
+function dropToLow() {
+  slow = true; applyGraphics();
+  setCharacterDetail(false);
+  renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, true)); resize();
+  if (!params.get('shadows')) { sunShadows = false; sun.castShadow = false; }
+  if (stage) { stage.setTier(tier); stage.setSunShadows(sunShadows); }
+}
 
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
@@ -157,7 +168,7 @@ function buildScene(v, aId, bId, seed, wx, tm) {
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
   arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
-  look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook();
+  look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook(); watch?.rest();
   acts.clear();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.4, neutral: 0.5, hold: 2 }, goodB: { a: -0.4, b: 0.8, neutral: 0.5, hold: 2 },
@@ -697,7 +708,7 @@ function renderMenu() {
   } else if (screen === 'settings') {
     $('settingsBody').innerHTML = [
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
-      ...(canChooseGraphics(gfx()) ? [seg('graphics', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd. Go back to Standard if play stutters.')] : []),
+      ...(canChooseGraphics(gfx()) ? [seg('graphics', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd, with a slightly softer picture on Retina screens. Go back to Standard if play stutters.')] : []),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
       ...(canBuzz() && isTouch() ? [seg('haptics', 'Vibration', [['on', 'On'], ['off', 'Off']], cfg.haptics, 'A short buzz when your racket meets the ball')] : []),
       seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
@@ -957,7 +968,9 @@ const camCtx = () => {
 
 function frame(now) {
   pollPad();
-  const raw = FIXED_DT || Math.min(0.1, (now - last) / 1000); last = now;
+  const gap = now - last, raw = FIXED_DT || Math.min(0.1, gap / 1000); last = now;
+  if (watch && state === 'game' && !paused && !document.hidden && watch.step(gap)) dropToLow();
+  fpsMeter?.(gap);
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {
     if (arena) { director.name !== 'broadcast' && director.cut('broadcast'); director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera, acts.step(raw)); if (arena.rain) arena.rain.update(tsec, camera.position); }
@@ -998,6 +1011,19 @@ function frame(now) {
   if (tier === 'high') post.render(raw); else renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
+
+// `?fps=1`: frame time, tier and pixel ratio on screen, for reading on a real phone
+const fpsMeter = params.get('fps') ? (() => {
+  const el = document.body.appendChild(document.createElement('div'));
+  el.id = 'fps'; el.style.cssText = 'position:fixed;left:50%;bottom:env(safe-area-inset-bottom,0px);transform:translateX(-50%);z-index:99;padding:2px 8px;font:12px/1.4 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.7);pointer-events:none;white-space:nowrap';
+  let n = 0, sum = 0, worst = 0;
+  return (ms) => {
+    n++; sum += ms; worst = Math.max(worst, ms);
+    if (sum < 500) return;
+    el.textContent = `${(sum / n).toFixed(1)} ms · worst ${worst.toFixed(0)} · ${tier}${slow ? ' (dropped)' : ''} · ${renderer.getPixelRatio()}x`;
+    n = 0; sum = 0; worst = 0;
+  };
+})() : null;
 
 // ------------------------------------------------------------ boot
 const linked = gameFromLink(location.hash);

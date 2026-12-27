@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.0: phones start on the sharper setting (Dec 27, 2026)
+Visual pass A. View only; no sim change (fingerprints as before). Laptops look as before.
+- **Phones start on Standard**, not Low: 2 pixels per point instead of 1.5, real sun shadows, fine faces, fingers, wristbands and shirt lettering, and a fuller crowd.
+- **A slow phone drops to Low by itself** when frames stay above 20 ms for 4 seconds (the first 3 seconds of a match are not counted). Sharpness, shadows and figure detail change at once, the crowd with the next match. It lasts until the page is reloaded. `?quality=` fixes the tier.
+- **`?fps=1`** shows frame time, tier and pixel ratio on screen.
+- **High** stays at 1.5 pixels per point, and Settings now says it is a little softer on Retina screens. At 2 it took 16 ms a frame at 1440x900 and 21 ms at 1728x1117 on an Apple M2, against about 14 and 17 now.
+- **In the match view the change is modest:** sun shadows by day and a slightly crisper picture; night venues look nearly the same. It shows close up and in replays.
+- **Measured** (Apple M2 emulating a phone, not a phone): about 3 ms a frame on Standard against 2 on Low.
+- **Not verified:** real iPhone frame rate, heat and battery. An iPhone in Low Power Mode draws 30 frames a second, so it will drop to Low.
+
 ## 0.28.1: a rig sample to judge; left-handers' shirts read right (Dec 27, 2026)
 Roadmap F0. View only; no sim change. Engine v0.20.0.
 - **`?rig=new`** puts your player (the near one) on the engine's smooth body: no visible joins, slimmer proportions, new head, hands and shoes. Without it nothing changes. It is a sample for Sego to judge.
