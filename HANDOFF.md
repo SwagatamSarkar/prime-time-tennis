@@ -2,6 +2,12 @@
 
 Last updated Dec 26, 2026, after 0.25.0 (visual passes 1 to 4). Read this, then `CLAUDE.md`, `docs/Tennis roadmap.md` ("Flagship freeze scope") and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
+## Start here
+1. 0.24.1 to 0.24.3 and visual pass 4 (0.25.0) are merged; version tags are up to date.
+2. Next: README screenshots and the link preview, then the crosscourt fix (**numbers first, wait for Sego**), then swings and footwork (**frames first**).
+
+**Sego's play, Dec 26:** the camera seemed to zoom out (fixed in 0.24.1); "don't see much improvement in visuals yet" (the live site then had passes 1 and 2 only). Ask again after 0.25.0 is live, with before and after frames. Sego asked for the Grand Slam tour to have its own home tile again: done in 0.24.2 (`feat/slam-tile`, its own saved season under `tennis-slams`).
+
 ## Where things stand
 The outside review (Dec 24) said not to start release 4. Done since: lob defence (PR #40), floating touch stick (PR #41), replay side view (PR #42), shot balance and v0.9.0 (PR #43), phone setup screen (PR #44, step D), cutscenes (PR #45, step E), 0.10.0 with a docs pass (PR #46), recorded sounds (PR #47, step F, 0.11.0), Halle renamed to Leipzig (PR #48, 0.11.1), six venues (PR #49, F2, 0.12.0), six more (PR #50, F3, 0.13.0), the crowd with slam signatures (PR #51, step G, 0.14.0), fewer oohs with a new intro framing (PR #52, 0.14.1) High graphics (PR #53, step H, 0.15.0) ponytails, buns and braids (0.16.0, engine v0.18.1), the four iPhone fixes (0.16.1 to 0.17.0) slice 4.1 (0.18.0), the restored stadium (0.19.0), opponents that learn (0.20.0) and the career season (0.21.0).
 
@@ -16,14 +22,14 @@ Done: 4.2 (0.20.0): the computer learns where you aim (`src/learn.js`, `docs/Sli
 
 **Freeze scope (Sego, Dec 26, 2026):** tennis is frozen after these, then bug fixes only.
 1. ~~4.3, career season~~ done (0.21.0): `src/tour.js` (the calendar), `src/career.js` (records, challenges, save code, daily result), `src/careerui.js`.
-1b. **Visual passes first done (start here: README screenshots and link preview)**, see the roadmap's "Visual passes". Pass 1 (title screen, crowd, light, bigger players) is 0.22.0; pass 2 (athletic build, engine v0.19.2; rackets) is 0.23.0; pass 3 (lines, surfaces, net, furniture, boards; `src/courtside.js`) is 0.24.0; pass 4 (`src/character.js`, light by time of day, higher title sweep) is 0.25.0. Compare with cricket on its live site only. Sego: tennis shows players larger than cricket, so figure detail matters most; multiple passes are fine. After pass 4: new README screenshots (Sego asked).
+1b. **Visual passes first done (start here: README screenshots and link preview)**, see the roadmap's "Visual passes". Pass 1 (title screen, crowd, light, bigger players) is 0.22.0; pass 2 (athletic build, engine v0.19.2; rackets) is 0.23.0; pass 3 (lines, surfaces, net, furniture, boards; `src/courtside.js`) is 0.24.0; pass 4 (`src/character.js`, light by time of day) is 0.25.0. Compare with cricket on its live site only. Sego: tennis shows players larger than cricket, so figure detail matters most; multiple passes are fine. After pass 4: new README screenshots (Sego asked).
 2. **Crosscourt fix** after the passes (moves the sim: **numbers first**, then wait for Sego; `docs/Slice 4.2 numbers.md`).
 3. **Better swings and footwork** (view only; frames first).
 4. The old visual-polish backlog is replaced by the passes. A phone frame-time budget is still owed, measured on Sego's phone.
 Not in scope: 4.2b (styles that show), net tape flicker, map pins, skylines, new backdrops, the winners target, the lob.
 - **Friends' playtest** whenever Sego finds people (none yet, Dec 26, 2026); the guide is `docs/PLAYTEST.md`. Nothing waits on it.
 
-**New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The camera and stands stay: **do not move the camera or thin the stands again.**
+**New backdrops are dropped** (Sego, Dec 26, 2026): little of the backdrop shows in this game. Frames at Melbourne, Paris, Rio and Rome show no sky or skyline on the menu, in landscape play or in portrait; replays were not checked. The stands stay: **do not thin them again.** The default camera is framed on the court with no zoom during a point (0.24.1; Sego, Dec 26: "keep it focused on the court").
 
 No new venues; online play stays off.
 
@@ -33,7 +39,7 @@ No new venues; online play stays off.
 - Never push to `main`. Golf is frozen (bug fixes only; the shared plan's Status paragraph is the exception). Never touch the cricket repo.
 
 ## Sego's hand play so far
-**New in 0.25.0:** can you tell the venues apart; do day, dusk and night look right on the phone; does the title sweep look good moving.
+**New in 0.25.0:** can you tell the venues apart; do day, dusk and night look right on the phone.
 
 **New in 0.24.0:** can you follow the ball against the coloured boards; do the lines and net look clean on the phone.
 
@@ -66,6 +72,7 @@ No new venues; online play stays off.
 - The Gameplay and Classic serve views are still close (434 and 595 px against the 260 px cap).
 
 ## Working notes that cost time before
+- `tools/lib/cardcheck.cjs` projects the near half of the court and fails if the commentary card covers any of it; anything new placed over the court needs the same care.
 - A browser check without `autostart` must load with `nosplash=1`, or the title screen covers the menu.
 - For frames that look like the real game, run headless Chromium with `--use-angle=metal`; SwiftShader lost the context in `closeshots.cjs` ("Graphics are back" over every frame).
 - `tools/mobile.cjs` leaves another camera chosen after its two-thumbs check; set `cfg.camera` before measuring anything after it.

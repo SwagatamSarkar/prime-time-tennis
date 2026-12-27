@@ -1,22 +1,19 @@
-// The Broadcast camera: one still, high camera behind the human's baseline that keeps both players, the net and both baselines in frame.
+// The Broadcast camera: one still, high camera behind the human's baseline, framed on the court: both players, the net and both baselines.
 // Pure maths (no three.js). The position is fixed; for each screen shape the lens (field of view) and the downward tilt are solved so the
 // "must see" box fits inside the safe frame. It never follows the ball, so the picture is calm and the ball's path is easy to read.
 // Written for the human's end being +z; the director mirrors it when the players swap ends.
 export const POS = [0, 17, 40];
-// The box that must stay in frame: the court plus the room a player needs behind a baseline, and a racket reaching up for a smash.
-export const SEE = { halfX: 6.4, nearZ: 15.2, farZ: -14.6, top: 2.6 };
-// The tighter box for a serve on a tall (portrait) screen, where the width is what limits the frame: both players stand within 1.5 m of the centre mark at the
-// toss, so the sides can come in. The lens eases back out to SEE once the ball is hit (src/director.js).
-export const SEE_SERVE = { halfX: 3.4, nearZ: 14.2, farZ: -14.2, top: 3.2 };
-/** Where the winner stands with the cup at the end of a match (x, y, z): stage.js places them there and director.js's `winner` shot looks at it. */
+// The box that must stay in frame: the doubles court and a little run-off. Players are within 13.8 m of the net 95% of the time and within
+// 15 m 99.9% of the time (24 computer matches); the bottom margin covers most of the rest. The lens does not change during play.
+export const SEE = { halfX: 5.6, nearZ: 13.6, farZ: -13.2, top: 2.0 };
 /** A screen this tall and narrow (width / height) gets the serve frame. */
 export const PORTRAIT = 0.85;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.
 // Seats closer than this to the camera (metres) are not drawn while one of these shots is up.
 export const NEAR_SEATS = 30;
-export const nearSeatsHidden = (shot, aspect) => (aspect < PORTRAIT && ['broadcast', 'broadcastServe', 'replaySide'].includes(shot) ? NEAR_SEATS : 0);
+export const nearSeatsHidden = (shot, aspect) => (aspect < PORTRAIT && ['broadcast', 'replaySide'].includes(shot) ? NEAR_SEATS : 0);
 // Safe margins as a fraction of the screen: top, bottom, each side (the score bug sits top-left, the shot buttons bottom-centre).
-export const MARGIN = { top: 0.06, bottom: 0.1, side: 0.04 };
+export const MARGIN = { top: 0.04, bottom: 0.08, side: 0.02 };
 
 function corners(see = SEE) {
   const { halfX: x, nearZ, farZ, top } = see, out = [];

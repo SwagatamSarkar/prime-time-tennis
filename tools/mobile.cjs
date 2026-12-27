@@ -9,6 +9,7 @@
 // Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
+const cardCoversCourt = require('./lib/cardcheck.cjs');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=day&cuts=off&dt=0.0167&nosplash=1`;
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
 const SIZES = [
@@ -126,6 +127,7 @@ async function run(browser, sz) {
       if (!shown || !cap) { note(`${label}: the commentary card ${step} step is not showing`); continue; }
       if (cap.l < -1 || cap.t < -1 || cap.r > sz.width + 1 || cap.b > sz.height + 1) note(`${label}: the commentary card (${step}) is outside the screen`);
       for (const o of bs) { if (o.s === '#cap') continue; const w = Math.min(cap.r, o.r) - Math.max(cap.l, o.l), h = Math.min(cap.b, o.b) - Math.max(cap.t, o.t); if (w > 2 && h > 2) note(`${label}: the commentary card (${step}) overlaps ${o.s} by ${Math.round(w)}x${Math.round(h)}`); }
+      const covers = await cardCoversCourt(page); if (covers) note(`${label} (${step}): ${covers}`);
       if (step === 'caller') await shot(`cap-${label}`);
     }
     await page.evaluate(() => { document.getElementById('coach').className = 'hud'; window.__tennis.hideComment(); });

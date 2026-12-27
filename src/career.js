@@ -3,7 +3,7 @@
 import { encodeSaveCode, decodeSaveCode } from '@prime-time/engine/modes/savecode.js';
 import { PLAYERS } from './roster.js';
 import { ALL_VENUES } from './courts.js';
-import { TOUR_VERSION, seasonSummary } from './tour.js';
+import { TOUR_VERSION, seasonSummary, isSlamTour } from './tour.js';
 import { LEVEL_IDS } from './level.js';
 
 export const RECORDS_KEY = 'tennis-records';
@@ -131,11 +131,12 @@ export function cleanTour(t) {
   }
   return t;
 }
-export const saveCode = (tour, records) => encodeSaveCode(CODE_PREFIX, { tour: tour || null, records });
-/** { ok, tour, records } or { ok: false, error }. Never throws. */
+export const saveCode = (tour, records, slams = null) => encodeSaveCode(CODE_PREFIX, { tour: tour || null, slams, records });
+/** { ok, tour, slams, records } or { ok: false, error }; `tour` is the career season, `slams` the Grand Slam tour (older codes hold either under `tour`). Never throws. */
 export function loadCode(text) {
   const d = decodeSaveCode(CODE_PREFIX, text);
   if (!d.ok) return d;
   if (!obj(d.raw) || !obj(d.raw.records)) return { ok: false, error: 'This code holds no records.' };
-  return { ok: true, tour: cleanTour(d.raw.tour), records: cleanRecords(d.raw.records) };
+  const a = cleanTour(d.raw.tour), b = cleanTour(d.raw.slams);
+  return { ok: true, tour: isSlamTour(a) ? null : a, slams: isSlamTour(b) ? b : isSlamTour(a) ? a : null, records: cleanRecords(d.raw.records) };
 }

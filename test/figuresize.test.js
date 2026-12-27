@@ -12,7 +12,7 @@ const fs = await import('@prime-time/engine/camera/figuresize.js').catch(() => n
 const CAP = 260;               // px at 1080p: twice cricket's Broadcast figure (130 px). Chosen by eye in slice 1.2 on lookshots frames: the near player is
                                // 160 px on the Broadcast camera, 200 on Gameplay, and the figures still read as people, not as a close-up.
 // Every shot here must be at or under CAP.
-const CAPPED = new Set(['broadcast', 'broadcastServe', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam']);
+const CAPPED = new Set(['broadcast', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam']);
 const EXEMPT = {
   serve: 'Classic camera serve view, a camera the player picks', serveHigh: 'Gameplay camera serve view, a camera the player picks', free: 'check tools only, not a shot of the game',
 };
@@ -56,7 +56,7 @@ test('figure size by shot (report)', { skip: fs ? false : 'engine older than 0.9
   rows.sort((a, b) => (b.wide ?? -1) - (a.wide ?? -1));
   const line = (r) => `${r.shot.padEnd(14)} ${String(r.dist ?? '-').padStart(6)} m  ${String(r.wide ?? '-').padStart(5)} px  ${String(r.portrait ?? '-').padStart(5)} px  ${r.wide == null ? 'no player in frame' : (r.wide / 120).toFixed(1) + 'x' + (CAPPED.has(r.shot) ? '  capped' + (r.wide > CAP ? '  OVER THE CAP' : '') : '  exempt: ' + (EXEMPT[r.shot] || '?'))}`;
   console.log(`\nTennis: tallest a player appears, per shot (1080p). Cricket Broadcast = ${fs.CRICKET_BROADCAST_PX.min}-${fs.CRICKET_BROADCAST_PX.max} px. Worst over court positions, ball positions, ends and times.\nshot            dist   16:9      portrait  vs 120 px\n` + rows.map(line).join('\n') + '\n');
-  assert.ok(rows.length === Object.keys(SHOTS).length && rows.length > 10);
+  assert.ok(rows.length === Object.keys(SHOTS).length && rows.length >= 10);
   for (const name of Object.keys(SHOTS)) assert.ok(CAPPED.has(name) || name in EXEMPT, `shot ${name} is neither capped nor listed as exempt: classify it`);
   const over = rows.filter((r) => CAPPED.has(r.shot) && r.wide != null && r.wide > CAP);
   assert.deepEqual(over.map((r) => `${r.shot} ${r.wide} px`), [], `shots taller than the ${CAP} px cap`);

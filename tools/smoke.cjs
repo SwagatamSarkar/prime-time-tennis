@@ -5,6 +5,7 @@
 // Usage: OUT=dir node tools/smoke.cjs   (screenshots go to test-output/, git-ignored; env PORT, PLAYWRIGHT, SLOW)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
+const cardCoversCourt = require('./lib/cardcheck.cjs');
 const SLOW = Number(process.env.SLOW || 60000);
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&time=day&weather=clear&cuts=off&dt=0.0167&nosplash=1`;
 const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
@@ -84,6 +85,16 @@ const problems = [];
   if (pts < 3) bad(`only ${pts} points were played`);
   await frames(8); await shot('points');
 
+  step('the commentary card stays off the court');
+  for (const [width, height] of [[1280, 720], [1024, 768], [960, 540]]) {
+    await page.setViewportSize({ width, height }); await frames(8);
+    await page.evaluate(() => window.__tennis.comment({ caller: 'Ferrer hits a heavy drive down the line, and that is a winner past Holloway.', analyst: 'That is winner number twelve for Ferrer, and a first break of the match is close now, which will not please Holloway.' }, 60000));
+    await page.waitForTimeout(600); await frames(8);
+    const covers = await cardCoversCourt(page); if (covers) bad(`${width}x${height}: ${covers}`);
+    await shot(`card-${width}x${height}`);
+    await page.evaluate(() => window.__tennis.hideComment());
+  }
+
   step('both cameras');
   for (const cam of ['broadcast', 'gameplay', 'classic']) {
     await page.evaluate((c) => { if (window.__tennis.cfg.camera !== c) document.getElementById('bCam').click(); }, cam);
@@ -161,6 +172,11 @@ const problems = [];
   if ((await page.locator('#tour .slam').count()) !== 8) bad('a full season does not show eight tournaments');
   await shot('career');
   await page.locator('#tBack').click();
+  await page.locator('#slamBtn').click(); await page.locator('#tStart').click();
+  if ((await page.locator('#tour .slam').count()) !== 4) bad('the Grand Slam tour does not show four slams');
+  await page.locator('#tBack').click(); await page.locator('#tourBtn').click();
+  if ((await page.locator('#tour .slam').count()) !== 8) bad('starting the Grand Slam tour lost the career season');
+  await page.locator('#tBack').click();
   await page.locator('#goChallenges').click();
   if ((await page.locator('[data-challenge]').count()) !== 6) bad('the challenges screen does not show six');
   await page.locator('[data-challenge=comeback]').click();
@@ -171,6 +187,15 @@ const problems = [];
   await page.locator('#codeText').fill('TENNIS1.broken'); await page.locator('#codeLoad').click();
   if (!(await page.locator('#codeNote').textContent()).includes('incomplete')) bad('a broken save code was not turned away');
   await shot('records');
+
+  step('a match started at once from the menu');
+  // the menu builds its still court a moment after it opens; a match started before that must keep its players
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__tennis, null, { timeout: SLOW * 2 });
+  await page.evaluate(() => { document.getElementById('goHelp').click(); });
+  await page.evaluate(() => { document.getElementById('qm').click(); document.getElementById('bPause').click(); document.getElementById('quit').click(); document.getElementById('qm').click(); });
+  await page.waitForTimeout(800);
+  if (!(await page.evaluate(() => window.__tennis.stage.group.visible))) bad('a match started right after the menu opened has no players');
 
   step('an old venue id');
   await page.goto(BASE + '&venue=halle&nosplash=1', { waitUntil: 'domcontentloaded' });

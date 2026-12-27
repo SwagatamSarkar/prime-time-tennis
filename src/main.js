@@ -42,7 +42,7 @@ import { SoundFX } from './audio.js';
 import { makeSlideWatch } from './footwork.js';
 import { reaction as crowdReaction, perform } from './crowdaudio.js';
 import { scoreCall, gameCall, setCall, matchCall, lineJudge } from './umpire.js';
-import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, calendarOf, pointsFor, isSlamId, TOUR_KEY } from './tour.js';
+import { newTour, nextMatch, recordResult, standings, seasonSummary, bracketView, calendarOf, pointsFor, isSlamId, isSlamTour, TOUR_KEY, SLAM_KEY } from './tour.js';
 import { RECORDS_KEY, challengeById, applyStart, cleanRecords, cleanTour, noteMatch, noteTitle, noteSeason, noteChallenge, noteDaily, liveStreak, resultText, saveCode, loadCode } from './career.js';
 import { challengesHtml, recordsHtml } from './careerui.js';
 import { canChange } from './states.js';
@@ -242,6 +242,7 @@ const cfgSetup = () => ({ you: cfg.you, opp: cfg.opp, venue: cfg.venue, format: 
 async function startGame(setup) {
   sound.init(); sound.setVolume(cfg.volume);
   level = levelOf(levelFromDifficulty(setup.difficulty) || cfg.level); aids.clear(); coach.newMatch(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show');
+  clearTimeout(previewTimer);   // a menu preview still pending would hide the players mid-match
   const seed = setup.seed ?? randomSeed(); seedRandom(seed);
   const v = venueById(setup.venue || cfg.venue), you = playerById(setup.you || cfg.you), opp = playerById(setup.opp || cfg.opp);
   const wxRnd = forkRng(seed, 'weather');
@@ -274,6 +275,7 @@ const markTutorial = () => { try { localStorage.setItem(TUTORIAL_KEY, JSON.strin
 const loadMachine = () => { try { return normalizeMachine(JSON.parse(localStorage.getItem(MACHINE_KEY) || 'null')); } catch { return normalizeMachine(null); } };
 function startDrill(kind) {
   sound.init(); sound.setVolume(cfg.volume); fixCfg();
+  clearTimeout(previewTimer);
   const seed = randomSeed(); seedRandom(seed);
   const v = venueById(cfg.venue), wx = 'clear', tm = timeFor(v, cfg.time);
   level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = '';
@@ -776,7 +778,7 @@ $('qm').onclick = quick;
 $('play').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), human: 0 });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: 0 }); };
 $('watch').onclick = () => begin({ ...randomGame(cfgSetup()), ...modeSetup(), mode: cfg.mode === 'versus' ? 'singles' : cfg.mode, human: -1 });
-$('tourBtn').onclick = () => showTour();
+$('tourBtn').onclick = () => showTour('career'); $('slamBtn').onclick = () => showTour('slams');
 $('tutBtn').onclick = () => startDrill('tutorial'); $('pracBtn').onclick = () => startDrill('practice');
 $('random').onclick = () => { const v = ALL_VENUES[(Math.random() * ALL_VENUES.length) | 0], draw = Math.random() < 0.5 ? 'men' : 'women', pool = PLAYERS.filter((p) => p.draw === draw), a = pool[(Math.random() * pool.length) | 0]; let b = pool[(Math.random() * pool.length) | 0]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length]; begin({ ...randomGame({ you: a.id, opp: b.id, venue: v.id, format: cfg.format }), human: 0 }); };
 
@@ -807,24 +809,29 @@ function renderRecords() {
   codeArmed = '';
   $('recordsBody').innerHTML = recordsHtml(records, dateKey(), mphText);
   $('codeCopy').onclick = async () => {
-    const code = saveCode(tour || loadTour(), records);
+    const code = saveCode(loadTour('career'), records, loadTour('slams'));
     try { await navigator.clipboard.writeText(code); $('codeNote').textContent = 'Save code copied. Paste it under Records on the other device.'; } catch { $('codeText').value = code; $('codeText').select(); $('codeNote').textContent = 'Copy the code in the box.'; }
   };
   $('codeLoad').onclick = () => {
     const text = $('codeText').value.trim(), got = loadCode(text);
     if (!got.ok) { $('codeNote').textContent = got.error; return; }
-    if (codeArmed !== text) { codeArmed = text; $('codeNote').textContent = 'This replaces the records and career saved here. Press Load again to do it.'; return; }
+    if (codeArmed !== text) { codeArmed = text; $('codeNote').textContent = 'This replaces the records and seasons saved here. Press Load again to do it.'; return; }
     records = got.records; saveRecords();
-    if (got.tour) { tour = got.tour; tourNote = ''; saveTour(); }
-    renderRecords(); $('codeNote').textContent = got.tour ? 'Loaded your records and career.' : 'Loaded your records. The code had no season, so the one here is kept.';
+    for (const [mode, t] of [['career', got.tour], ['slams', got.slams]]) if (t) { tourMode = mode; tour = t; tourNote = ''; saveTour(); }
+    renderRecords(); $('codeNote').textContent = got.tour || got.slams ? 'Loaded your records and seasons.' : 'Loaded your records. The code had no season, so the ones here are kept.';
   };
 }
 
 // ------------------------------------------------------------ the career season
-let tour = null, tourNote = '';
-const loadTour = () => { try { return cleanTour(JSON.parse(localStorage.getItem(TOUR_KEY) || 'null')); } catch { return null; } };
-const saveTour = () => { try { if (tour) localStorage.setItem(TOUR_KEY, JSON.stringify(tour)); else localStorage.removeItem(TOUR_KEY); } catch { /* storage may be off */ } };
-function showTour() { tour = tour || loadTour(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; $('tour').scrollTop = 0; renderTour(); }
+// Two seasons are kept side by side: the career and the Grand Slam tour. `tour` is the one on screen; `seasons` keeps both when storage is off.
+let tour = null, tourNote = '', tourMode = 'career';
+const tourKey = (mode) => (mode === 'slams' ? SLAM_KEY : TOUR_KEY), seasons = { career: null, slams: null };
+const stored = (key) => { try { return cleanTour(JSON.parse(localStorage.getItem(key) || 'null')); } catch { return null; } };
+// before 0.24.2 a Grand Slam tour was saved where the career is: move it to its own place
+{ const old = stored(TOUR_KEY); if (isSlamTour(old)) { try { if (!stored(SLAM_KEY)) localStorage.setItem(SLAM_KEY, JSON.stringify(old)); localStorage.removeItem(TOUR_KEY); } catch { /* storage may be off */ } } }
+const loadTour = (mode) => stored(tourKey(mode)) || seasons[mode];
+const saveTour = () => { seasons[tourMode] = tour; try { if (tour) localStorage.setItem(tourKey(tourMode), JSON.stringify(tour)); else localStorage.removeItem(tourKey(tourMode)); } catch { /* storage may be off */ } };
+function showTour(mode = tourMode) { if (mode !== tourMode) tourNote = ''; tourMode = mode; tour = loadTour(mode); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('tour').style.display = 'flex'; $('tour').scrollTop = 0; renderTour(); }
 function recordTourResult(e) {
   if (!game || !game.tour || !tour || tour.done) return;
   const nx = nextMatch(tour); if (!nx) return;
@@ -839,11 +846,11 @@ function renderTour() {
   const el = $('tourCard'), you = tour ? playerById(tour.you) : null;
   const back = '<button class="big alt" id="tBack" type="button">Back to menu</button>';
   if (!tour) {
-    el.innerHTML = `<h1><small>Calendar year</small>Career</h1><div class="note">A season of tournaments: at each you play the quarter-final, semi-final and final of an eight-player draw. Ranking points carry over, the seeds follow them, and the season ends with a table. Then play the next year. Progress is saved in this browser. Format and difficulty come from the menu.</div>
-      <div class="grid"><label>Your player<select id="tYou">${playerItems().map(([id, t]) => `<option value="${id}" ${id === cfg.you ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-      <label>Season<select id="tCal"><option value="full">Full: eight tournaments</option><option value="slams">Grand Slam tour: the four slams</option></select></label></div>
+    const slams = tourMode === 'slams';
+    el.innerHTML = `<h1><small>Calendar year</small>${slams ? 'Grand Slam tour' : 'Career'}</h1><div class="note">${slams ? 'The four slams in one year' : 'A season of eight tournaments'}: at each you play the quarter-final, semi-final and final of an eight-player draw. Ranking points carry over, the seeds follow them, and the season ends with a table. Then play the next year. Progress is saved in this browser. Format and difficulty come from the menu.</div>
+      <div class="grid"><label>Your player<select id="tYou">${playerItems().map(([id, t]) => `<option value="${id}" ${id === cfg.you ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
       <div class="row"><button class="big" id="tStart" type="button">Start the season</button>${back}</div>`;
-    $('tStart').onclick = () => { tour = newTour({ you: $('tYou').value, calendar: $('tCal').value }); tourNote = ''; saveTour(); renderTour(); };
+    $('tStart').onclick = () => { tour = newTour({ you: $('tYou').value, calendar: slams ? 'slams' : 'full' }); tourNote = ''; saveTour(); renderTour(); };
     $('tBack').onclick = toMenu; return;
   }
   const st2 = standings(tour), nx = nextMatch(tour), slamCards = calendarOf(tour).map((id, i) => {
@@ -854,11 +861,11 @@ function renderTour() {
   const bracket = bv ? `<div class="bracket">${bv.map((rnd, r) => `<div><small>${['Quarter-finals', 'Semi-finals', 'Final'][r]}</small>${rnd.map((x) => `<p class="${x.w ? 'done' : ''}">${nameOf(x.a)} <i>v</i> ${nameOf(x.b)}${x.w ? ` <u>→ ${esc(playerById(x.w).short)}</u>` : ''}</p>`).join('') || '<p class="done">…</p>'}</div>`).join('')}</div>` : '';
   const table = `<table class="rank">${st2.map((x) => `<tr class="${x.id === tour.you ? 'me' : ''}"><td>${x.pos}</td><td>${esc(playerById(x.id).name)}</td><td>${x.pts}</td></tr>`).join('')}</table>`;
   let head, actions;
-  const name = calendarOf(tour).length === 4 ? 'Grand Slam tour' : 'Career';
+  const name = isSlamTour(tour) ? 'Grand Slam tour' : 'Career';
   if (tour.done) {
     const sum = seasonSummary(tour);
     head = `<h1><small>${tour.year} season complete</small>${sum.calendarSlam ? 'Calendar Grand Slam!' : sum.yearEndNo1 ? 'Year-end No. 1' : `Finished No. ${sum.pos}`}</h1><div class="note">${esc(you.name)}: ${sum.titles} title${sum.titles === 1 ? '' : 's'} (${sum.slams} Grand Slam), ${sum.pts} ranking points. ${sum.calendarSlam ? 'All four slams in one year. A perfect season.' : sum.yearEndNo1 ? 'The top of the table.' : `${esc(playerById(sum.champion).name)} finished on top.`}</div>`;
-    actions = `<button class="big" id="tNext" type="button">Play the ${tour.year + 1} season</button><button class="big alt" id="tNew" type="button">New career</button>${back}`;
+    actions = `<button class="big" id="tNext" type="button">Play the ${tour.year + 1} season</button><button class="big alt" id="tNew" type="button">${isSlamTour(tour) ? 'New tour' : 'New career'}</button>${back}`;
   } else {
     head = `<h1><small>${tour.year} · ${esc(you.name)}</small>${name}</h1>`;
     actions = `<button class="big" id="tPlay" type="button">Play the ${esc(nx.roundName.toLowerCase())} vs ${esc(playerById(nx.opp).name)} (seed ${nx.oppSeed})</button><button class="big alt" id="tAbandon" type="button">Abandon season</button>${back}`;
@@ -869,7 +876,7 @@ function renderTour() {
   if ($('tAbandon')) $('tAbandon').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
   if ($('tNew')) $('tNew').onclick = () => { tour = null; tourNote = ''; saveTour(); renderTour(); };
   // next year: the same player and calendar, seeded by last season's table
-  if ($('tNext')) $('tNext').onclick = () => { tour = newTour({ you: tour.you, year: tour.year + 1, calendar: calendarOf(tour).length === 4 ? 'slams' : 'full', seedPoints: tour.points }); tourNote = ''; saveTour(); renderTour(); };
+  if ($('tNext')) $('tNext').onclick = () => { tour = newTour({ you: tour.you, year: tour.year + 1, calendar: isSlamTour(tour) ? 'slams' : 'full', seedPoints: tour.points }); tourNote = ''; saveTour(); renderTour(); };
 }
 
 // ------------------------------------------------------------ line-call challenges

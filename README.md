@@ -45,7 +45,8 @@ It opens on a title screen over a match in play. A flagship upgrade is under way
 - **Daily match:** the same match for everyone on a given day.
 - **Watch a match,** **Surprise me,** and **share links** (`#tennis=...`) that open the same match.
 - **Line-call challenges:** three a set, with a broadcast review.
-- **Career:** season after season of eight tournaments (or the Grand Slam tour, the four slams alone), an eight-player draw at each (quarter-final, semi-final, final), ranking points and saved progress.
+- **Grand Slam tour:** the four slams in one year, with its own tile and its own saved season.
+- **Career:** season after season of eight tournaments, an eight-player draw at each (quarter-final, semi-final, final), ranking points and saved progress.
 - **Challenges:** six matches with a goal (aces, no double faults, a long rally, a tie-break, a comeback from 0-3, a runaway set).
 - **Records and a save code:** your bests and past seasons, and a text code that moves them and your career to another browser.
 - **Copy result:** after the daily match, the score and one square per game to paste to a friend.
@@ -86,7 +87,7 @@ Twenty venues in real cities, with invented tournament and arena names. All of t
 The venue picker has surface filters and a world map. Each venue has its own skyline, crowd colours and sound, with full stands around the court; day, dusk or night and clear, overcast or rain can be chosen outdoors (or left on Auto, which draws from the venue's climate).
 
 ### Presentation
-- **Broadcast camera:** one still, raised camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. On a tall phone the lens tightens for the toss and serve so the far player is easy to see, then eases back out. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
+- **Broadcast camera:** one still, raised camera behind your baseline that keeps both players, the net and both baselines in frame at every screen shape. It is framed on the court and does not zoom during a point. **Gameplay** (close behind you) and **Classic** (the earlier TV camera, with a low serve view) are on C.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and line-call reviews. No cutscenes: the menu sits over a still court, a name card shows for the first serve, ends change at once and the result card comes straight up.
 - **Crowd and signatures:** seated figures who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.

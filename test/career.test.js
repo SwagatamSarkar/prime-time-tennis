@@ -62,7 +62,7 @@ test('a save code round-trips records and a season, mid-slam and finished', () =
   const mid = newTour({ you: 'kovac', year: 2026, seed: 8, calendar: 'full' }); recordResult(mid, true); recordResult(mid, false);
   for (const t of [mid, play(newTour({ you: 'ferrer', year: 2026, seed: 3 }))]) {
     const got = loadCode(saveCode(t, r));
-    assert.equal(got.ok, true); assert.deepEqual(got.records, r); assert.deepEqual(got.tour, JSON.parse(JSON.stringify(t)));
+    assert.equal(got.ok, true); assert.deepEqual(got.records, r); assert.deepEqual(got.tour ?? got.slams, JSON.parse(JSON.stringify(t)));
   }
 });
 
@@ -73,4 +73,12 @@ test('a broken code or a made-up season is turned away', () => {
   const t = newTour({ you: 'ferrer', year: 2026, seed: 1 });
   for (const bad of [{ ...t, you: '<img>' }, { ...t, slam: 9 }, { ...t, calendar: ['nowhere'] }, { ...t, bracket: null }, { ...t, points: {} }]) assert.equal(cleanTour(bad), null);
   assert.deepEqual(cleanRecords({ wins: 'x', seasons: [{ you: 'nobody' }], challenges: { nope: 3 } }), blankRecords());
+});
+
+test('the save code carries the career and the Grand Slam tour apart, and reads an older code with a slam tour under `tour`', () => {
+  const career = newTour({ you: 'moretti', calendar: 'full', seed: 4 }), slams = newTour({ you: 'moretti', calendar: 'slams', seed: 5 }), r = blankRecords();
+  const both = loadCode(saveCode(career, r, slams));
+  assert.equal(both.tour.seed, 4); assert.equal(both.slams.seed, 5);
+  const old = loadCode(saveCode(slams, r));
+  assert.equal(old.tour, null); assert.equal(old.slams.seed, 5);
 });

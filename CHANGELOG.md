@@ -6,9 +6,29 @@ Visual pass 4 of 4. View only; no sim change (fingerprints and determinism as be
 - **Rim of the bowl:** canopy, pennant awning, tensile sails, arches, gold-edged eaves or an open rail. **Lighting:** a ring of banks, four masts or a lit strip.
 - **Banners** with the venue's short name in the corners.
 - **Time of day:** day is brighter, dusk warmer with longer shadows, night a cooler floodlit white.
-- **Title screen:** the sweep sits higher and looks up, so roofs, lamps, sky and skyline show. The point banner and serve-speed tag no longer print over it.
+- **Title screen:** the point banner and serve-speed tag no longer print over it.
 - **Measured** (Apple M2, 1280x720, median frame, live 0.23.0 to this): low 3.8 to 3.6 ms, standard 6.4 to 6.4 ms, High 8.4 to 8.3 ms.
-- **Not verified:** phone frame rate and real iPhone Safari; the sliding ribbon and title sweep in motion.
+- **Not verified:** phone frame rate and real iPhone Safari; the sliding ribbon in motion.
+
+## 0.24.3: the commentary card off the court; players no longer go missing (Dec 26, 2026)
+View only; no sim change.
+- **Commentary card:** it covered the near player's legs and feet. It now sits beside the court: top right on a laptop, under the score on a phone held sideways. Portrait is as before. The smoke run and the phone pass now fail if it covers any of the near half of the court.
+- **Missing players:** starting a match within a fifth of a second of the menu opening hid the players, officials and ball for that match. Fixed, with a check in the smoke run.
+- **Not verified:** real iPhone Safari with its side insets; the card beside the line-call picture on a small screen.
+
+## 0.24.2: the Grand Slam tour has its own tile again (Dec 26, 2026)
+Sego asked. No sim change.
+- **Grand Slam tour** is on the home screen next to Career. Career's season picker is gone: a career season is eight tournaments.
+- **Two saved seasons:** the tour and the career are kept apart, so starting one never touches the other. A Grand Slam tour saved before this moves to its new place. Save codes carry both, and older codes still load.
+- **Not verified:** a real saved season from an earlier version on the iPhone.
+
+## 0.24.1: the camera stays on the court (Dec 26, 2026)
+From Sego's play: "the game camera seems to zoom out". View only; no sim change.
+- **Broadcast camera** (the default) is framed on the court: the doubles court and a little run-off, where before it kept deep run-off behind both baselines. The court is noticeably larger.
+- **Name card:** before the first serve it now sits below the net in landscape, where it covered the near player at the foot of the screen.
+- **No zoom during a point.** Tall screens used to tighten for the serve and ease back out as the ball was struck; now one still frame serves both.
+- **Trade-off:** a player more than about 15 m behind the net can drop to the screen edge (players are within 15 m 99.9% of the time in 24 computer matches). On a tall phone the far player is smaller at the serve than before.
+- **Not verified:** real iPhone Safari; whether a deep lob ever takes your player out of view in real play.
 
 ## 0.24.0: the court and courtside (Dec 26, 2026)
 Visual pass 3 of 4. View only; no sim change (fingerprints and determinism as before).
