@@ -73,3 +73,13 @@ test('rig figures: the racket hand reaches serve and forehand contact; a figure 
     assert.ok(f.reach < 0.08, `${mode} ${side} hand short of target by ${f.reach}`);
   }
 });
+
+test('a lower tier in the middle of a match: every figure on the stage takes its level of detail', async () => {
+  const { Stage, figureLods } = await import('../src/stage.js');
+  const { VENUES } = await import('../src/courts.js');
+  const stage = new Stage(new THREE.Scene(), VENUES[0], 'standard');
+  stage.setTier('low'); stage.setSunShadows(false);
+  const LOD = figureLods('low');
+  for (const f of stage.players) assert.equal(f.rig.lod, LOD.player);
+  for (const f of [stage.ump, ...stage.judges, ...stage.kids]) assert.equal(f.rig.lod, LOD.official);
+});

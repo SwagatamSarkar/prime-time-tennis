@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.28.1
+# Prime Time Tennis v0.29.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
@@ -92,7 +92,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 - **Kits:** each player has a second shirt and wears it where their own would blend into the court or look like the opponent's. London's whites are unchanged.
 - **Crowd and signatures:** silhouettes in dark stands, who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
-- **Graphics:** a laptop runs Standard and can switch to **High** in Settings: bloom and a colour grade, a finer sun shadow, a shadow under the net, floodlight glow and faint light cones when the lights are on, and a bigger crowd. High needs more of the graphics chip (about 12 ms a frame against 8 on an Apple M2); go back to Standard if play stutters. A phone stays on Low.
+- **Graphics:** a laptop runs Standard and can switch to **High** in Settings: bloom and a colour grade, a finer sun shadow, a shadow under the net, floodlight glow and faint light cones when the lights are on, and a bigger crowd. High needs more of the graphics chip (about 14 ms a frame against 8 to 10 on an Apple M2 laptop) and its picture is a little softer on a Retina screen; go back to Standard if play stutters. A phone starts on Standard and drops to Low for the rest of the visit if frames stay slow.
 
 ### Made from code
 - The venues, skylines, players and officials are drawn in code. The only third-party assets are two CC0 grain textures and the CC0 sound recordings (`public/assets/CREDITS.md`).
@@ -116,7 +116,7 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 
 **On a phone, use both thumbs:** the left one, put down anywhere on the lower left, moves and aims; the right one hits with the shot buttons (hold for power, slide off to cancel), and a tap on the banner challenges. On Android the phone buzzes as your racket meets the ball (off in Settings).
 
-URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|standard|high`, `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow|barcelona|buenosaires|montreal|beijing|belgrade|rio`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
+URL options for testing: `?level=easy|standard|pro`, `?camera=broadcast|gameplay|classic`, `?quality=low|standard|high`, `?fps=1` (frame time on screen), `?venue=melbourne|paris|london|newyork|palmsprings|montecarlo|tokyo|leipzig|miami|madrid|rome|dubai|shanghai|moscow|barcelona|buenosaires|montreal|beijing|belgrade|rio`, `?format=quick|set|best3`, `?you=<id>&opp=<id>`, `?time=day|dusk|night&weather=clear|overcast|rain`, `?cuts=off|short`, `?autostart=play|watch`. The full list is in `QUICKSTART.md`.
 
 ## Run it from source
 You only need this to work on the code. Install the engine from git, then run:

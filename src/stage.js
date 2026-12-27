@@ -80,6 +80,12 @@ export class Stage {
     this.ballPos = new THREE.Vector3(0, 1, 0); this.t = 0; this.fx = null; this.lastMode = ['', ''];
     this.view = null; this.ballLive = false; this.spin = 0;
   }
+  /** Pass A: a lower tier in the middle of a match: every figure takes that tier's level of detail. */
+  setTier(tier) {
+    const LOD = figureLods(tier);
+    for (const f of this.players) f.rig.setLod(LOD.player);
+    for (const f of [this.ump, ...this.judges, ...this.kids]) f.rig.setLod(LOD.official);
+  }
   /**
    * Slice 2.2: real sun shadows for the four players and the ball only. Officials and ball kids keep no shadow of their own (the roof of draw calls is the
    * reason: a shadow pass draws every mesh that casts), and a part smaller than 4 cm (fingers, face art, catchlights) or see-through does not cast either.
