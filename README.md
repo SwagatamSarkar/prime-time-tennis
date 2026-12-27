@@ -1,10 +1,10 @@
-# Prime Time Tennis v0.30.0
+# Prime Time Tennis v0.31.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-tennis/ (keyboard, gamepad, or touch on a phone)
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. One balance fix is left (aiming crosscourt pays too well), after which the game is frozen to bug fixes. Screenshots are from v0.30.0.
+It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. Screenshots are from v0.30.0.
 
 <table>
 <tr>
@@ -142,7 +142,7 @@ The sim is deterministic: the same seed and the same inputs give the same match.
 - `docs/Tennis roadmap.md`: the steps and what is done. `HANDOFF.md`: where it stands now.
 - `docs/Prime Time finer output plan.md`: engine and camera rules shared with the other games. `docs/Prime Time Tennis flagship upgrade plan.md`: the outside plan the roadmap follows.
 - `docs/Slice 1.5 numbers.md`, `docs/Slice 1.6 numbers.md`: the measurements behind the hold, the aids and the balance.
-- `docs/Slice 4.2 numbers.md`: the measurements behind the opponents that learn. `docs/PLAYTEST.md`: the one-page guide for friends.
+- `docs/Crosscourt numbers.md`: why crosscourt paid and what changed. `docs/Slice 4.2 numbers.md`: the measurements behind the opponents that learn. `docs/PLAYTEST.md`: the one-page guide for friends.
 - `CHANGELOG.md`: version history, newest first. `CLAUDE.md`: working rules. `DEPLOY.md`: publishing. `QUICKSTART.md`: commands and checks.
 
 ## Not yet checked

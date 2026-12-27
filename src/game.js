@@ -32,7 +32,7 @@ export const PRESSURE_GAIN = 6;
 export const AI_HIGH = 2.5, AI_SMASH_Z = 10, DEEPEST = 16;
 const READY_MIN = 1.1, RESULT_T = 1.9, CHALLENGE_T = 3.4;
 /** Tuning numbers in one place (the balance tool changes them to see what a match looks like). */
-export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5, risk: 1.6, holdErr: 0.35, flat: 1.65, aiMove: 0.6 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
+export const TUNE = { err: 2.2, serveErr: 4.9, aiAgg: 5, run: 0.85, slack: 0.5, vb: 3.1, vs: 2.5, react: 0.15, second: 3.2, easyReach: 0.3, easyHelp: 0.5, wide: 0.85, pace: 0.2, risk: 1.6, holdErr: 0.35, flat: 1.65, aiMove: 0.6 };   // 1.6; before: err 3.0, serveErr 5.6, aiAgg 2.2, vb 3.0, vs 2.4. Easy aids (follow-up): reach +0.3 and help 0.5; before 0.45 and 0.7, plus a Q x1.12 + 0.06 boost (removed: it did nothing against Champion)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -480,6 +480,11 @@ export class Match {
     const ag = clamp(rand() * (0.6 + risk * 0.8) * (stretched ? 0.35 : 1) * TUNE.aiAgg, 0, 1);
     let x = towards * (this.halfX - 0.3) * (0.45 + 0.55 * ag);
     if (k === 'lob') x = -Math.sign(opp.x || 1) * 2.2 * 0.8;
+    // With the other player on the diagonal the open court is straight ahead, and a straight ball does not run away from them: hit it wider and harder.
+    // Without this a crosscourt player was only ever sent the reply they could reach (docs/Crosscourt numbers.md).
+    if (!this.doubles && !stretched && (k === 'topspin' || k === 'flat' || k === 'slice') && opp.x * b.x < 0 && Math.abs(b.x) > 2.2) {
+      x = towards * (this.halfX - 0.3) * (TUNE.wide + (1 - TUNE.wide) * ag); power = Math.min(1, power + TUNE.pace);
+    }
     // an approach when the ball is short and the style likes the net
     const approach = (k === 'flat' || k === 'slice' || k === 'topspin') && inCourtShort && myZ > 5 && rand() < st.approach * 1.8 && !stretched;
     pl.pendingApproach = approach;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0: crosscourt no longer gets the easy reply (Dec 27, 2026)
+**A sim change** (fingerprint and balance baselines re-recorded). Numbers: `docs/Crosscourt numbers.md`.
+- **Why it paid:** the computer always replies to the far side, so against crosscourt it could only send a straight ball, which you could reach.
+- **Now:** when its open court is straight ahead, it hits wider and a bit harder. Singles only.
+- **Standard:** for the scripted player that never moves back, always crosscourt wins 52% of matches (before, 76%), against 24% for not aiming (before, 38%).
+- **Pro** is a little harder; **Easy** barely changes.
+- **Not solved:** a scripted player that moves back to the middle and does not aim still wins almost every Standard match, and crosscourt is still strong on Easy.
+- **Not verified:** how it feels to play; whether Standard is too easy or hard for a person.
+
 ## 0.30.0: a TV camera, the colour crowd back, Graphics on phones (Dec 27, 2026)
 From Sego's play test of 0.29.0. View and menu only; no sim change.
 - **Broadcast camera:** lower and closer (10.5 m high, before 17 m), with room above the far end for the stands, crowd and scoreboard, like the README pictures. On an upright phone it looks down at 30 degrees (before, 35).
