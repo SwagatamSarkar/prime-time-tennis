@@ -118,7 +118,7 @@ export function dress(f, look, { whites = false, woman = false, left = false, id
   const trim = whites ? WHITES.trim : woman || look.kit2 !== 0xffffff ? look.kit2 : 0xffffff;
   const capOn = o.head === 'cap' || look.hairStyle === 'cap', tall = (look.scale ?? 1) * 1.1 * PLAYER_SCALE * (woman ? 0.965 : 1);
   f.rig.setKit({
-    build: 'smooth', figure: woman ? 'woman' : 'man', design: o.design, neck: woman ? 'scoop' : o.neck, socks: o.socks,
+    build: 'smooth', face: 'sculpted', figure: woman ? 'woman' : 'man', design: o.design, neck: woman ? 'scoop' : o.neck, socks: o.socks,
     height: tall, girth: woman ? 0.98 : 1.06, shirt: shirtC, pants: woman ? bottomC : whites ? WHITES.bottom : look.kit2, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim,
     hairStyle: look.hairStyle === 'long' ? (woman ? 'ponytail' : 'parted') : HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: woman ? 'bare' : 'shorts', sleeves: woman ? (o.top === 'cap' ? 'cap' : 'none') : 'short', shirtTrim: 'plain', wristbands: true,
     sponsor: woman && o.top === 'tank' ? '' : MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
