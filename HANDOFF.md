@@ -9,7 +9,7 @@ Last updated Dec 28, 2026, at 0.33.0. Read this, then `CLAUDE.md`, the "Freeze" 
 2. Merge one PR at a time and wait for its deploy: a second merge cancels the deploy in progress.
 
 ## Where things stand (0.33.0)
-- 0.33.0: backdrops, the flyover, set breaks, meters, new figures and movement (CHANGELOG). It needs engine v0.21.0. It was built without a GPU, so frame rate and heat on a phone are the first things to check.
+- 0.33.0: backdrops, the flyover, set breaks, meters, new figures and movement (CHANGELOG). The engine pin is v0.22.0 (it needs v0.21.0 or later). It was built without a GPU, so frame rate and heat on a phone are the first things to check.
 - Adding or changing a venue's backdrop: its entry in `src/venueplan.js`, a landmark in `src/landmarks.js`, then `tools/venuecards.cjs` for its card.
 - 0.31.0: the crosscourt fix (`docs/Crosscourt numbers.md`). 0.32.0: players 16% larger and firmer shadows. 0.32.1: a banner.
 - **Not yet played by Sego:** 0.30.0 onwards on a real iPhone (the TV view, frame rate and heat), and whether Standard feels too easy. A scripted player that moves back to the middle and does not aim wins almost every Standard match.

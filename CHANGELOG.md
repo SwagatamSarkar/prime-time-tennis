@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.33.0: every venue in its city, new players, set breaks (Dec 28, 2026)
-Sego reopened tennis for one round of looks and presentation. **No sim change:** fingerprints 90 of 90, balance as before. **Needs engine v0.21.0.**
+Sego reopened tennis for one round of looks and presentation. **No sim change:** fingerprints 90 of 90, balance as before. **Needs engine v0.21.0 or later; released pinned at v0.22.0.**
 - **Backdrops:** all twenty venues have a new city, landmarks, water or hills, outer courts, trees and people, built on the scenery modules the engine took from cricket (`src/venueplan.js`, `src/venuescenery.js`, `src/landmarks.js`). The old skylines are gone. Nothing of it is drawn under the still Broadcast camera, which cannot see it (`tools/sceneryhidden.cjs` compares the pixels), so a point draws less than before.
 - **Flyover:** about 5 seconds over the city and down into the match view before each match. Any key or tap skips it. Settings, "Venue flyover". Under a shut roof it cuts to the court instead.
 - **Set breaks:** in best of 3, a scorecard with the sets, the win-probability line and the match stats over the city. It lasts 9 seconds and any key or tap skips it. Settings, "Set breaks".
