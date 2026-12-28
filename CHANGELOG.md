@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.1: hair no longer pokes through the headbands (Dec 28, 2026)
+Bug fix, view only. The sweatband (and the strap of a visor) was a plain oval, and the hair has a quiff that stands off one side, so it came through in jagged patches close up. The band is now laid on the hair's surface. 1 new test (184).
+
 ## 0.33.0: every venue in its city, new players, set breaks (Dec 28, 2026)
 Sego reopened tennis for one round of looks and presentation. **No sim change:** fingerprints 90 of 90, balance as before. **Needs engine v0.21.0 or later; released pinned at v0.22.0.**
 - **Backdrops:** all twenty venues have a new city, landmarks, water or hills, outer courts, trees and people, built on the scenery modules the engine took from cricket (`src/venueplan.js`, `src/venuescenery.js`, `src/landmarks.js`). The old skylines are gone. Nothing of it is drawn under the still Broadcast camera, which cannot see it (`tools/sceneryhidden.cjs` compares the pixels), so a point draws less than before.
