@@ -12,6 +12,7 @@ Last updated Dec 28, 2026, at 0.33.0. Read this, then `CLAUDE.md`, the "Freeze" 
 - 0.33.0: backdrops, the flyover, set breaks, meters, new figures and movement (CHANGELOG). The engine pin is v0.22.0 (it needs v0.21.0 or later). It was built without a GPU, so frame rate and heat on a phone are the first things to check.
 - Adding or changing a venue's backdrop: its entry in `src/venueplan.js`, a landmark in `src/landmarks.js`, then `tools/venuecards.cjs` for its card.
 - 0.31.0: the crosscourt fix (`docs/Crosscourt numbers.md`). 0.32.0: players 16% larger and firmer shadows. 0.32.1: a banner.
+- **Known, accepted by Sego at the merge:** `tools/sceneryhidden.cjs` fails at Rio at 844x390, clear and rain: 1 pixel changes when the scenery is hidden. It repeats. The other 238 venue, weather and screen cases are clean. The check is not in CI.
 - **Not yet played by Sego:** 0.30.0 onwards on a real iPhone (the TV view, frame rate and heat), and whether Standard feels too easy. A scripted player that moves back to the middle and does not aim wins almost every Standard match.
 - **If Sego reopens tennis:** the order is in the roadmap, "Third outside review".
 
