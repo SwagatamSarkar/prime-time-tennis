@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.33.0: every venue in its city, new players, set breaks (Dec 28, 2026)
+Sego reopened tennis for one round of looks and presentation. **No sim change:** fingerprints 90 of 90, balance as before. **Needs engine v0.21.0 or later; released pinned at v0.22.0.**
+- **Backdrops:** all twenty venues have a new city, landmarks, water or hills, outer courts, trees and people, built on the scenery modules the engine took from cricket (`src/venueplan.js`, `src/venuescenery.js`, `src/landmarks.js`). The old skylines are gone. Nothing of it is drawn under the still Broadcast camera, which cannot see it (`tools/sceneryhidden.cjs` compares the pixels), so a point draws less than before.
+- **Flyover:** about 5 seconds over the city and down into the match view before each match. Any key or tap skips it. Settings, "Venue flyover". Under a shut roof it cuts to the court instead.
+- **Set breaks:** in best of 3, a scorecard with the sets, the win-probability line and the match stats over the city. It lasts 9 seconds and any key or tap skips it. Settings, "Set breaks".
+- **Game card:** after each game, who won it, hold or break, the score and any run worth knowing. It blocks nothing.
+- **Momentum and pressure:** two meters in the score bug, phones included (there, two thin lines).
+- **Players:** men and women have their own builds, on the engine's smooth body. Shirts have collars, yokes, hoops, slashes and stripes; women wear dresses or pleated skirts that drape over the legs; headbands, visors, ankle or crew socks; a new racket with real strings.
+- **Movement:** a change of pose carries the body's motion on instead of cross-fading, feet stay where they are put and roll from heel to toe, arms swing with the legs, and weight moves from back foot to front through a stroke. `tools/motion.mjs` measures it: planted feet sliding, 4.5% of frames before, 0.4% now; hip jolts, 91 a minute before, about 20 now. It runs in CI.
+- **Light:** softer sun shadows, a softer shade under each player that follows the feet, and a warm light behind the players that never touches the court.
+- **Fix:** the back wall hid the second player's row on the big scoreboard. The board is 1.45 m higher and a test checks both rows from every match camera at every venue.
+- **Fix:** older clouds ended in a straight edge.
+- **Title and menus:** the venue in its city behind both, and real pictures of the venues on the cards (469 KB; `tools/venuecards.cjs`).
+- **README pictures and banner** retaken (`tools/readmeshots.cjs`, `tools/banner.cjs`).
+- **Not improved:** hands still jump as often in a fast swing (about 120 a minute, before 132); most of that is the racket's real speed. Feet jump about as often as before when running (61 a minute, before 56).
+- **Not verified:** a real phone (frame rate, heat, the first-match pause while the new bodies are built), a real GPU, High, and how the movement feels to play.
+
 ## 0.32.1: a banner; tennis is frozen (Dec 27, 2026)
 - **Banner** at the top of the README, also the picture shown when the link is shared (`tools/banner.cjs`).
 - **Tennis is frozen:** bug fixes only from here.

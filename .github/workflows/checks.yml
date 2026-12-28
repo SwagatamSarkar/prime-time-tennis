@@ -52,6 +52,8 @@ jobs:
         run: node tools/determinism.mjs
       - name: Sim fingerprints against tools/fingerprints.baseline.json
         run: node tools/fingerprints.mjs
+      - name: Motion (feet stay planted, no jolts; view only)
+        run: node tools/motion.mjs 60 --check
       - name: Balance against tools/balance.baseline.json (point statistics inside the drift band)
         run: node tools/balance.mjs --check
       - name: Habit players (no single habit may beat plain play at any level)

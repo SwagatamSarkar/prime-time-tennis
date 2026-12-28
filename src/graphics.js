@@ -7,8 +7,10 @@ const isTier = (v) => GRAPHICS.some(([id]) => id === v);
 export const tierFor = ({ url, chosen, phone, xbox = false, slow = false }) => (url ? normalizeTier(url) : isTier(chosen) ? chosen : xbox ? 'low' : phone ? (slow ? 'low' : 'standard') : slow ? 'standard' : 'high');
 /** Is the Graphics switch offered? Not while the address bar fixes the tier. */
 export const canChooseGraphics = ({ url }) => !url;
-/** The sun's shadow map per tier: High is twice as fine each way, with a wider soft edge. */
-export const sunShadowFor = (tier) => (tier === 'high' ? { w: 2048, h: 4096, radius: 4 } : { w: 1024, h: 2048, radius: 2.5 });
+/** The sun's shadow map per tier: High is twice as fine each way. `radius` is the soft edge in texels: about 13 cm on the court on both. */
+export const sunShadowFor = (tier) => (tier === 'high' ? { w: 2048, h: 4096, radius: 10 } : { w: 1024, h: 2048, radius: 5 });
+/** The warm light behind the players (engine `setBackLight`), by the hour: gentle by day, golden at dusk, the floodlights' own colour at night. */
+export const backLightFor = (time, indoor = false) => (indoor ? { color: 0xffe2bc, strength: 0.6 } : { day: { color: 0xffdfae, strength: 0.55 }, dusk: { color: 0xffb066, strength: 1.05 }, night: { color: 0xffd9a0, strength: 0.75 } }[time] || { strength: 0.5 });
 /** High's grade and vignette darken stands and corners (they are the engine's, tuned for a cricket ground), so the exposure is lifted to keep the picture as bright. */
 export const exposureLift = (tier, time) => (tier !== 'high' ? 1 : time === 'day' ? 1.12 : 1.22);
 /** High's post chain: 1.5 pixels per CSS pixel, smoothed by FXAA, so a little softer than Standard on Retina. Measured on an Apple M2 (pass A): 1440x900 takes about 14 ms a frame (2x with FXAA about 16), 1728x1117 about 17 (2x: 21); 2x with 4x MSAA took 31 to 34. */

@@ -2,8 +2,11 @@
 // the line-call graphic, stat cards, bumpers, the replay tag, a caption and the commentary card (caller and analyst). Plain DOM; nothing here touches the sim.
 import { esc } from '@prime-time/engine/core/esc.js';
 import * as R from './rules.js';
+import { pressureOf, wpChart } from './momentum.js';
 
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+/** A shirt colour that can be seen on the dark cards: a near-black one gives way to the trim, or is lifted toward white. */
+export const onDark = (look) => { const L = (c) => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); return L(look.kit) > 62 ? hex(look.kit) : L(look.kit2) > 62 ? hex(look.kit2) : '#9fb0c8'; };
 /** A side as one entry for the graphics: the player, or in doubles the pair ("FER/HOL", "Mateo Ferrer / Jack Holloway"). */
 export const teamData = (m, i) => {
   const a = m.pl[i].data; if (!m.doubles) return a; const b = m.pl[i + 2].data;
@@ -43,13 +46,35 @@ export class Broadcast {
         const done = sets[k], v = done ? done[i] : cur[i], won = done && done[i] > done[1 - i];
         t.push(`<s class="${done ? (won ? 'w' : '') : 'cur'}">${v}${done && (done[0] === 7 || done[1] === 7) && done[i] === 6 && sc.tbScores && sc.tbScores[k] ? `<sup>${sc.tbScores[k][i]}</sup>` : ''}</s>`);
       }
-      return `<div class="pl ${sv === i ? 'srv' : ''}"><i style="background:${hex(p.look.kit)}"></i><em>${esc(p.cc)}</em><b>${esc(p.short)}</b><u></u>${t.join('')}<span class="pt">${esc(cells[i])}</span></div>`;
+      return `<div class="pl ${sv === i ? 'srv' : ''}"><i style="background:${onDark(p.look)}"></i><em>${esc(p.cc)}</em><b>${esc(p.short)}</b><u></u>${t.join('')}<span class="pt">${esc(cells[i])}</span></div>`;
     };
     const flags = R.pressureFlags(sc), tag = flags.matchPoint ? 'MATCH POINT' : flags.setPoint ? 'SET POINT' : flags.breakPoint ? 'BREAK POINT' : sc.tiebreak ? 'TIE-BREAK' : '';
     const dots = (n) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, 3 - n));
-    this.$('bug').innerHTML = `<div class="hd"><b>${esc(ctx.short || '')}</b><span>${esc(ctx.round || '')}</span><i>${esc(tag)}</i></div>${row(0)}${row(1)}<div class="chal" title="Line-call challenges left this set"><span>CHALLENGES</span><b>${dots(m.chal[0])}</b><b>${dots(m.chal[1])}</b></div>`;
+    this.$('bug').innerHTML = `<div class="hd"><b>${esc(ctx.short || '')}</b><span>${esc(ctx.round || '')}</span><i>${esc(tag)}</i></div>${row(0)}${row(1)}<div class="chal" title="Line-call challenges left this set"><span>CHALLENGES</span><b>${dots(m.chal[0])}</b><b>${dots(m.chal[1])}</b></div>${ctx.mom ? this.momentum(m, ctx.mom, names, flags) : ''}`;
     const wp = m.winProb(), hw = Math.round(wp * 100), a = names[0], b = names[1];
-    this.$('wp').innerHTML = `<small>Win probability</small><div class="wpbar"><i style="width:${hw}%;background:${hex(a.look.kit)}"></i><i style="width:${100 - hw}%;background:${hex(b.look.kit)}"></i></div><div class="wpt"><span>${esc(a.short)} ${hw}%</span><span>${esc(b.short)} ${100 - hw}%</span></div>`;
+    this.$('wp').innerHTML = `<small>Win probability</small><div class="wpbar"><i style="width:${hw}%;background:${onDark(a.look)}"></i><i style="width:${100 - hw}%;background:${onDark(b.look)}"></i></div><div class="wpt"><span>${esc(a.short)} ${hw}%</span><span>${esc(b.short)} ${100 - hw}%</span></div>`;
+  }
+  /** Two thin meters under the score: momentum grows from the middle toward whoever is on top; pressure fills with how much the next point matters. */
+  momentum(m, mom, names, flags) {
+    const v = mom.value, w = Math.round(Math.abs(v) * 50), who = v >= 0 ? 0 : 1, p = pressureOf(R.leverage(m.sc), flags), on = w >= 6 ? names[who].short : 'Even';
+    return `<div class="mom"><span>Momentum</span><div class="mb" role="img" aria-label="Momentum: ${esc(on)}"><i style="width:${w}%;${who ? 'left:50%' : 'right:50%'};background:${onDark(names[who].look)}"></i></div><b>${esc(on)}</b></div>`
+      + `<div class="mom pr ${p.word.toLowerCase()}"><span>Pressure</span><div class="mb" role="img" aria-label="Pressure on the next point: ${p.word}"><i style="width:${Math.round(p.v * 100)}%;left:0"></i></div><b>${p.word}</b></div>`;
+  }
+  /** The set-by-set table both cards use. */
+  scoreTable(m) {
+    const sc = m.sc, sets = [...sc.sets, ...(m.done || (sc.games[0] + sc.games[1] === 0 && sc.sets.length) ? [] : [sc.games])], names = [0, 1].map((i) => teamData(m, i));
+    return `<table class="sct">${[0, 1].map((i) => `<tr><td><i style="background:${onDark(names[i].look)}"></i>${esc(names[i].short)}</td>${sets.map((x, k) => `<td class="${x[i] > x[1 - i] ? 'w' : ''}${k >= sc.sets.length ? ' cur' : ''}">${x[i]}</td>`).join('')}</tr>`).join('')}</table>`;
+  }
+  /** After a game: who won it and how, the score, and a run worth knowing about. `run` is a line or ''. */
+  gameCard(m, e, run) {
+    const w = teamData(m, e.winner);
+    return `<div class="ncard gcard"><span>${e.hold ? 'Holds serve' : 'Breaks serve'}${run ? ' · ' + esc(run) : ''}</span><div><b><i style="background:${onDark(w.look)}"></i>Game ${esc(w.short)}</b>${this.scoreTable(m)}</div></div>`;
+  }
+  /** Between sets: the full card. */
+  setCard(m, mom, run, ctx) {
+    const names = [0, 1].map((i) => teamData(m, i)), last = m.sc.sets.length - 1, x = m.sc.sets[last], w = x[0] > x[1] ? 0 : 1, wp = Math.round(m.winProb() * 100);
+    return `<div class="setcard"><small>${esc(ctx.venue)} · ${esc(ctx.round)}</small><h2><i style="background:${onDark(names[w].look)}"></i>${esc(names[w].name)} takes ${['the first', 'the second', 'the third', 'the fourth'][last] || 'the'} set</h2>${this.scoreTable(m)}`
+      + `<div class="wc"><span>${esc(names[0].short)} ${wp}%</span>${wpChart(mom, names.map((n) => onDark(n.look)))}<span>${esc(names[1].short)} ${100 - wp}%</span></div>${run ? `<p>${esc(run)}</p>` : ''}${this.statCard(m, 'Match so far')}</div>`;
   }
 
   // ------------------------------------------------------------ cards

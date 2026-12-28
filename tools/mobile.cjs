@@ -66,7 +66,7 @@ async function run(browser, sz) {
   const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
   if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
   if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
-  // court view only: the page opens on the menu, over a court that does not move
+  // the page opens on the menu, over a picture of the venue in its city that does not move
   if ((await page.evaluate(() => window.__tennis.state)) !== 'menu') note('the page did not open on the menu');
   const camAt = () => page.evaluate(() => window.__tennis.camera.position.toArray().map((v) => v.toFixed(3)).join());
   await page.waitForTimeout(1500); const c0 = await camAt(); await page.waitForTimeout(1500);

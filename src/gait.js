@@ -11,7 +11,7 @@ const STEP_FAR = 0.14;           // m: how far a standing foot may be from its p
 const REACH = 0.62;              // m: a planted foot is never left further than this from its place (the leg would not reach)
 
 export function makeGait() {
-  return { feet: [0, 1].map(() => ({ x: 0, z: 0, lift: 0, air: false, fx: 0, fz: 0, u: 0, u0: 0 })), phase: 0, moving: false, at: null };
+  return { feet: [0, 1].map(() => ({ x: 0, z: 0, lift: 0, air: false, pitch: 0, yaw: 0, fx: 0, fz: 0, u: 0, u0: 0 })), phase: 0, moving: false, at: null };
 }
 
 /** Steps per second and the share of each cycle a foot is down. `side` is 0 running forward, 1 moving sideways (shorter, quicker steps). */
@@ -20,17 +20,19 @@ export function cadence(v, side = 0) {
   return { f: Math.max(1.2 + 0.18 * v, (v * duty) / stride), duty };
 }
 
-function snap(g, want) { g.feet.forEach((s, i) => { s.x = want[i].x; s.z = want[i].z; s.lift = 0; s.air = false; }); g.moving = false; }
+function snap(g, want) { g.feet.forEach((s, i) => { s.x = want[i].x; s.z = want[i].z; s.lift = 0; s.air = false; s.pitch = 0; }); g.moving = false; }
 function liftOff(s, u0) { s.air = true; s.fx = s.x; s.fz = s.z; s.u0 = u0; s.u = u0; }
 
 /**
  * Advance by `dt`. `body` is [x, z], `vel` [vx, vz], `want` two world points {x, z} where the pose would put the right and left foot,
- * `side` 0..1 how sideways the run is. Returns the two feet: {x, z, lift, air}.
+ * `side` 0..1 how sideways the run is, `yaw` the way the body faces. Returns the two feet: {x, z, lift, air, pitch, yaw}: `pitch` rolls the shoe (heel up as it
+ * pushes off, toe up as it lands) and `yaw` is the way a foot points, which holds while it is down and turns with the body in the air.
  */
-export function stepGait(g, { dt, body, vel, want, side = 0 }) {
+export function stepGait(g, { dt, body, vel, want, side = 0, yaw = 0 }) {
+  const turnTo = (s, k) => { s.yaw += Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw)) * k; };
   const jumped = !g.at || Math.hypot(body[0] - g.at[0], body[1] - g.at[1]) > 1;
   g.at = [body[0], body[1]];
-  if (jumped) { snap(g, want); return g.feet; }
+  if (jumped) { snap(g, want); g.feet.forEach((s) => { s.yaw = yaw; }); return g.feet; }
   if (!(dt > 0)) return g.feet;
   const v = Math.hypot(vel[0], vel[1]);
   if (v > MOVING) {
@@ -44,7 +46,12 @@ export function stepGait(g, { dt, body, vel, want, side = 0 }) {
     } else g.phase = frac(g.phase + f * dt);
     g.feet.forEach((s, i) => {
       const q = frac(g.phase + i * 0.5);
-      if (q < duty) { if (s.air) { s.air = false; s.lift = 0; } return; }
+      if (q < duty) {
+        if (s.air) { s.air = false; s.lift = 0; }
+        const d = q / duty, fwd = (1 - side) * Math.min(1, v / 3);       // down: the toe drops, the foot is flat, then the heel peels up
+        s.pitch = fwd * (d < 0.2 ? -0.3 * (1 - d / 0.2) : d > 0.55 ? 0.75 * smooth((d - 0.55) / 0.45) : 0);
+        turnTo(s, Math.abs(Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw))) > 0.9 ? 1 - Math.exp(-dt * 12) : 0); return;
+      }
       const u = (q - duty) / (1 - duty);
       if (!s.air || u < s.u) liftOff(s, u);
       s.u = u;
@@ -53,15 +60,18 @@ export function stepGait(g, { dt, body, vel, want, side = 0 }) {
       const ahead = ((1 - u) * (1 - duty)) / f + duty / (2 * f);
       s.x = s.fx + (want[i].x + vel[0] * ahead - s.fx) * k; s.z = s.fz + (want[i].z + vel[1] * ahead - s.fz) * k;
       s.lift = Math.sin(Math.PI * k) * (0.05 + 0.035 * Math.min(v, 6));
+      { const fwd = (1 - side) * Math.min(1, v / 3); s.pitch = fwd * (0.75 + (-0.3 - 0.75) * smooth(u)); } turnTo(s, smooth(u) * 0.5);
     });
   } else {
     if (g.moving) { g.moving = false; g.feet.forEach((s) => { if (s.air) liftOff(s, 0); }); }
     g.feet.forEach((s, i) => {
-      if (!s.air && !g.feet[1 - i].air && Math.hypot(s.x - want[i].x, s.z - want[i].z) > STEP_FAR) liftOff(s, 0);
+      s.pitch *= Math.exp(-dt * 16);
+      const off = Math.abs(Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw)));
+      if (!s.air && !g.feet[1 - i].air && (Math.hypot(s.x - want[i].x, s.z - want[i].z) > STEP_FAR || off > 0.6)) liftOff(s, 0);
       if (!s.air) return;
       s.u = Math.min(1, s.u + dt / STEP_T);
       const k = smooth(s.u);
-      s.x = s.fx + (want[i].x - s.fx) * k; s.z = s.fz + (want[i].z - s.fz) * k; s.lift = Math.sin(Math.PI * k) * 0.07;
+      s.x = s.fx + (want[i].x - s.fx) * k; s.z = s.fz + (want[i].z - s.fz) * k; s.lift = Math.sin(Math.PI * k) * 0.07; turnTo(s, k);
       if (s.u >= 1) { s.air = false; s.lift = 0; }
     });
   }

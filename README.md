@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.32.1
+# Prime Time Tennis v0.33.0
 
 ![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -6,16 +6,24 @@
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-It opens on a title screen over a match in play. Play, the broadcast presentation and the career season are built. **The game is frozen:** bug fixes only (Dec 27, 2026). Screenshots are from v0.30.0.
+It opens on a title screen over the venue in its city. Play, the broadcast presentation and the career season are built. Screenshots are from v0.33.0.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/screenshots/flyover-paris.jpg" alt="The flyover before a match at the Paris Open: the stadium, its outer courts and the city"></td>
+<td width="50%"><img src="docs/screenshots/flyover-newyork.jpg" alt="The flyover before a night match at the New York Open, with the lit skyline"></td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/menu.jpg" alt="Home screen: tutorial, quick match, setup, career, daily, watch and settings over the live venue"></td>
 <td width="50%"><img src="docs/screenshots/night-newyork.jpg" alt="A night match at the New York Open from the TV camera, with the crowd, scoreboard and score bug"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/gameplay-london.jpg" alt="Grass at London from the TV camera, with the worn court and full stands"></td>
-<td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Clay at the Paris Open from the TV camera, with a line-call mark and commentary"></td>
+<td width="50%"><img src="docs/screenshots/gameplay-paris.jpg" alt="Clay at the Paris Open from the TV camera, with the momentum and pressure meters"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/set-break-rio.jpg" alt="The set break in Rio de Janeiro: the scorecard, win probability and match stats over the city"></td>
+<td width="50%"><img src="docs/screenshots/venues.jpg" alt="Match setup, with a picture of each venue"></td>
 </tr>
 </table>
 
@@ -92,6 +100,8 @@ The venue picker has surface filters and a world map. Each venue has its own sky
 - **Broadcast camera:** one still TV view from behind your end, low enough to show the far stand, the crowd and the scoreboard, with both players, the net and both baselines in frame at every screen shape. It does not zoom during a point. A phone held upright looks from a little higher, with the court just above the controls.
 - **TV graphics:** score bug, serve speed and kind, win probability, challenge counter, match stats cards, replays (R) and line-call reviews. No cutscenes: the menu sits over a still court, a name card shows for the first serve, ends change at once and the result card comes straight up.
 - **Kits:** each player has a second shirt and wears it where their own would blend into the court or look like the opponent's. London's whites are unchanged.
+- **Every venue in its city:** a short flyover before each match and a scorecard over the city between sets, both skippable and both with a switch in Settings.
+- **Who is on top:** momentum and pressure meters in the score bug, and a card after each game.
 - **Crowd and signatures:** a colourful crowd, who stand with their arms up on big points, clap (longer after a long rally) and go quiet for the serve. Each slam has one thing of its own: Melbourne's twilight, the red dust in Paris, London's roof shut in the rain, New York's floodlit glare.
 - **Sound and speech:** recorded racket hits, bounces, shoe squeaks and clay slides, a stadium murmur, applause, gasps and groans (CC0, 164 KB), filtered to suit each surface; calls, chimes, rain and thunder made in code; commentary as text (a caller and an analyst; Off, Key moments or Full in Settings; no line repeats within a set), with the browser's voice as an option in the menu.
 - **Graphics:** Low, Standard or **High** in Settings, on every device. A laptop starts on High (bloom and a colour grade, finer sun shadows, a shadow under the net, floodlight glow and a bigger crowd), a phone on Standard, and either steps down once if frames stay slow. A choice made in Settings is kept.
@@ -132,6 +142,7 @@ npm run build
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
 - `splash.js`: the title screen. `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the career season. `career.js`: records, challenges, the daily result and the save code. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
+- `venueplan.js` (what stands behind each venue, pure), `venuescenery.js`, `landmarks.js` (the cities, landmarks and grounds), `flyover.js` (the camera paths over them, pure), `momentum.js` (momentum, pressure, runs, the chart, pure), `wardrobe.js` (who wears what, pure), `skirt.js`.
 - `character.js` (what makes each venue itself: side walls, banners, roofing), `courtside.js` (lines, net, boards, speed clocks, the umpire's chair, benches and courtside kit), `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig, posed from key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
 - `main.js`, `index.html`, `states.js`: input (keys, touch stick, gamepad), the loop, screens and menus. `audio.js`: sound and the sample pack; `crowdaudio.js`: what the crowd does when; `footwork.js`: when feet are heard.
