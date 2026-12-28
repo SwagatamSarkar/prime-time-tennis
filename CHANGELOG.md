@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0: sculpted faces (Dec 28, 2026)
+Sego asked for better player graphics. View only.
+- **Faces:** players have the engine's sculpted head (v0.22): sockets, a nose, lips and ears, eyes that blink, and a cap shaped to the head. Officials and ball kids keep the old face, which keeps them within the low tier's part budget.
+- **Fix:** a white bar no longer floats above the peak of a player's cap (it was part of the old cap).
+- **Not verified:** a real phone or GPU; frame rate.
+
 ## 0.33.1: hair no longer pokes through the headbands (Dec 28, 2026)
 Bug fix, view only. The sweatband (and the strap of a visor) was a plain oval, and the hair has a quiff that stands off one side, so it came through in jagged patches close up. The band is now laid on the hair's surface. 1 new test (184).
 
