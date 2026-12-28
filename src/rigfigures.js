@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createFigure } from '@prime-time/engine/figure/rig.js';
+import { smoothGeometry } from '@prime-time/engine/figure/body.js';
 import { SKIN } from './roster.js';
 import { makeGait, stepGait } from './gait.js';
 import { buildSkirt, cutSkirt, drape } from './skirt.js';
@@ -83,12 +84,28 @@ const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail
 /** The players are drawn a little larger than life, to read better from the TV camera (view only: reach is the sim's). */
 const PLAYER_SCALE = 1.16;
 // ---- what goes on the head: a sweatband with a knot, or a visor. On the head node, so they turn with it. The engine draws caps.
-const bandGeo = new THREE.CylinderGeometry(0.1225, 0.1265, 0.036, 26, 1, true).scale(1, 1, 1.075).rotateX(-0.16).translate(0, 0.062, -0.01);
+// The engine's hair is not a plain oval (a quiff stands off one side of the front), so the sweatband is laid on its surface: each point sits on the
+// plain band or just outside the hair, whichever is further out. Built once, when the first head wears one; the seam is at the back.
+let bandGeo = null;
+export function sweatband() {
+  if (bandGeo) return bandGeo;
+  const g = new THREE.CylinderGeometry(1, 1, 0.036, 48, 4, true, Math.PI), p = g.attributes.position, v = new THREE.Vector3();
+  const place = new THREE.Matrix4().makeRotationX(-0.16).setPosition(0, 0.062, -0.01), skin = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const hair = [false, true].map((lite) => new THREE.Mesh(smoothGeometry('hair', lite), skin)), ray = new THREE.Raycaster(), FAR = 0.4;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), R = 0.1245 - (y / 0.036) * 0.004, x = p.getX(i) * R, z = p.getZ(i) * R * 1.075, plain = Math.hypot(x, z), ux = x / plain, uz = z / plain;
+    ray.ray.origin.set(ux * FAR, y, uz * FAR).applyMatrix4(place); ray.ray.direction.set(-ux, 0, -uz).transformDirection(place);
+    const r = Math.max(plain, ...ray.intersectObjects(hair).map((h) => FAR - h.distance + 0.004));
+    v.set(ux * r, y, uz * r).applyMatrix4(place); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return (bandGeo = g);
+}
 const knotGeo = new THREE.BoxGeometry(0.018, 0.1, 0.008).translate(0, -0.05, 0);
 const brimGeo = (() => { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.01, 24, 1, false, -1.05, 2.1).scale(0.9, 1, 1.25), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 2.2 * p.getX(i) ** 2); g.computeVertexNormals(); return g.rotateX(0.14).translate(0, 0.058, 0.02); })();
 function wear(f, kind, color, trim) {
   if (!f.hat) {
-    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), band = new THREE.Mesh(bandGeo, m), brim = new THREE.Mesh(brimGeo, m), knots = [-1, 1].map((s) => { const k = new THREE.Mesh(knotGeo, m); k.position.set(s * 0.014, 0.05, -0.148); k.rotation.set(0.35, 0, s * 0.2); return k; });
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), band = new THREE.Mesh(sweatband(), m), brim = new THREE.Mesh(brimGeo, m), knots = [-1, 1].map((s) => { const k = new THREE.Mesh(knotGeo, m); k.position.set(s * 0.014, 0.05, -0.148); k.rotation.set(0.35, 0, s * 0.2); return k; });
     f.hat = { m, band, brim, knots, g: new THREE.Group() }; f.hat.g.add(band, brim, ...knots); f.head.add(f.hat.g);
   }
   const h = f.hat; h.g.visible = kind === 'band' || kind === 'visor'; h.brim.visible = kind === 'visor'; for (const k of h.knots) k.visible = kind === 'band';

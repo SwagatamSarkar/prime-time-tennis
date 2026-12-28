@@ -1,6 +1,6 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.33.0. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 28, 2026, at 0.33.1. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
 **Tennis was reopened for 0.33.0 (Sego, Dec 28, 2026) and is frozen again after it: bug fixes only.** Start no other work. If Sego reports something from playing, say what it would take before doing it.
@@ -8,7 +8,8 @@ Last updated Dec 28, 2026, at 0.33.0. Read this, then `CLAUDE.md`, the "Freeze" 
 1. Check the live site shows the version in `package.json` (the deploy takes about 30 minutes after a merge), and that the merge commit is tagged.
 2. Merge one PR at a time and wait for its deploy: a second merge cancels the deploy in progress.
 
-## Where things stand (0.33.0)
+## Where things stand (0.33.1)
+- 0.33.1: hair no longer pokes through the headbands (view only).
 - 0.33.0: backdrops, the flyover, set breaks, meters, new figures and movement (CHANGELOG). The engine pin is v0.22.0 (it needs v0.21.0 or later). It was built without a GPU, so frame rate and heat on a phone are the first things to check.
 - Adding or changing a venue's backdrop: its entry in `src/venueplan.js`, a landmark in `src/landmarks.js`, then `tools/venuecards.cjs` for its card.
 - 0.31.0: the crosscourt fix (`docs/Crosscourt numbers.md`). 0.32.0: players 16% larger and firmer shadows. 0.32.1: a banner.
