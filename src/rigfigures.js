@@ -6,33 +6,40 @@
 // Frame: the figure's root. +z is the way it faces, +x its left, +y up; a right-hander's racket hand is at -x. A left-hander is the same figure
 // mirrored (`setMirror`), so every pose below is written for a right-hander.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createFigure } from '@prime-time/engine/figure/rig.js';
 import { SKIN } from './roster.js';
 import { makeGait, stepGait } from './gait.js';
+import { buildSkirt, cutSkirt, drape } from './skirt.js';
+import { outfitOf, WHITES } from './wardrobe.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
 
 // ---- the racket: grip at the origin, head along +y, the string face looks along +z
 const racketGeo = (() => {
-  const ring = new THREE.TorusGeometry(0.14, 0.014, 6, 20); ring.scale(0.82, 1.18, 1); ring.translate(0, 0.47, 0);
-  const strings = new THREE.CircleGeometry(0.135, 14); strings.scale(0.8, 1.16, 1); strings.translate(0, 0.47, 0);
-  return {
-    grip: new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8).translate(0, 0.05, 0),
-    throat: new THREE.BoxGeometry(0.034, 0.12, 0.014).translate(0, 0.24, 0),
-    frame: ring, strings,
-  };
+  const ring = new THREE.TorusGeometry(0.14, 0.013, 6, 28); ring.scale(0.84, 1.18, 1.25); ring.translate(0, 0.47, 0);
+  // the frame is one piece: hoop, the open throat's two arms, the bridge between them and the shaft down into the grip
+  const arm = (s) => { const g = new THREE.CylinderGeometry(0.0095, 0.011, 0.155, 6); g.rotateZ(-s * 0.42).translate(s * 0.036, 0.268, 0); return g; };
+  const frame = mergeGeometries([ring, arm(-1), arm(1), new THREE.CylinderGeometry(0.0135, 0.0135, 0.08, 8).translate(0, 0.175, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6).rotateZ(Math.PI / 2).translate(0, 0.326, 0)]);
+  // strings: a see-through mesh of real lines, 16 by 18, drawn as thin quads
+  const q = [], line = (x0, y0, x1, y1, w) => { const dx = y1 - y0, dy = x0 - x1, l = Math.hypot(dx, dy) || 1, ox = dx / l * w, oy = dy / l * w; q.push(x0 - ox, y0 - oy, 0, x1 - ox, y1 - oy, 0, x1 + ox, y1 + oy, 0, x0 - ox, y0 - oy, 0, x1 + ox, y1 + oy, 0, x0 + ox, y0 + oy, 0); };
+  for (let i = -6; i <= 6; i++) { const u = i / 7, h = 0.162 * Math.sqrt(1 - u * u); line(u * 0.115, 0.47 - h, u * 0.115, 0.47 + h, 0.0011); }
+  for (let i = -8; i <= 8; i++) { const u = i / 9, h = 0.115 * Math.sqrt(1 - u * u); line(-h, 0.47 + u * 0.162, h, 0.47 + u * 0.162, 0.0011); }
+  const strings = new THREE.BufferGeometry(); strings.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); strings.setAttribute('normal', new THREE.Float32BufferAttribute(q.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+  const face = new THREE.CircleGeometry(0.135, 20); face.scale(0.84, 1.16, 1); face.translate(0, 0.47, 0);
+  return { grip: mergeGeometries([new THREE.CylinderGeometry(0.017, 0.019, 0.2, 8).translate(0, 0.045, 0), new THREE.CylinderGeometry(0.0215, 0.0215, 0.012, 8).translate(0, -0.057, 0)]), frame, strings, face };
 })();
-const racketM = new THREE.MeshBasicMaterial({ color: 0x1b1b20 });
-const stringM = new THREE.MeshBasicMaterial({ color: 0xe8ecf0, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+const racketM = new THREE.MeshLambertMaterial({ color: 0x20222a });
+const stringM = new THREE.MeshBasicMaterial({ color: 0xe8ecf0, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+const faceM = new THREE.MeshBasicMaterial({ color: 0xf2f4f6, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
 const gripM = new THREE.MeshLambertMaterial({ color: 0xf0f0f0 });
 function buildRacket() { return new THREE.Group(); }
 /** The racket's four meshes are added on first use, so an official or a ball kid carries an empty group, not five nodes. */
 function fillRacket(g) {
   if (g.children.length) return;
-  g.add(new THREE.Mesh(racketGeo.grip, gripM), new THREE.Mesh(racketGeo.throat, racketM), new THREE.Mesh(racketGeo.frame, racketM), new THREE.Mesh(racketGeo.strings, stringM));
+  g.add(new THREE.Mesh(racketGeo.grip, gripM), new THREE.Mesh(racketGeo.face, faceM), new THREE.Mesh(racketGeo.frame, racketM), new THREE.Mesh(racketGeo.strings, stringM));
 }
-const skirtGeo = new THREE.CylinderGeometry(0.17, 0.26, 0.26, 14, 1, true).translate(0, -0.1, 0);
 /** The skirt is on the hips only while it is worn (one node less on everyone else). */
 function setSkirt(f, on) { f.skirt.visible = on; if (on && !f.skirt.parent) f.rig.hips.add(f.skirt); else if (!on && f.skirt.parent) f.skirt.parent.remove(f.skirt); }
 
@@ -45,12 +52,12 @@ export function buildFigure({ skin = 0, scale = 1, woman = false, racket = true,
   const rig = createFigure(scene, { skin: SKIN[skin % SKIN.length], shirt: 0xffffff, pants: 0xffffff, shoes: 0xf2f2f2, hair: 0x222222, trim: 0xffffff });
   rig.setKit({ height: scale, hands: 'fist' }); rig.setLod(lod); // fingers and a thumb (engine v0.15); a lite figure draws a mitt again, as the lod swaps it
   const rk = buildRacket(); rig.root.add(rk); rk.visible = racket; if (racket) fillRacket(rk);
-  const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+  const skirt = buildSkirt();
   skirt.visible = false; // added to the hips by setSkirt
   return {
     rig, root: rig.root, head: rig.head, torso: rig.torso, racket: rk, skirt, show: (on) => rig.setVisible(on),
     woman, hasRacket: racket, phase: Math.random() * 6, x: 0, z: 0, kind: 'idle', lefty: false, baseScale: scale, px: null, pz: null, vs: 0,
-    bl: { from: null, last: null, t: 1 }, gait: null, pv: null, ax: 0, az: 0, face: 'neutral', skinIdx: skin,
+    bl: { off: null, v: null, last: null, lastV: null, w: 14 }, shoes: [{ pitch: 0, yaw: 0 }, { pitch: 0, yaw: 0 }], weight: { x: 0, y: 0, z: 0 }, hipS: [0, 1, 2].map(() => ({ x: null, v: 0 })), swingP: 0, lastP: 0, lastSide: '', gait: null, pv: null, ax: 0, az: 0, face: 'neutral', skinIdx: skin,
   };
 }
 
@@ -75,27 +82,50 @@ const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail
 
 /** The players are drawn a little larger than life, to read better from the TV camera (view only: reach is the sim's). */
 const PLAYER_SCALE = 1.16;
-/** Dress a figure: the player's colours, hair and skin, or whites when the venue has a dress code. */
-export function dress(f, look, { whites = false, woman = false, left = false, build = 'athletic' } = {}) {
-  const shirtC = whites ? 0xf6f6f2 : look.kit, shortsC = whites ? 0xf6f6f2 : look.kit2;
-  const skirtOn = woman || !!look.dress;
-  const capOn = look.hairStyle === 'cap' || look.hairStyle === 'visor';
+// ---- what goes on the head: a sweatband with a knot, or a visor. On the head node, so they turn with it. The engine draws caps.
+const bandGeo = new THREE.CylinderGeometry(0.1225, 0.1265, 0.036, 26, 1, true).scale(1, 1, 1.075).rotateX(-0.16).translate(0, 0.062, -0.01);
+const knotGeo = new THREE.BoxGeometry(0.018, 0.1, 0.008).translate(0, -0.05, 0);
+const brimGeo = (() => { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.01, 24, 1, false, -1.05, 2.1).scale(0.9, 1, 1.25), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 2.2 * p.getX(i) ** 2); g.computeVertexNormals(); return g.rotateX(0.14).translate(0, 0.058, 0.02); })();
+function wear(f, kind, color, trim) {
+  if (!f.hat) {
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), band = new THREE.Mesh(bandGeo, m), brim = new THREE.Mesh(brimGeo, m), knots = [-1, 1].map((s) => { const k = new THREE.Mesh(knotGeo, m); k.position.set(s * 0.014, 0.05, -0.148); k.rotation.set(0.35, 0, s * 0.2); return k; });
+    f.hat = { m, band, brim, knots, g: new THREE.Group() }; f.hat.g.add(band, brim, ...knots); f.head.add(f.hat.g);
+  }
+  const h = f.hat; h.g.visible = kind === 'band' || kind === 'visor'; h.brim.visible = kind === 'visor'; for (const k of h.knots) k.visible = kind === 'band';
+  h.m.color.set(kind === 'band' ? trim : color);
+}
+
+/** Dress a figure: the player's colours, build, clothes, hair and skin, or whites when the venue has a dress code. */
+export function dress(f, look, { whites = false, woman = false, left = false, id = '' } = {}) {
+  const o = outfitOf(id, woman), shirtC = whites ? WHITES.shirt : look.kit, bottomC = whites ? WHITES.bottom : o.cut === 'dress' ? look.kit : look.kit2;
+  const trim = whites ? WHITES.trim : woman || look.kit2 !== 0xffffff ? look.kit2 : 0xffffff;
+  const capOn = o.head === 'cap' || look.hairStyle === 'cap', tall = (look.scale ?? 1) * 1.1 * PLAYER_SCALE * (woman ? 0.965 : 1);
   f.rig.setKit({
-    height: (look.scale ?? 1) * 1.1 * PLAYER_SCALE, girth: woman ? 1.04 : 1.14, shirt: shirtC, pants: shortsC, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim: look.kit2 === 0xffffff && !whites ? look.kit : look.kit2,
-    hairStyle: HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: skirtOn ? 'bare' : 'shorts', sleeves: 'short', shirtTrim: 'plain', build, wristbands: true, sponsor: MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
+    build: 'smooth', figure: woman ? 'woman' : 'man', design: o.design, neck: woman ? 'scoop' : o.neck, socks: o.socks,
+    height: tall, girth: woman ? 0.98 : 1.06, shirt: shirtC, pants: woman ? bottomC : whites ? WHITES.bottom : look.kit2, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim,
+    hairStyle: look.hairStyle === 'long' ? (woman ? 'ponytail' : 'parted') : HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: woman ? 'bare' : 'shorts', sleeves: woman ? (o.top === 'cap' ? 'cap' : 'none') : 'short', shirtTrim: 'plain', wristbands: true,
+    sponsor: woman && o.top === 'tank' ? '' : MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
   f.rig.setMirror(left); f.lefty = left;
-  setSkirt(f, skirtOn); f.skirt.material.color.set(look.dress && !whites ? shirtC : shortsC);
-  f.skirt.scale.set(build === 'smooth' ? 1.1 : 1, 1, build === 'smooth' ? 0.86 : 1);   // the smooth body is wider and flatter at the hips
-  f.woman = woman; f.baseScale = (look.scale ?? 1) * 1.1 * PLAYER_SCALE; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
+  setSkirt(f, woman); if (woman) cutSkirt(f.skirt, { color: bottomC, trim: lum(bottomC) > 0.9 || trim !== bottomC ? trim : 0xffffff, pleats: o.pleats, band: o.cut !== 'dress' });
+  wear(f, capOn ? null : o.head, whites ? 0xf4f4f0 : look.kit2 === 0xffffff ? 0xffffff : shirtC, whites ? 0xf4f4f0 : trim);
+  f.woman = woman; f.baseScale = tall; f.hasRacket = true; fillRacket(f.racket); f.racket.visible = true;
 }
 
 /** Dress an official, ball kid or line judge in one colour pair. */
-export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false, sleeves = 'short', legwear = 'long' }) {
+export function uniform(f, { top, bottom = top, skin = 1, hair = 0x2a2018, cap = null, racket = false, skirt = false, sleeves = 'short', legwear = 'long', woman = false }) {
   // the rig's cap is drawn in the shirt colour, so an official's cap matches the top
-  f.skirt.scale.set(1, 1, 1);
-  f.rig.setKit({ build: 'classic', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : legwear, sleeves, shirtTrim: 'plain' });
-  f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) f.skirt.material.color.set(bottom);
+  f.rig.setKit({ build: 'smooth', figure: 'any', design: 0, neck: 'polo', shirt: top, pants: bottom, skin: SKIN[skin % SKIN.length], hair, trim: bottom, hairStyle: woman ? 'ponytail' : 'crop', headwear: cap ? 'cap' : 'none', legwear: skirt ? 'bare' : legwear, sleeves, shirtTrim: 'plain' });
+  f.woman = woman; f.hasRacket = racket; if (racket) fillRacket(f.racket); f.racket.visible = racket; setSkirt(f, skirt); if (skirt) cutSkirt(f.skirt, { color: bottom, trim: bottom });
+}
+/** Redraw the cloth from the pose the figure is in now (a replay moves the bones without calling `pose`). */
+export function redrape(f) {
+  if (!f.skirt.visible || !f.rig.bones) return;
+  const at = (i, into) => into.setFromMatrixPosition(f.rig.bones[i].matrixWorld), flip = f.rig.mirrored;
+  f.rig.body.updateMatrixWorld(true); f.root.updateMatrixWorld(true);
+  const L = f.drapeAt || (f.drapeAt = { legR: { a: new THREE.Vector3(), b: new THREE.Vector3() }, legL: { a: new THREE.Vector3(), b: new THREE.Vector3() } });
+  at(6, L.legR.a); at(7, L.legR.b); at(8, L.legL.a); at(9, L.legL.b); void flip;
+  drape(f.skirt, f.rig.hips, L);
 }
 
 // ------------------------------------------------------------------ the pose channels
@@ -173,7 +203,8 @@ const VOLLEY_FH = track([
 const VOLLEY_BH = mirrorKeys(VOLLEY_FH);
 
 // ------------------------------------------------------------------ the body over the court (players only: `pose` is given `vel`)
-const FOOTWORK = new Set(['run', 'walk', 'shuffle', 'stroke', 'volley', 'smash', 'ready', 'idle']);   // the serve and the held poses place their own feet
+const FOOTWORK = new Set(['run', 'walk', 'shuffle', 'stroke', 'volley', 'smash', 'ready', 'idle', 'serve', 'celebrate', 'dejected', 'bow', 'wave', 'trophy']);   // standing or moving on court; a seated figure places its own feet
+const HOPS = new Set(['stroke', 'volley', 'smash', 'ready', 'serve', 'celebrate']);
 const SWINGS = new Set(['stroke', 'volley', 'smash']);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3();
 /**
@@ -207,7 +238,7 @@ function body(f, mode, out, { dt, t, vel, split }) {
     out[IX.frx] -= 0.07 * land; out[IX.flx] += 0.07 * land;
   }
 
-  if (!FOOTWORK.has(mode)) { f.gait = null; return 0; }
+  if (!FOOTWORK.has(mode)) { f.gait = null; for (const h of f.hipS) h.x = null; return 0; }
   const g = f.gait || (f.gait = makeGait());
   const want = [['frx', 'frz'], ['flx', 'flz']].map(([x, z]) => {
     _a.set(out[IX[x]], 0, mode === 'run' || mode === 'walk' || mode === 'shuffle' ? 0 : out[IX[z]]);   // while moving the gait does the striding
@@ -215,13 +246,29 @@ function body(f, mode, out, { dt, t, vel, split }) {
     f.root.localToWorld(_a); return { x: _a.x, z: _a.z };
   });
   const side = speed > 0.01 ? Math.abs(_b.x) / (Math.hypot(_b.x, _b.z) || 1) : 0;
-  const feet = stepGait(g, { dt, body: [f.root.position.x, f.root.position.z], vel, want, side });
+  const yaw = f.root.rotation.y, feet = stepGait(g, { dt, body: [f.root.position.x, f.root.position.z], vel, want, side, yaw });
   const h = Math.abs(f.root.scale.y) || 1;
   [['frx', 'fry', 'frz'], ['flx', 'fly', 'flz']].forEach(([x, y, z], i) => {
-    const s = feet[i], jump = SWINGS.has(mode) || mode === 'ready' ? out[IX[y]] : 0;
+    const s = feet[i], jump = HOPS.has(mode) ? Math.max(0, out[IX[y]]) : 0;
     f.root.worldToLocal(_a.set(s.x, f.root.position.y, s.z));
     out[IX[x]] = _a.x; out[IX[z]] = _a.z; out[IX[y]] = jump + s.lift / h + 0.05 * hop;
+    const sh = f.shoes[i]; sh.pitch = s.pitch; sh.yaw = clamp(Math.atan2(Math.sin(s.yaw - yaw), Math.cos(s.yaw - yaw)), -0.8, 0.8) * (f.lefty ? -1 : 1);
   });
+  // the weight: the hips ride over whichever foot is down, and on a stroke from the back foot (as the racket goes back) to the front one (through the hit)
+  const down = feet.map((s) => (s.air ? 0 : 1)), both = down[0] + down[1];
+  let wx = 0, wz = 0;
+  if (both === 1) { const [fx, fz] = down[0] ? ['frx', 'frz'] : ['flx', 'flz']; wx = clamp(out[IX[fx]], -0.35, 0.35) * 0.22; wz = clamp(out[IX[fz]], -0.35, 0.35) * 0.08; }
+  if (SWINGS.has(mode)) {
+    const k = smooth((f.swingP - 0.26) / 0.24), load = smooth(f.swingP / 0.22) * (1 - smooth((f.swingP - 0.72) / 0.28)), back = out[IX.frz] < out[IX.flz] ? 'fr' : 'fl', front = back === 'fr' ? 'fl' : 'fr';
+    for (const [ax, i] of [['x', 0], ['z', 1]]) { const t = out[IX[back + ax]] * (1 - k) + out[IX[front + ax]] * k; if (i) wz += t * 0.34 * load; else wx += t * 0.3 * load; }
+    out[IX.hipsY] -= 0.03 * load * (1 - k);
+  }
+  const W = f.weight, wk = dt > 0 ? 1 - Math.exp(-dt * 11) : 0; W.x += (wx - W.x) * wk; W.z += (wz - W.z) * wk; out[IX.hipsX] += W.x; out[IX.hipsZ] += W.z; out[IX.roll] += clamp(W.x * 0.35, -0.05, 0.05);
+  // the hips are the heaviest part: they follow every pose above on a spring, so nothing jolts them (hands and feet still go where they are told)
+  if (dt > 0) { const n = Math.max(1, Math.ceil(dt / 0.008)), st = dt / n, w = 25; ['hipsX', 'hipsY', 'hipsZ'].forEach((c, i) => { const H = f.hipS[i], to = out[IX[c]]; if (H.x === null || Math.abs(H.x - to) > 0.6) { H.x = to; H.v = 0; } for (let q = 0; q < n; q++) { H.v += (w * w * (to - H.x) - 1.8 * w * H.v) * st; H.x += H.v * st; } out[IX[c]] = H.x; }); }
+  // knees never lock: when the feet are far apart the hips come down until both legs reach
+  let top = 9; for (const [x, y, z, s] of [['frx', 'fry', 'frz', -1], ['flx', 'fly', 'flz', 1]]) { const dx = out[IX[x]] - out[IX.hipsX] - s * 0.105, dz = out[IX[z]] - out[IX.hipsZ]; top = Math.min(top, out[IX[y]] + 0.07 + Math.sqrt(Math.max(0.09, 0.8 - dx * dx - dz * dz))); }
+  const drop = Math.max(0, out[IX.hipsY] - top); W.y += (drop - W.y) * (dt > 0 ? 1 - Math.exp(-dt * (drop > W.y ? 24 : 9)) : 0); out[IX.hipsY] -= W.y;
   // moving under a swing: the hips bob with the steps
   if (SWINGS.has(mode) && g.moving) out[IX.hipsY] += 0.02 * Math.abs(Math.sin(g.phase * Math.PI * 2));
   return SWINGS.has(mode) ? out[IX.yaw] * 0.42 : 0;
@@ -248,12 +295,12 @@ function stroke(f, p, side, kind, out) {
 /** A walking or running cycle for feet and arms. `ph` stride phase, `s` 0..1 how fast, `racketCarry` where the racket rides. */
 function cycle(out, ph, s, run) {
   const sn = Math.sin(ph), cs = Math.cos(ph), L = run ? 0.18 + 0.14 * s : 0.12, lift = run ? 0.18 + 0.2 * s : 0.06;
-  out[IX.hipsY] = 0.87 + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? 0.18 * sn : 0.08 * sn;
+  out[IX.hipsY] = 0.87 + 0.025 * Math.sin(ph * 2); out[IX.pitch] = run ? 0.1 + 0.22 * s : 0.05; out[IX.yaw] = run ? -0.18 * sn : -0.08 * sn;
   out[IX.frx] = -0.13; out[IX.fry] = Math.max(0, cs) * lift; out[IX.frz] = sn * L;
   out[IX.flx] = 0.13; out[IX.fly] = Math.max(0, -cs) * lift; out[IX.flz] = -sn * L;
   // racket carried in front of the body, the free arm swings
   out[IX.gx] = -0.26; out[IX.gy] = run ? 0.98 : 0.8; out[IX.gz] = run ? 0.32 + 0.06 * cs : 0.2; out[IX.dx] = 0.1; out[IX.dy] = run ? 0.6 : -0.7; out[IX.dz] = run ? 0.8 : 0.5; out[IX.nx] = 1; out[IX.ny] = 0; out[IX.nz] = 0;
-  out[IX.two] = 0; out[IX.lx] = 0.27; out[IX.ly] = (run ? 1.0 : 0.8) + 0.05 * cs; out[IX.lz] = 0.1 - (run ? 0.34 : 0.16) * sn;
+  out[IX.two] = 0; out[IX.lx] = 0.27; out[IX.ly] = (run ? 1.0 : 0.8) + 0.05 * cs; out[IX.lz] = 0.1 + (run ? 0.34 : 0.16) * sn;   // left arm with right leg
 }
 
 function shuffle(out, ph, s, dir) {
@@ -290,18 +337,31 @@ const FACE = { stroke: 'focus', serve: 'focus', smash: 'roar', volley: 'focus', 
 export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', kind = 'topspin', dir = 1, look = null, vel = null, split = 0 } = {}) {
   const out = tmpCh; for (let c = 0; c < CH.length; c++) out[c] = READY[CH[c]];
   const base = {}; // overrides from a held pose
-  if (mode === 'run') { f.phase += dt * (6.5 + v * 1.1); cycle(out, f.phase, clamp(v / 8, 0, 1), true); }
-  else if (mode === 'walk') { f.phase += dt * (4.6 + v); cycle(out, f.phase, 0, false); }
+  const stride = f.gait && f.gait.moving ? f.gait.phase * Math.PI * 2 + Math.PI / 2 : null;   // the arms swing with the legs, not on a clock of their own
+  if (mode === 'run') { f.phase = stride ?? f.phase + dt * (6.5 + v * 1.1); cycle(out, f.phase, clamp(v / 8, 0, 1), true); }
+  else if (mode === 'walk') { f.phase = stride ?? f.phase + dt * (4.6 + v); cycle(out, f.phase, 0, false); }
   else if (mode === 'shuffle') { f.phase += dt * (8 + v); shuffle(out, f.phase, clamp(v / 6, 0, 1), dir); }
   else if (mode === 'stroke') stroke(f, p, side, kind, out);
   else if (mode === 'serve') sample(SERVE, clamp(p, 0, 1), out);
   else if (mode === 'smash') sample(SMASH, clamp(p, 0, 1), out);
   else if (mode === 'volley') sample(side === 'bh' ? VOLLEY_BH : VOLLEY_FH, clamp(p, 0, 1), out);
   else if (HELD[mode]) { HELD[mode](base, t, f, p); for (const k in base) out[IX[k]] = base[k]; }
-  // a change of mode fades from the last pose over 0.18 s (cricket's blender)
-  const bl = f.bl;
-  if (mode !== f.kind) { if (bl.last) { bl.from = bl.last.slice(); bl.t = 0; } f.kind = mode; const fc = FACE[mode] || 'neutral'; if (fc !== f.face) { f.face = fc; f.rig.setFace(fc); } }
-  if (bl.t < 1 && bl.from) { bl.t = Math.min(1, bl.t + dt / 0.18); const w = smooth(bl.t); for (let c = 0; c < CH.length; c++) out[c] = bl.from[c] + (out[c] - bl.from[c]) * w; }
+  // A change of move carries the body's motion on (inertial blending): the difference between where each part was and where the new move wants it, and how
+  // fast it was going, die away on their own. A plain cross-fade stopped every part and started it again, which read as a jerk.
+  const bl = f.bl, swing = SWINGS.has(mode) || mode === 'serve', cut = mode !== f.kind || (swing && (side !== f.lastSide || Math.abs(p - f.lastP) > 0.1));   // the sim skips the swing forward to the hit
+  if (mode !== f.kind) { f.kind = mode; const fc = FACE[mode] || 'neutral'; if (fc !== f.face) { f.face = fc; f.rig.setFace(fc); } }
+  if (cut && bl.last) {
+    bl.off = bl.last.map((x, c) => x - out[c]); bl.v = bl.lastV ? bl.lastV.map((x) => clamp(x, -9, 9)) : new Array(CH.length).fill(0);
+    bl.w = swing ? (mode === f.lastMode ? 27 : 21) : 11;                                    // a swing has to be on its path before the ball arrives; everything else can take its time
+  }
+  f.lastP = p; f.lastSide = side; f.swingP = p; f.lastMode = mode;
+  if (bl.off && dt > 0) {
+    let left = 0; const e = Math.exp(-bl.w * dt);
+    for (let c = 0; c < CH.length; c++) { const x = bl.off[c], j = (bl.v[c] + bl.w * x) * dt; bl.off[c] = (x + j) * e; bl.v[c] = (bl.v[c] - bl.w * j) * e; left = Math.max(left, Math.abs(bl.off[c])); }
+    if (left < 1e-3) bl.off = null;
+  }
+  if (bl.off) for (let c = 0; c < CH.length; c++) out[c] += bl.off[c];
+  if (dt > 0 && bl.last) bl.lastV = out.map((x, c) => (x - bl.last[c]) / dt);
   bl.last = out.slice();
   let hipYaw = 0;
   if (vel) hipYaw = body(f, mode, out, { dt, t, vel, split });
@@ -317,7 +377,8 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
   if (leftLead) { _hL.copy(_hR); _hR.addScaledVector(_d, -0.13); }
   else { _hL.set(out[IX.lx], out[IX.ly], out[IX.lz]); _w.copy(_hR).addScaledVector(_d, 0.14); _hL.lerp(_w, two); }
   _fR.set(out[IX.frx], out[IX.fry], out[IX.frz]); _fL.set(out[IX.flx], out[IX.fly], out[IX.flz]);
-  f.rig.update({ dt, hipsY: out[IX.hipsY], hipsX: out[IX.hipsX], hipsZ: out[IX.hipsZ], pitch: out[IX.pitch], yaw: out[IX.yaw], roll: out[IX.roll], handR: _hR, handL: _hL, footR: _fR, footL: _fL, lookAt: look });
+  f.rig.update({ dt, hipsY: out[IX.hipsY], hipsX: out[IX.hipsX], hipsZ: out[IX.hipsZ], pitch: out[IX.pitch], yaw: out[IX.yaw], roll: out[IX.roll], handR: _hR, handL: _hL, footR: _fR, footL: _fL, shoeR: vel ? f.shoes[0] : null, shoeL: vel ? f.shoes[1] : null, lookAt: look });
+  if (f.skirt.visible) { const ty = f.root.rotation.y + hipYaw, turn = dt > 0 && f.lastTy !== undefined ? Math.atan2(Math.sin(ty - f.lastTy), Math.cos(ty - f.lastTy)) / dt : 0; f.lastTy = ty; drape(f.skirt, f.rig.hips, f.rig.joints, { vel, turn, dt }); }
   // the racket sits in the hand the rig actually reached (a target out of arm's length is clamped)
   const rk = f.racket;
   rk.visible = f.hasRacket && !NO_RACKET.has(mode);

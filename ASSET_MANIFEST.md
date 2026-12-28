@@ -32,9 +32,29 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 | `public/assets/sfx/gasp.mp3` | Crowd gasp | Freesound 635110 by RadioCounseling (https://freesound.org/s/635110/) | CC0 | `src/audio.js` |
 | `public/assets/sfx/ooh.mp3` | Crowd "ooh" | Freesound 870652 by CHallSmith (https://freesound.org/s/870652/) | CC0 | `src/audio.js` |
 | `public/assets/sfx/groan.mp3` | Crowd groan | Freesound 124996 by phmiller42 (https://freesound.org/s/124996/) | CC0 | `src/audio.js` |
+| `public/assets/venues/melbourne.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/paris.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/london.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/newyork.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/palmsprings.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/montecarlo.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/tokyo.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/leipzig.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/miami.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/madrid.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/rome.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/dubai.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/shanghai.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/moscow.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/barcelona.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/buenosaires.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/montreal.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/beijing.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/belgrade.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
+| `public/assets/venues/rio.jpg` | Venue card picture | A frame of the game itself (`tools/venuecards.cjs`) | Own work | `src/main.js` |
 
 ## Bundled libraries
 Three.js (MIT) and the Prime Time engine (own work, all rights reserved) are bundled into the JavaScript.
 
 ## Not assets (generated at runtime)
-Courts (painted onto a canvas in `src/view.js`), the stadium, crowd, skies and skylines (`src/view.js`, `src/skyline.js`), figures (the engine's rig), the other sounds (net, calls, chimes, stings, rain, thunder, and a synth fallback for each recording; `src/audio.js` and the engine), splash and UI are produced by code in `src/`.
+Courts (painted onto a canvas in `src/view.js`), the stadium, crowd, skies (`src/view.js`, `src/skyline.js`), the cities, landmarks and grounds (`src/venuescenery.js`, `src/landmarks.js`), figures (the engine's rig), the other sounds (net, calls, chimes, stings, rain, thunder, and a synth fallback for each recording; `src/audio.js` and the engine), splash and UI are produced by code in `src/`.

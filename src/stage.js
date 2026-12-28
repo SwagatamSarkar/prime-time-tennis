@@ -3,14 +3,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBall } from './ball.js';
-import { buildFigure, dress, uniform, pose, setCasting } from './rigfigures.js';
+import { buildFigure, dress, uniform, pose, redrape, setCasting } from './rigfigures.js';
 import { COURT } from './courts.js';
 import { CHAIR } from './view.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-/** `?rig=new` puts the near player on the engine's smooth body, a sample to judge against today's (roadmap F0). */
-const SAMPLE = new URLSearchParams(globalThis.location?.search || '').get('rig') === 'new';
 
 /** Officials' clothes by venue: the blazer or shirt and trousers. */
 const KITS = {
@@ -63,7 +61,7 @@ function softDisc() {
   if (disc) return disc;
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#ccc'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i <= 10; i++) { const u = i / 10, k = Math.round(255 * (1 - u * u) ** 2.2); r.addColorStop(u, `rgb(${k},${k},${k})`); } g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   return (disc = new THREE.CanvasTexture(c));
 }
 
@@ -103,17 +101,17 @@ export class Stage {
    */
   setSunShadows(on) {
     this.sunShadows = on;
-    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.75 : 0.85; }
+    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.62 : 0.8; }
     for (const f of [this.ump, ...this.judges, ...this.kids]) setCasting(f, on, false);
     this.ball.ball.castShadow = on; this.ball.shadow.visible = !on;
   }
-  _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ color: 0x000000, map: null, alphaMap: softDisc(), transparent: true, opacity: 0.6, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
+  _shadow() { const m = new THREE.Mesh(new THREE.CircleGeometry(0.86, 28), new THREE.MeshBasicMaterial({ color: 0x000000, map: null, alphaMap: softDisc(), transparent: true, opacity: 0.6, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.scale.set(1, 0.8, 1); this.group.add(m); return m; }
   get roots() { return [this.group]; }
 
   /** Dress the two players for this venue. */
   dressAll(m) {
     this.players.forEach((f, i) => { const on = i < m.pl.length; f.show(on); f.shadow.visible = on; });
-    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman, left: p.hand < 0, build: i === 0 && SAMPLE ? 'smooth' : 'athletic' }); f.px = null; });
+    m.pl.forEach((p, i) => { const f = this.players[i], lead = m.pl[i % 2].data.look, look = i >= 2 ? { ...p.data.look, kit: lead.kit, kit2: lead.kit2 } : p.data.look, woman = p.data.draw === 'women'; dress(f, look, { whites: this.venue.whites, woman, left: p.hand < 0, id: p.data.id }); f.px = null; });
     this.players.forEach((f, i) => { if (m.pl[i]) { f.x = m.pl[i].x; f.z = m.pl[i].z; } });
   }
 
@@ -138,6 +136,8 @@ export class Stage {
     if (e.type === 'half' || e.type === 'dress') this.dressAll(m);
   }
 
+  /** After a replay has put the bones back: hang the skirts on them again. */
+  redrape() { for (const f of this.players) if (f.root.visible) redrape(f); }
   /** Place everything for this frame. */
   update(m, dt, fx) {
     this.t += dt; this.fx = fx || this.fx;
@@ -158,6 +158,9 @@ export class Stage {
   _player(f, p, m, dt, i) {
     f.x = p.x; f.z = p.z; f.root.position.x = p.x; f.root.position.z = p.z; f.root.position.y = 0;
     let yaw = p.yaw; if (p.anim.mode === 'celebrate' && m.phase === 'result') yaw = p.end > 0 ? Math.PI + 0.35 : 0.35;
+    // the figure turns to face the sim's way with a body's inertia: it eases in and out of a turn
+    if (dt > 0) { const T = f.turn ??= { y: yaw, v: 0 }, d = angDiff(T.y, yaw), w = 24; if (Math.hypot(p.x - (T.x ?? p.x), p.z - (T.z ?? p.z)) > 1) { T.y = yaw; T.v = 0; } else { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; let e = d; for (let q = 0; q < n; q++) { T.v += (w * w * e - 2 * w * T.v) * h; e -= T.v * h; } T.y = yaw - e; } T.x = p.x; T.z = p.z; yaw = T.y; }
+    else if (f.turn) yaw = f.turn.y;
     f.root.rotation.y = yaw;
     const a = p.anim, spd = Math.hypot(p.vx, p.vz), walkPhase = m.phase === 'result' || m.phase === 'ready' || m.phase === 'intro';
     let mode = a.mode, opts = { dt, t: this.t, side: a.side || 'fh', kind: a.kind || 'topspin', p: a.p || 0, v: spd };
@@ -176,7 +179,9 @@ export class Stage {
     opts.vel = m.phase === 'between' ? [0, 0] : [p.vx, p.vz];   // at the break the sim holds the player where the point ended
     if (f.splitT !== undefined) { f.splitT += dt; opts.split = f.splitT / 0.34; if (opts.split >= 1) { f.splitT = undefined; opts.split = 0; } }
     pose(f, mode, opts); f.lastMode = mode;
-    f.shadow.position.set(p.x, 0.012, p.z); f.shadow.scale.set(1, 0.8, 1);
+    // the soft shade under a player: between the feet, as wide as they stand, fainter while both are off the ground. Without sun shadows it leans away from the sun
+    const j = f.rig.joints, R = j.legR.c, L = j.legL.c, up = Math.max(0, Math.min(R.y, L.y) - 0.1), w = 0.72 + Math.min(0.5, Math.hypot(R.x - L.x, R.z - L.z) * 0.42), sun = this.fx && this.fx.look && this.fx.look.sunDir, lean = sun && !this.sunShadows ? 0.3 : 0, sl = sun ? Math.hypot(sun[0], sun[2]) || 1 : 1;
+    f.shadow.position.set((R.x + L.x) / 2 - (sun ? sun[0] / sl * lean : 0), 0.012, (R.z + L.z) / 2 - (sun ? sun[2] / sl * lean : 0)); f.shadow.rotation.z = Math.atan2(-(R.z - L.z), R.x - L.x); f.shadow.scale.set(w * (1 - up), 0.72 * (1 - up), 1);
   }
 
   _ball(m, dt) {

@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, startsLowUa } from '@prime-time/engine/render/quality.js';
-import { showSplash, splashShot } from './splash.js';
+import { showSplash } from './splash.js';
 import { createPost } from '@prime-time/engine/render/post.js';
-import { GRAPHICS, tierFor, canChooseGraphics, sunShadowFor, exposureLift, makeFrameWatch, POST_OPTS } from './graphics.js';
+import { GRAPHICS, tierFor, canChooseGraphics, backLightFor, sunShadowFor, exposureLift, makeFrameWatch, POST_OPTS } from './graphics.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { FxClock } from '@prime-time/engine/render/fxclock.js';
-import { setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
+import { setBackLight, setCharacterDetail, setSecondaryMotion } from '@prime-time/engine/figure/rig.js';
 import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
 import { CrowdActs } from './crowdacts.js';
 import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
@@ -29,6 +29,8 @@ import { VENUES, ALL_VENUES, SURFACE_FILTERS, matchesFilter, isSlam, venueById, 
 import { PLAYERS, playerById } from './roster.js';
 import { playerPickerHtml } from './playercards.js';
 import { dressedFor } from './kits.js';
+import { flySeconds, sceneryHidden, wantsFlyover } from './flyover.js';
+import { newMomentum, addPoint, addGame, runText } from './momentum.js';
 import { nextScreen, menuKeyAction, pickNext, venueSceneSvg, backdropWords } from './menuscreens.js';
 import { nearSeatsHidden } from './broadcastcam.js';
 import { REGIONS, ASPECT, regionOf, mapView, mapSvg, pinAt } from './venuemap.js';
@@ -98,7 +100,7 @@ const rec = new BallRecorder((size) => new FrameRing(900, size));
 let nodes = null, stage = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', gfx: '', speech: 'off', volume: 80, hints: 'on', commentary: 'key', haptics: 'on' };
+const DEFAULTS = { you: 'ferrer', opp: 'holloway', venue: 'melbourne', format: 'set', level: DEFAULT_LEVEL, mode: 'singles', partner: '', opp2: '', time: 'auto', weather: 'auto', camera: 'broadcast', gfx: '', speech: 'off', volume: 80, hints: 'on', commentary: 'key', haptics: 'on', intro: 'on', breaks: 'on' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('tennis-cfg') || '{}')); } catch { /* storage may be off */ }
 // Difficulty and Assist were two settings until slice 1.4: carry a saved pair over to the one level (the harder reading wins), then forget them
@@ -147,6 +149,7 @@ function stepDown() { slow = true; applyGraphics(); }
 
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, arena = null, venue = null, look = null, weather = 'clear', time = 'day';
+let sceneryT = 0;   // frames since the arena was built
 let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, acts = new CrowdActs(), waveT = -1, waveDur = 0, thunderAt = 1e9;
 const st = { camera: 'broadcast', cutscene: false, lock: false };
 let pendingAfter = null, scenes = [], rplay = null, recEnd = -1, flags = 0, simAdvanced = 0, autoReplayAt = -1, previewTimer = 0, lastHitT = -1, rallyN = 0, lastPoint = null, matchRound = 'Final';
@@ -159,13 +162,15 @@ function applyLook() {
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
   sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, 0); sun.shadow.intensity = Math.min(1, (look.shadow ?? 0.8) * 1.25); flood.intensity = (look.flood || 0) * (look.roofShut ? 0.6 : 1);
   renderer.toneMappingExposure = (look.exposure ?? 1) * exposureLift(tier, time);
+  if (params.get('rim') !== '0') setBackLight(backLightFor(time, venue.indoor));   // on the players only, never the court
   if (post) { post.setFinish(true, false); post.setLook(venue.indoor ? 'day' : time); }   // the split-tone, no depth of field (the engine's is set for a cricket ground)
 }
 function buildScene(v, aId, bId, seed, wx, tm) {
   if (arena) { scene.remove(arena.group); arena.dispose(); }
   if (stage) { scene.remove(stage.group); }
   venue = v; weather = wx; time = tm;
-  arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed }); scene.add(arena.group);
+  sceneryT = 0;
+  arena = buildArena(v, { tier, time, weather, aId, bId, homeId: aId, seed, reduced: reduceMotion }); scene.add(arena.group);
   look = arena.look; stage = new Stage(scene, v, tier); stage.setSunShadows(sunShadows); applyLook(); watch.rest();
   acts.clear();
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
@@ -187,7 +192,7 @@ function runScenes(raw) {
 const nm = (i) => teamData(m, i);
 const chip = (p) => `<i style="background:${hex(p.look.kit)}"></i>`;
 
-// ------------------------------------------------------------ the start of a match: no cutscenes, everything on the court view
+// ------------------------------------------------------------ the start of a match: a short flyover, then everything on the court view
 /** The name card over the first serve: the venue and who is playing. It blocks nothing and goes by itself. */
 const CARD_S = 3.2;
 let cardT = 0;
@@ -198,14 +203,50 @@ function showCard() {
   $('names').classList.add('show'); cardT = CARD_S;
 }
 const hideNames = () => { cardT = 0; $('names').classList.remove('show'); };
-function startMatch() { director.cut(serveCam()); showCard(); sound.chime(); sound.cheer(0.5); m.begin(); }
+function startMatch() {
+  if (wantsFlyover({ venueId: venue.id, setting: cfg.intro, reduced: reduceMotion, splash: splashT >= 0, cuts: !NO_REVIEW || params.get('intro') === 'on' }) && humanEnd(m) === 1) { startFlyover(); return; }
+  openCourt();
+}
+function openCourt() { director.cut(serveCam()); showCard(); sound.chime(); sound.cheer(0.5); m.begin(); }
+// The flyover (src/flyover.js). It is a blocking scene, so the match and its clock wait and nothing in the sim changes. Any key, tap or pad button skips it.
+/** Behind the title and the menus: the venue in its city. The title drifts; a menu holds still, so nothing moves behind what you are reading. */
+function showCity(still) { if (director.name !== 'city' || director.opts.venueId !== venue.id || director.opts.still !== still) director.cut('city', { venueId: venue.id, still }); }
+let flying = null, mom = newMomentum();
+const flyEl = $('fly'), shortNames = () => [0, 1].map((i) => nm(i).short);
+function startFlyover() {
+  const shut = !!arena.look.roofShut, dur = flySeconds(shut);
+  $('flyName').innerHTML = `<small>${esc(venue.city)}, ${esc(venue.country)}</small><b>${esc(venue.tournament)}</b><span>${esc(venue.venue)} · ${esc(matchRound)}</span>`;
+  sound.chime(); sound.cheer(0.35);
+  openOverlay({ dur, cls: '', steps: shut ? [] : [{ at: dur - 1.5, fn: () => flyEl.classList.add('out') }], onEnd: openCourt });
+  director.cut('fly', { venueId: venue.id, shut });
+}
+/** A scene over the whole screen that any key, tap or pad button ends at once. The match waits under it. */
+function openOverlay({ dur, cls, steps = [], onEnd }) {
+  $('flySkip').textContent = isTouch() ? 'Tap to skip' : 'Press any key to skip';
+  flyEl.className = 'show ' + cls; document.body.classList.add('flying');
+  flying = { t: 0, fired: 0, block: true, dur, steps, onEnd: () => { flying = null; flyEl.className = ''; document.body.classList.remove('flying'); watch.rest(); if (state === 'game' && m) onEnd(); } };
+  scenes.push(flying); st.cutscene = true; document.body.classList.add('cutscene');
+}
+/** Between sets: the city behind the full scorecard, then back to the court with the ends changed. */
+const SET_BREAK_S = 9;
+function setBreakScene(done) {
+  autoReplayAt = -1; hideNames(); bc.hideBanner(); bc.hideComment(); bc.hideLower(); bc.hideBumper();
+  $('flyName').innerHTML = bc.setCard(m, mom, runText(mom, shortNames()), { venue: venue.tournament, round: matchRound });
+  openOverlay({ dur: SET_BREAK_S, cls: 'setbreak', onEnd: done });
+  director.cut('city', { venueId: venue.id, still: reduceMotion });
+}
+const skipFlyover = () => { if (flying) flying.t = flying.dur; };   // it ends on the next frame, on the court view
+flyEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); skipFlyover(); });
+addEventListener('keydown', (e) => { if (!flying || e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { sound.init(); skipFlyover(); } }, true);
 
-/** A change of ends or the end of a set: the players swap at once, with a word about it. */
+/** A change of ends: the players swap at once, with a word about it. The end of a set: the set break first (Settings can turn it off). */
 function onBreak(e) {
   bc.hideLineCall(); bc.hideServeTag();
   const games = m.sc.sets.length ? m.sc.sets[m.sc.sets.length - 1] : m.sc.games;
   talk('break', e, { games: [...games], setsText: R.setScoreText(m.sc) });
-  m.resume(); director.cut(serveCam()); refreshBug();
+  const back = () => { m.resume(); director.cut(serveCam()); refreshBug(); };
+  if (e.kind === 'set' && cfg.breaks !== 'off' && (!NO_REVIEW || params.get('breaks') === 'on') && splashT < 0) { setBreakScene(back); return; }
+  back();
   if (e.kind === 'changeover') bc.banner('Change of ends', '', 1600);
 }
 
@@ -264,7 +305,7 @@ async function startGame(setup) {
   game = { ...setup, seed, venue: v.id, you: you.id, opp: opp.id, format: fmt, time: tm, weather: wx, human, mode, partner: partner && partner.id, opp2: opp2 && opp2.id };
   m = new Match({ venue: v, players: dressedFor(v, you, opp), partners: partner ? [partner, opp2] : undefined, doubles: mode === 'doubles', format: fmt, difficulty: level.difficulty, assist: level.assist, human, humans: mode === 'versus' ? [0, 1] : undefined });
   const ch = challengeById(setup.challenge); if (ch) applyStart(m.sc, ch.start);
-  gameLog = []; challengeNote = '';
+  gameLog = []; challengeNote = ''; mom = newMomentum(); momLev = 0;
   buildScene(v, you.id, opp.id, seed, wx, tm);
   sound.rain(wx === 'rain' ? (roofShutFor(v, wx) ? 0.35 : 1) : 0); thunderAt = wx === 'rain' && tm === 'night' ? 8 + Math.random() * 20 : 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
@@ -343,13 +384,15 @@ const canBuzz = () => typeof navigator.vibrate === 'function';
 function buzz(e) { if (cfg.haptics !== 'off' && canBuzz() && m && m.isHuman(e.player)) { try { navigator.vibrate(Math.round(10 + 22 * Math.min(1, (e.speed || 20) / 55))); } catch { /* not allowed: ignore */ } } }
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
-const bugCtx = () => ({ short: venue.short, round: matchRound });
+const bugCtx = () => ({ short: venue.short, round: matchRound, mom: m.drill ? null : mom });
 // the early/late word after the human's own swing (not when the sim swung for them on Easy, not in two-player or a replay)
 function onSwing(e, whiff) {
   if (!m || m.human < 0 || versus() || rplay || e.player !== m.human || e.auto || st.cutscene) return;
   const pl = m.pl[m.human]; aids.showWord(e, camera, { x: pl.x, y: 2.3, z: pl.z }, whiff);
 }
+let momLev = 0;   // how big the point being played is, read before it is won
 function refreshBug() {
+  if (m.phase !== 'result') momLev = R.leverage(m.sc);
   bc.bug(m, bugCtx());
   const cells = R.pointCells(m.sc), sets = m.sc.sets, showN = Math.min(m.sc.f.setsToWin * 2 - 1, sets.length + 1);
   const rows = [0, 1].map((i) => { const arr = []; const hi = []; for (let k = 0; k < showN; k++) { const d = sets[k]; arr.push(d ? d[i] : m.sc.games[i]); hi.push(d ? d[i] > d[1 - i] : false); } return { name: nm(i).short.toUpperCase(), serving: m.server === i, sets: arr, hi, points: cells[i] }; });
@@ -394,10 +437,10 @@ function onEvent(e) {
     case 'cord': sound.net(true); crowd('cord'); break;
     case 'whiff': sound.hit(0.1, 8); onSwing(e, true); break;
     case 'fault': plog.fault(rec.t + simAdvanced, e); onFault(e); break;
-    case 'point': plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
+    case 'point': addPoint(mom, e.winner, momLev, m.winProb()); plog.finish(rec.t + simAdvanced, e); onPoint(e); break;
     case 'score': refreshBug(); break;
     case 'read': talk('read', e); break;
-    case 'game': gameLog.push(e.winner); onGame(e); break;
+    case 'game': gameLog.push(e.winner); addGame(mom, e.winner, e.hold); onGame(e); break;
     case 'set': bc.banner(`Set ${nm(e.winner).short}`, 'big', 2200); talk('set', e, {}, 4200); comm.newSet(); crowd('set', { e }); if (!m.done) setTimeout(() => bc.shout(setCall(e.winner, e.sets, names2())), 900); break;
     case 'break': onBreak(e); break;
     case 'challenge': onChallenge(e); break;
@@ -424,6 +467,7 @@ function onGame(e) {
   refreshBug();
   const w = nm(e.winner), hold = e.hold;
   if (!talk('game', e, {}, 3200)) { if (e.games[0] + e.games[1] > 0) bc.umpire(gameCall(e.winner, e.games, names2()), 3000); else bc.caption(`Game ${w.short}`, 2400); }
+  if (!m.drill && !m.done && m.sc.games[0] + m.sc.games[1] > 0) { $('names').innerHTML = bc.gameCard(m, e, runText(mom, shortNames())); $('names').classList.add('show'); cardT = CARD_S; if (isTouch() && innerHeight > innerWidth) bc.hideComment(); }   // (an upright phone has room for one card)  Not after a set: the set break has its own card. It sits where the name card does, so it covers no player
   if (!st.cutscene && !m.done && m.phase !== 'between') {
     crowd('game', { e });
     if (!hold) bc.banner('BREAK', 'good', 1500);
@@ -672,7 +716,7 @@ function venuePicker() {
   const pins = ALL_VENUES.map((x) => { const at = pinAt(x, view); return at ? `<button type="button" class="pin${at.top < 20 ? ' under' : ''}${matchesFilter(x, venueFilter) ? '' : ' dim'}" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}" aria-label="${esc(x.city)}, ${esc(x.tournament)}" style="left:${at.left}%;top:${at.top}%"><b>${esc(x.city)}</b></button>` : ''; }).join('');
   const chips = SURFACE_FILTERS.map((f) => `<button type="button" data-k="vfilter" data-v="${f}" aria-pressed="${f === venueFilter}">${FILTER_LABEL[f]}</button>`).join('');
   const regions = REGIONS.map(([id, t]) => `<button type="button" data-k="vregion" data-v="${id}" aria-pressed="${id === region}">${esc(t)}</button>`).join('');
-  const cards = ALL_VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}"${matchesFilter(x, venueFilter) || x.id === cfg.venue ? '' : ' hidden'}>${venueSceneSvg(x, x.time)}${isSlam(x) ? '<i>Grand Slam</i>' : x.indoor ? '<i>Indoor</i>' : ''}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}${x.indoor ? ' · indoor' : ''}</span><em>${esc(backdropWords(x))}</em></button>`).join('');
+  const cards = ALL_VENUES.map((x) => `<button type="button" class="vc" data-k="venue" data-v="${x.id}" aria-pressed="${x.id === cfg.venue}"${matchesFilter(x, venueFilter) || x.id === cfg.venue ? '' : ' hidden'}><div class="pic">${venueSceneSvg(x, x.time)}<img src="./assets/venues/${x.id}.jpg" alt="" width="400" height="225" loading="lazy" decoding="async" onerror="this.remove()"></div>${isSlam(x) ? '<i>Grand Slam</i>' : x.indoor ? '<i>Indoor</i>' : ''}<b>${esc(x.tournament)}</b><span>${esc(x.city)} · ${esc(x.surface)}${x.indoor ? ' · indoor' : ''}</span><em>${esc(backdropWords(x))}</em></button>`).join('');
   const map = `<div id="vmap" style="aspect-ratio:${aspect}/1">${mapSvg(view)}${pins}</div><div class="chips" id="vregion" role="group" aria-label="Map region">${regions}</div>`;
   const toggle = compact ? `<button type="button" id="vmapbtn" data-k="vmap" data-v="toggle" aria-pressed="${mapOpen}">Map</button>` : '';
   const head = `<div class="vhead"><span class="lbl">Venue</span><div class="chips" role="group" aria-label="Filter venues">${chips}${toggle}</div></div>`;
@@ -707,6 +751,8 @@ function renderMenu() {
     $('settingsBody').innerHTML = [
       seg('camera', 'Camera', [['broadcast', 'Broadcast'], ['gameplay', 'Gameplay'], ['classic', 'Classic']], cfg.camera, CAMERA_LABEL[cfg.camera][0].toUpperCase() + CAMERA_LABEL[cfg.camera].slice(1)),
       ...(canChooseGraphics(gfx()) ? [seg('gfx', 'Graphics', GRAPHICS, tier, 'High adds glow, finer shadows and a bigger crowd. Choose Standard or Low if play stutters or the phone gets warm.')] : []),
+      seg('intro', 'Venue flyover', [['on', 'On'], ['off', 'Off']], cfg.intro === 'off' ? 'off' : 'on', reduceMotion ? 'Off while your device asks for less motion' : 'A few seconds over the city before each match. Tap or press a key to skip it'),
+      seg('breaks', 'Set breaks', [['on', 'On'], ['off', 'Off']], cfg.breaks === 'off' ? 'off' : 'on', 'A scorecard over the city between sets, in best of 3. Tap or press a key to skip it'),
       seg('hints', 'Hints', [['on', 'On'], ['off', 'Off']], cfg.hints, 'A short tip now and then, on Easy only'),
       ...(canBuzz() && isTouch() ? [seg('haptics', 'Vibration', [['on', 'On'], ['off', 'Off']], cfg.haptics, 'A short buzz when your racket meets the ball')] : []),
       seg('commentary', 'Commentary', COMMENTARY_MODES.map((k) => [k, COMMENTARY_LABEL[k]]), normalizeCommentary(cfg.commentary), COMMENTARY_NOTE[normalizeCommentary(cfg.commentary)]),
@@ -777,7 +823,7 @@ function buildPreview() {
 function toMenu() {
   showStick(false); aids.clear(); drillView.hide(); document.body.classList.remove('drill'); $('drill').classList.remove('show'); bc.hideBanner(); go('menu'); m = null; scenes = []; rplay = null; replayFx.hide(); $('rchart').classList.remove('show'); $('rctl').classList.remove('on'); st.cutscene = false; document.body.classList.remove('cutscene', 'result'); hideNames(); $('over').style.display = 'none'; $('bumper').className = ''; bc.hideServeTag(); bc.hideLineCall(); $('picker').style.display = 'none'; $('meter').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
-  $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview(); director.cut('broadcast');
+  $('tour').style.display = 'none'; $('menu').style.display = 'flex'; showHome(); schedulePreview();
 }
 // the phone layout: a coarse pointer (a phone or tablet, no mouse) or a narrow window; the CSS keys on body.touch
 const isTouch = () => touchOnly({ coarse: matchMedia('(pointer:coarse)').matches, anyFine: matchMedia('(any-pointer:fine)').matches, maxTouchPoints: navigator.maxTouchPoints }) || matchMedia('(pointer:coarse)').matches || innerWidth < 640;
@@ -967,23 +1013,23 @@ const camCtx = () => {
 function frame(now) {
   pollPad();
   const gap = now - last, raw = FIXED_DT || Math.min(0.1, gap / 1000); last = now;
-  if (watching() && state === 'game' && !paused && !document.hidden && watch.step(gap)) stepDown();
+  if (watching() && state === 'game' && !flying && !paused && !document.hidden && watch.step(gap)) stepDown();
   fpsMeter?.(gap);
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {
-    if (arena) { director.name !== 'broadcast' && director.cut('broadcast'); director.update(raw, { ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera, acts.step(raw)); if (arena.rain) arena.rain.update(tsec, camera.position); }
+    if (arena) { showCity(true); director.update(raw, { aspect: innerWidth / innerHeight, ball: { x: 0, y: 0, z: 0 }, flip: 1, srv: 1, m: null, pl: [{ x: 0, z: 12, end: 1 }, { x: 0, z: -12, end: -1 }] }); mood && mood.step(raw, { pressure: 0.3 }); arena.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9, raw, camera, acts.step(raw)); if (arena.rain) arena.rain.update(tsec, camera.position); }
   } else if (m && !paused) {
     if (state === 'game' || state === 'over') {
       runScenes(raw);
       if (cardT > 0 && (cardT -= raw) <= 0) hideNames();
       if (state === 'game' && !st.cutscene) { updateInput(); simulate(f.dt); } else if (state === 'over') simulate(f.dt);
       stage.update(m, st.cutscene && m.phase === 'between' ? raw : f.dt, arena);
-      if (splashT >= 0) { splashT += raw; st.lock = true; director.cut('free', splashShot(splashT)); }
+      if (splashT >= 0) { splashT += raw; st.lock = true; showCity(reduceMotion); }
       if (!st.cutscene && state === 'game') { st.aspect = innerWidth / innerHeight; chooseShot(director, m, st); }
       if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) { capture(nodes, slot); plog.sample(rec.t, m.ball); } flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
       if (autoReplayAt > 0 && state === 'game' && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; startReplay(); } }
       else if (autoReplayAt > 0 && m.phase !== 'result') autoReplayAt = -1;
-    } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, 0, arena); if (rplay) apply(nodes, rplay.tmp); }
+    } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, 0, arena); if (rplay) { apply(nodes, rplay.tmp); stage.redrape(); } }
     director.update(raw, camCtx());
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.sc), allowWave: m.phase === 'ready' && state === 'game' && !st.cutscene }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
@@ -999,6 +1045,7 @@ function frame(now) {
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
   if (arena) arena.crowd.uni.uHide.value = nearSeatsHidden(director.name, aspect);
+  if (arena && arena.scenery) { arena.scenery.group.visible = sceneryT < 2 || !sceneryHidden(director.name); sceneryT++; }   // two frames first, so its shaders are ready when a replay or the flyover needs them
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
@@ -1032,7 +1079,17 @@ if (linked) {
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
 let splashT = -1;
+/** For tools/sceneryhidden.cjs: how many pixels change in this very frame when the scenery round the venue is drawn. */
+function sceneryDiff() {
+  const g = arena && arena.scenery && arena.scenery.group; if (!g) return -1;
+  const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, was = g.visible;
+  const grab = (on) => { g.visible = on; renderer.render(scene, camera); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const a = grab(false), c = grab(true); g.visible = was; let n = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 6) n++;
+  return n;
+}
 window.__tennis = {
+  sceneryDiff,
   get acts() { return acts; },
   comment: (l, ms) => bc.comment(l, ms), hideComment: () => bc.hideComment(), showCoach, get comm() { return comm; },
   aids, drill: startDrill, get level() { return level; }, get tour() { return tour; }, showTour, get records() { return records; }, get m() { return m; }, get state() { return state; }, get tier() { return tier; }, get stage() { return stage; }, get arena() { return arena; }, director, cfg, scenes: () => scenes, camera, scene, bc, sound,

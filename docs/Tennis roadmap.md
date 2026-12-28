@@ -9,7 +9,9 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Done:** 4.3 career season (0.21.0); visual passes 1 to 4 (0.22.0 to 0.25.0); the commentary card and coach hint off the players (0.24.3 to 0.25.1); a taller court on an upright phone (0.26.0); player cards (0.27.0); second kits (0.28.0); a rig sample behind `?rig=new` (0.28.1); phones on Standard with a frame watch (0.29.0); after Sego's play test, the TV camera, the colour crowd back and Graphics on every device (0.30.0); the crosscourt fix (0.31.0); larger players and firmer shadows (0.32.0); a banner (0.32.1).
 
-**Dropped at the freeze (backlog, not planned):** the light pass (B), the surroundings pass (E), the rest of the player rig (F1 to F4, engine; the sample stays behind `?rig=new`), better swings and footwork (D), distinct computer styles (4.2b), net tape flicker, map pins, skylines and new backdrops, the winners target, the lob. A real-iPhone frame-time budget and a playtest with friends were never done.
+**Reopened for 0.33.0 (Sego, Dec 28, 2026), one round:** the light pass, the surroundings, the rig and the motion below shipped, with a flyover, set breaks and meters.
+
+**Dropped at the freeze on Dec 27 (see the line above for what came back):** the light pass (B), the surroundings pass (E), the rest of the player rig (F1 to F4, engine; the sample is now every player's body), better swings and footwork (D), distinct computer styles (4.2b), net tape flicker, map pins, skylines and new backdrops, the winners target, the lob. A real-iPhone frame-time budget and a playtest with friends were never done.
 
 Why the visual work stopped: the passes gave smaller gains in the match view than Sego expected, and players and shadows remain well behind cricket and golf.
 
@@ -50,7 +52,7 @@ No sim changes in these.
 
 - **Before more visuals:** a phone frame-time budget, tested on Sego's phone.
 - **After release 4, the next visual effort** goes on better player movement: swings, footwork and distinct player styles, ahead of other polish.
-- **Cutscenes dropped** (Sego, Dec 26, 2026; 0.16.2): the splash, match intro, break cards and winner scene are gone. The line-call review stays.
+- **Cutscenes dropped, then a flyover and set breaks added back in 0.33.0** (Sego, Dec 26, 2026; 0.16.2): the splash, match intro, break cards and winner scene are gone. The line-call review stays.
 - **No new venues for now. Online play stays off.**
 - The R4a to R4d items below (net tape flicker, map pins, skylines, visual polish, balance) are no longer ahead of 4.1; their place in this order is not set.
 

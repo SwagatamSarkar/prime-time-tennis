@@ -12,7 +12,7 @@ const fs = await import('@prime-time/engine/camera/figuresize.js').catch(() => n
 const CAP = 260;               // px at 1080p: twice cricket's Broadcast figure (130 px). Chosen by eye in slice 1.2 on lookshots frames: the near player is
                                // 160 px on the Broadcast camera, 200 on Gameplay, and the figures still read as people, not as a close-up.
 // Every shot here must be at or under CAP.
-const CAPPED = new Set(['broadcast', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam']);
+const CAPPED = new Set(['broadcast', 'gameplay', 'tv', 'replayHigh', 'replayTop', 'replaySide', 'challengeCam', 'fly', 'city']);
 const EXEMPT = {
   serve: 'Classic camera serve view, a camera the player picks', serveHigh: 'Gameplay camera serve view, a camera the player picks', free: 'check tools only, not a shot of the game',
 };

@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { COURT, NET_HALF } from './courts.js';
 import { BX, BZ, CHAIR, BENCH, buildLines, buildNet, buildBoards, buildClocks, buildFurniture } from './courtside.js';
 import { lookFor } from './look.js';
-import { buildSky, buildRain, buildSkyline } from './skyline.js';
+import { buildSky, buildRain } from './skyline.js';
+import { buildVenueScenery } from './venuescenery.js';
 import { buildCharacter, characterOf } from './character.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -24,7 +25,6 @@ export { BX, BZ, CHAIR, BENCH };
 export const STAND = { A0: BX + 2.3, B0: BZ + 2.3, run: 8.6, rise: 5.3, walk: 1.3, rows: 9, y0: 1.3, bump: 2.9, exp: 4 };
 export const ROOF_Y = 38;
 
-const PLAZA = { melbourne: 0x59616c, paris: 0x9c917c, london: 0x8e8e88, newyork: 0x4c5058, palmsprings: 0xb8a37c, montecarlo: 0xa89c88, tokyo: 0x3c4048, leipzig: 0x6a8a52, miami: 0xc9bc9c, madrid: 0xb0987a, rome: 0xa8906c, dubai: 0xc0a880, shanghai: 0x44464e, moscow: 0xb8c0cc, barcelona: 0xbca888, buenosaires: 0x94908a, montreal: 0x5c8a4c, beijing: 0x6a5c58, belgrade: 0x6e8c54, rio: 0xd4c49c };
 
 // ------------------------------------------------------------ the court canvas
 /** Paint the ground: surround, playing surface and lines, as seen from above. x spans -GX..GX, z -GZ..GZ (canvas top is -z). */
@@ -320,6 +320,15 @@ function buildDrum(venue) {
 }
 
 /** The roof: two sliding panels and the fixed ring beam. `k` 0 open .. 1 closed. */
+/** The roof seen from the air: white pleated fabric between steel trusses, on top of the panel (the underside is unchanged). */
+function dressRoof(panel, W, D) {
+  const n = 12, w = W / n, cloth = [], bars = [];
+  for (let i = 0; i < n; i++) cloth.push(new THREE.CylinderGeometry(1, 1, D, 3, 1).rotateX(Math.PI / 2).scale(w * 0.577, 0.9, 1).translate(-W / 2 + (i + 0.5) * w, 1.1, 0));
+  for (let i = 0; i <= 5; i++) bars.push(new THREE.BoxGeometry(W, 1.3, 0.8).translate(0, 2, -D / 2 + 1 + i * (D - 2) / 5));
+  for (const z of [-D / 2, D / 2]) bars.push(new THREE.BoxGeometry(W, 2.9, 0.7).translate(0, 0.7, z));   // the fascia at each end
+  for (const x of [-W / 2, W / 2]) bars.push(new THREE.BoxGeometry(1, 2.2, D).translate(x, 0.9, 0));
+  panel.add(new THREE.Mesh(mergeGeometries(cloth), new THREE.MeshLambertMaterial({ color: 0xf0f3f6, flatShading: true })), new THREE.Mesh(mergeGeometries(bars), new THREE.MeshLambertMaterial({ color: 0x8e99a6 })));
+}
 function buildRoof(venue) {
   const grp = new THREE.Group(), tiers = tiersFor(venue), t = tierGeom(tiers - 1), Ao = t.A1 + 3.4, Bo = t.B1 + 3.4, L = venue.look;
   const cv = canvas(256, 256), g = cv.getContext('2d'); g.fillStyle = '#c9ced4'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#8a9099'; g.lineWidth = 3;
@@ -327,7 +336,7 @@ function buildRoof(venue) {
   g.strokeStyle = '#a4aab2'; g.lineWidth = 2; for (let i = -256; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke(); }
   const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 6);
   const under = new THREE.MeshLambertMaterial({ map: tex, color: 0xb8bec6, side: THREE.DoubleSide }), W = Ao + 2, D = 2 * Bo + 6;
-  const panels = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W, 1.4, D), under); m.userData.s = s; grp.add(m); return m; });
+  const panels = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W, 1.4, D), under); m.userData.s = s; grp.add(m); dressRoof(m, W, D); return m; });
   // ring beam, masts and the glow of a closed roof's lights
   const steel = new THREE.MeshLambertMaterial({ color: 0x59606a }), rg = ring(Ao, Bo, 120);
   const rp = rg.pts.map((p) => new THREE.Vector3(p[0], ROOF_Y - 1.2, p[1])); const beam = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 240, 0.9, 6, true), steel); grp.add(beam);
@@ -336,7 +345,8 @@ function buildRoof(venue) {
   for (let ix = -2; ix <= 2; ix++) for (let iz = -4; iz <= 4; iz++) { const l = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 2.4), lm); l.position.set(ix * 8, ROOF_Y - 1.6, iz * 9); lights.add(l); }
   lights.visible = false; grp.add(lights);
   const state = { k: 0, to: 0 };
-  const place = () => { const e = state.k * state.k * (3 - 2 * state.k); for (const p of panels) { const sx = p.userData.s; p.position.set(sx * (lerpN(W / 2 + Ao * 0.38, W / 2 - 0.2, e)), ROOF_Y, 0); } lights.visible = state.k > 0.98; };
+  // the roof folds to the side, so the city shows past it; its inner edge is where it always was
+  const place = () => { const e = state.k * state.k * (3 - 2 * state.k); for (const p of panels) { const sx = p.userData.s, f = lerpN(0.6, 1, e); p.scale.x = f; p.position.set(sx * (lerpN(W * f / 2 + Ao * 0.38, W / 2 - 0.2, e)), ROOF_Y, 0); } lights.visible = state.k > 0.98; };
   const lerpN = (a, b, t) => a + (b - a) * t; place();
   void L;
   return { group: grp, state, set(shut, instant = false) { state.to = shut ? 1 : 0; if (instant) { state.k = state.to; place(); } }, step(dt) { if (state.k !== state.to) { state.k = clamp(state.k + Math.sign(state.to - state.k) * dt / 7, 0, 1); if (Math.abs(state.k - state.to) < 1e-3) state.k = state.to; place(); } } };
@@ -382,6 +392,8 @@ function buildFx(venue, look) {
 }
 
 // ------------------------------------------------------------ the big boards (the score on a video screen at each end)
+/** The big scoreboard's middle, metres up: its bottom edge clears the back wall as every match camera sees it (test/scoreboard.test.js). It was 3.9, and the wall hid the second player. */
+export const BOARD_Y = 5.35;
 function buildVideoBoards(venue) {
   const cv = canvas(1024, 256), g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const L = venue.look, draw = (s) => {
@@ -402,7 +414,7 @@ function buildVideoBoards(venue) {
   draw(null);
   const mat = new THREE.MeshBasicMaterial({ map: tex }), grp = new THREE.Group(), t0 = tierGeom(0);
   const sides = [];
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), mat); m.position.set(0, 3.9, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(12.5, 3.4, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, 3.9, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), mat); m.position.set(0, BOARD_Y, s * (t0.B - 0.25)); m.rotation.y = s > 0 ? Math.PI : 0; grp.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(12.5, 3.4, 0.2), new THREE.MeshLambertMaterial({ color: 0x15181d })); fr.position.set(0, BOARD_Y, s * (t0.B - 0.05)); grp.add(fr); sides.push({ s, z: s * (t0.B - 0.05), objs: [m, fr] }); }
   /** A camera behind a board would see only its dark back: hide that board while the camera is on its far side. */
   const faceCamera = (cam) => { for (const k of sides) { const hide = !!cam && cam.position.z * k.s > k.s * k.z; for (const o of k.objs) o.visible = !hide; } };
   return { group: grp, draw, faceCamera };
@@ -458,7 +470,7 @@ function groundMaterial(tex, surface) {
 /**
  * Build the whole arena. `opts`: { tier, time, weather, aId, bId, homeId, seed }. Returns { group, look, crowd, fx, roof, rain, board, step(now, mood, wave), setWeather, dispose }.
  */
-export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut } = {}) {
+export function buildArena(venue, { tier = 'standard', time = 'day', weather = 'clear', aId = 'a', bId = 'b', homeId = null, seed = 1, roofShut, reduced = false } = {}) {
   const shut = roofShut ?? (!!venue.roof && (!!venue.indoor || weather === 'rain')), base = lookFor(time, weather, shut, !!venue.indoor);
   // Melbourne's evening session: on a clear night the last of the sunset still sits along the horizon
   const look = venue.signature === 'evening' && time === 'night' && weather === 'clear' ? { ...base, mid: 0x1b1f48, horizon: 0x8a4058, fog: 0x2c1e34 } : base, grp = new THREE.Group(), rnd = forkRng(seed, 'arena-view:' + venue.id);
@@ -476,18 +488,19 @@ export function buildArena(venue, { tier = 'standard', time = 'day', weather = '
   const vb = buildVideoBoards(venue); grp.add(vb.group);
   const roof = venue.roof ? buildRoof(venue) : null; if (roof) { grp.add(roof.group); roof.set(shut, true); }
   if (venue.indoor) grp.add(buildDrum(venue));
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.MeshLambertMaterial({ color: PLAZA[venue.id] || 0x70747a })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = -0.08; grp.add(plaza);
+  // the city, the land and the grounds round the stadium (venuescenery.js)
+  const scenery = buildVenueScenery(venue, look, { tier, weather, reduced, geo: { ring, strip, lift }, rim: { A: last.A1 + 0.7, B: last.B1 + 0.7, y: last.y1 + 4.3 } });
+  grp.add(scenery.group);
   const sky = buildSky(look); grp.add(sky.group);
-  const city = buildSkyline(venue.skyline, look, forkRng(seed, 'city:' + venue.id), tier); grp.add(city);
   const rain = look.rain ? buildRain(tier) : null; if (rain) grp.add(rain.group);
   return {
-    group: grp, look, crowd, fx, roof, rain, board: vb, clocks, sky,
+    group: grp, look, crowd, fx, roof, rain, board: vb, clocks, sky, scenery,
     step(now, mood, wave, dt = 0.016, cam = null, acts = null) {
       if (acts) { crowd.uni.uStand.value.set(acts.a, acts.b, acts.neutral); crowd.uni.uClap.value = acts.clap; crowd.uni.uHush.value = acts.hush; }
       crowd.uni.uTime.value = now / 1000; crowd.uni.uMood.value.set(mood.a, mood.b, mood.neutral); crowd.uni.uWave.value = wave ?? -9;
-      sky.update(now); if (city.userData.step) city.userData.step(now); fx.step(dt, cam); character.step(now); if (roof) roof.step(dt); vb.faceCamera(cam);
+      sky.update(now); if (scenery.group.visible) scenery.step(dt); fx.step(dt, cam); character.step(now); if (roof) roof.step(dt); vb.faceCamera(cam);
     },
-    dispose() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
+    dispose() { scenery.dispose(); grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); },
   };
 }
 export { clamp };

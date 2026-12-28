@@ -89,3 +89,14 @@ test('every shot the game asks for by name exists', async () => {
   assert.ok(names.has('broadcast') && names.has('replaySide') && names.has('challengeCam'), [...names].join());
   for (const n of names) assert.ok(SHOTS[n], 'no shot ' + n);
 });
+
+test('a replay moves the players: the recorded frame brings back every bone, and the skirt is hung on it again', async () => {
+  const { collectNodes, frameSize, capture, apply } = await import('@prime-time/engine/camera/replayrig.js');
+  const m = new Match({ venue: VENUES[0], players: [PLAYERS.find((p) => p.id === 'vasquez'), PLAYERS.find((p) => p.id === 'thornton')], format: 'quick', difficulty: 'pro', human: -1, humans: [], firstServer: 0 }), scene = new THREE.Scene(), stage = new Stage(scene, VENUES[0], 'standard');
+  stage.dressAll(m); m.begin(); const run = (n) => { for (let i = 0; i < n; i++) { m.step(); m.step(); m.drain(); stage.update(m, 1 / 60, null); } };
+  run(30); const nodes = collectNodes(stage.roots), slot = new Float32Array(frameSize(nodes)); capture(nodes, slot);
+  const hands = () => { scene.updateMatrixWorld(true); return stage.players.slice(0, 2).map((f) => new THREE.Vector3().setFromMatrixPosition(f.rig.bones[3].matrixWorld)); }, was = hands();
+  run(400); assert.ok(hands().some((h, i) => h.distanceTo(was[i]) > 0.3), 'they moved on');
+  apply(nodes, slot); stage.redrape(); hands().forEach((h, i) => assert.ok(h.distanceTo(was[i]) < 1e-3));
+  for (const f of stage.players.slice(0, 2)) assert.ok([...f.skirt.geometry.attributes.position.array].every(Number.isFinite));
+});

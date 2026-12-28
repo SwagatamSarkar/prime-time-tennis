@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { COURT } from './courts.js';
 import { broadcastFrame, PORTRAIT } from './broadcastcam.js';
 import { SIDE, sideFrame } from './replaymode.js';
+import { cityCamera, flyoverCamera } from './flyover.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vfovFor = (hfovDeg, aspect) => 2 * Math.atan(Math.tan(hfovDeg * Math.PI / 360) / Math.max(0.3, aspect)) * 180 / Math.PI;
@@ -29,6 +30,10 @@ export const SHOTS = {
   // a line-call review: from high behind the end the ball landed at, looking at the mark. The close look itself is the drawn mark (broadcast.js),
   // so this stays far enough back that no player is taller than the in-play cap.
   challengeCam: (c, t, o) => { const b = o.at || [c.ball.x, c.ball.z]; return { pos: [b[0] * 0.4, 25, (b[1] >= 0 ? 1 : -1) * 36], look: [b[0], 0.3, b[1]], hfov: 30, noFlip: true }; },
+  // the venue flyover before a match (src/flyover.js): `opts` = { venueId, shut }; it ends exactly on the broadcast shot
+  fly: (c, t, o) => ({ ...flyoverCamera(t, { venueId: o.venueId, shut: o.shut, aspect: c.aspect || 16 / 9 }), noFlip: true }),
+  // behind the title screen and the menus: the stadium in its city, drifting. `opts` = { venueId, still }
+  city: (c, t, o) => ({ ...cityCamera(t, { venueId: o.venueId, still: o.still, aspect: c.aspect || 16 / 9 }), noFlip: true }),
   // no shot of the game: the check tools (tools/closeshots.cjs, tools/venueshots.cjs) place the camera themselves
   free: (c, t, o) => (o.pos ? { pos: o.pos, look: o.look, hfov: o.hfov, noFlip: true } : SHOTS.broadcast(c)),
   // replay angles
