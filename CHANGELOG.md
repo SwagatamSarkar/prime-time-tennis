@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.2: engine v0.23.0, and a note about phones (Dec 29, 2026)
+- **Engine:** pin moved from v0.22.0 to v0.23.0, the latest rig. Its face code is unchanged, and its new poses and props are opt-in and unused here, so players look and move as before. No sim change.
+- **Title screen:** says that mobile is for casual play, with the version number.
+- **Not verified:** real iPhone Safari.
+
 ## 0.34.1: true-to-life players (Dec 28, 2026)
 Sego asked for realistic proportions. View only; no sim change (fingerprints unchanged).
 - **Height:** players are drawn at about 1.70 to 1.97 m against the 23.77 m court (were 2.17 to 2.51 m). The 1.1 and 1.16 multipliers are gone.
