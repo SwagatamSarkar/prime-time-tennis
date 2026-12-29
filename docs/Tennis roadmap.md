@@ -11,6 +11,10 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Reopened for 0.33.0 (Sego, Dec 28, 2026), one round:** the light pass, the surroundings, the rig and the motion below shipped, with a flyover, set breaks and meters.
 
+**Exceptions after that round (each approved by Sego; the freeze stands):** sculpted player faces (0.34.0, Dec 28, 2026), and true-to-life players with narrower shoulders and a serve jump (0.34.1, Dec 2026). Both view only.
+
+**Engine and rig (checked Dec 29, 2026):** tennis pins engine v0.22.0; the latest is v0.23.0. Players use the v0.22.0 sculpted face on the smooth body; officials and ball kids keep the classic face (part budget on the low tier). Movement is tennis's own (`src/gait.js` and `src/rigfigures.js`). v0.23.0 moved that planted-foot and momentum code into the engine for other games and added opt-in props, elbow and knee directions and a cap colour, so bumping the pin would not by itself change how tennis looks. Not bumped.
+
 **Dropped at the freeze on Dec 27 (see the line above for what came back):** the light pass (B), the surroundings pass (E), the rest of the player rig (F1 to F4, engine; the sample is now every player's body), better swings and footwork (D), distinct computer styles (4.2b), net tape flicker, map pins, skylines and new backdrops, the winners target, the lob. A real-iPhone frame-time budget and a playtest with friends were never done.
 
 Why the visual work stopped: the passes gave smaller gains in the match view than Sego expected, and players and shadows remain well behind cricket and golf.
