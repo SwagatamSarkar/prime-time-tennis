@@ -292,6 +292,7 @@ function body(f, mode, out, { dt, t, vel, split }) {
 // ------------------------------------------------------------------ the stretched return
 // A swing is authored for a ball at a comfortable distance. When the sim strikes one further out, lower or higher, the body goes to it: a lunge
 // with the near leg, the hips and trunk over it, the arm at full length with the racket pointed at the ball. View only.
+const STEP = 0.14;                                         // m: how high the lunging foot is picked up
 const HEAD = 0.47, ARM = 0.6;                              // m: the string bed's centre from the grip; the grip from the shoulder with the arm out
 const CONTACT = { fh: 0.82, bh: 0.72, low: 0.55, high: 1.45 };   // how far to the side, and between which heights, a swing reaches without help
 const _s = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -309,12 +310,12 @@ function stretch(o, side, hit, k) {
   const n = stretchFor(side, hit), w = n.w * k;
   if (w <= 0.001) return;
   const { sgn, out, low, high } = n, mix = (c, to, by = w) => { o[IX[c]] += (to - o[IX[c]]) * by; };
-  const lead = sgn < 0 ? 'fr' : 'fl', trail = sgn < 0 ? 'fl' : 'fr', ahead = clamp(hit[2] - 0.7, -0.45, 0.45);
+  const lead = sgn < 0 ? 'fr' : 'fl', ahead = clamp(hit[2] - 0.7, -0.45, 0.45);
   // the near leg goes out to the ball and takes the weight; the other stays behind, long
   const reachOut = clamp(0.45 + out * 0.6, 0.45, 1.15);
   mix(lead + 'x', sgn * reachOut); mix(lead + 'z', ahead * 0.9 + 0.05); mix(lead + 'y', 0);
-  mix(trail + 'x', -sgn * 0.3); mix(trail + 'z', -0.05); mix(trail + 'y', 0);
-  mix('hipsX', sgn * clamp(out * 0.55, 0, 0.55)); mix('hipsZ', ahead * 0.35);
+  o[IX[lead + 'y']] += STEP * Math.sin(Math.PI * k) * n.w;  // it is picked up on the way out and on the way back, never dragged; the other foot stays planted
+  mix('hipsX', sgn * clamp(out * 0.4, 0, 0.4)); mix('hipsZ', ahead * 0.35);
   mix('hipsY', clamp(0.72 - out * 0.12 - low * 0.55 + high * 0.3, 0.42, 0.92));
   mix('pitch', clamp(0.24 + low * 0.8 + ahead * 0.3 - high * 0.35, 0.05, 0.8));
   o[IX.roll] -= sgn * clamp(out * 0.4, 0, 0.42) * w;       // the trunk leans out over the near leg
