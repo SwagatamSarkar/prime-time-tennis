@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.3: no turned backs before the serve (Dec 29, 2026)
+Bug fix from Sego's play: a player looked the opposite way. View only; no sim change.
+- **Facing:** while moving to the serve or return spot, players now stay facing the net. Before, they turned to face the way they walked, so a serve could be tossed while a player (often in doubles) still had their back turned. They still turn to walk after a point and at breaks.
+- **Not verified:** how the step back looks on screen.
+
 ## 0.34.2: engine v0.23.0, and a note about phones (Dec 29, 2026)
 - **Engine:** pin moved from v0.22.0 to v0.23.0, the latest rig. Its face code is unchanged, and its new poses and props are opt-in and unused here, so players look and move as before. No sim change.
 - **Title screen:** says that mobile is for casual play, with the version number.

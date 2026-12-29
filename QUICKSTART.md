@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.34.2)
+# Prime Time Tennis: Quick Start (v0.34.3)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 

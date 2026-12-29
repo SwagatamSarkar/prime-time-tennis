@@ -635,7 +635,7 @@ export class Match {
     // facing: toward the net, turning toward the run when it is fast
     const spd = Math.hypot(pl.vx, pl.vz);
     let want = pl.end > 0 ? Math.PI : 0;
-    if (spd > 1.2 && (this.phase === 'ready' || this.phase === 'result' || this.phase === 'between' || this.phase === 'intro')) want = Math.atan2(pl.vx, pl.vz);
+    if (spd > 1.2 && (this.phase === 'result' || this.phase === 'between' || this.phase === 'intro')) want = Math.atan2(pl.vx, pl.vz);
     else if (spd > 4.2 && Math.abs(pl.vx) > Math.abs(pl.vz) * 1.3) want = lerpAngle(want, Math.atan2(pl.vx, pl.vz), 0.45);
     pl.yaw = lerpAngle(pl.yaw, want, Math.min(1, dt * 10));
     // the pose that goes with the motion, when nothing more specific is going on
