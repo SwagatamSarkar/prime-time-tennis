@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.1: true-to-life players (Dec 28, 2026)
+Sego asked for realistic proportions. View only; no sim change (fingerprints unchanged).
+- **Height:** players are drawn at about 1.70 to 1.97 m against the 23.77 m court (were 2.17 to 2.51 m). The 1.1 and 1.16 multipliers are gone.
+- **Shoulders:** narrower (men use the engine's neutral build instead of the broad one, and both have less girth, which also slims the limbs a little).
+- **Serve:** the server jumps into the hit (up to 0.4 m), so the racket still meets the toss.
+- **Shadows** under players are smaller to match.
+- **Not verified:** real iPhone Safari; how the serve jump and strokes look in motion; readability on an upright phone, where players are now smaller.
+
 ## 0.34.0: sculpted faces (Dec 28, 2026)
 Sego asked for better player graphics. View only.
 - **Faces:** players have the engine's sculpted head (v0.22): sockets, a nose, lips and ears, eyes that blink, and a cap shaped to the head. Officials and ball kids keep the old face, which keeps them within the low tier's part budget.

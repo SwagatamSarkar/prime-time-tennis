@@ -81,8 +81,6 @@ const MARKS = ['NOVAFLEX', 'AEROLINE', 'ORBITAL', 'FJORD TEA'];
 const lum = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
 const HAIR = { short: 'crop', swept: 'parted', long: 'long', ponytail: 'ponytail', bun: 'bun', braids: 'braids', bald: 'shaved', cap: 'crop', visor: 'crop', band: 'crop' };
 
-/** The players are drawn a little larger than life, to read better from the TV camera (view only: reach is the sim's). */
-const PLAYER_SCALE = 1.16;
 // ---- what goes on the head: a sweatband with a knot, or a visor. On the head node, so they turn with it. The engine draws caps.
 // The engine's hair is not a plain oval (a quiff stands off one side of the front), so the sweatband is laid on its surface: each point sits on the
 // plain band or just outside the hair, whichever is further out. Built once, when the first head wears one; the seam is at the back.
@@ -116,10 +114,10 @@ function wear(f, kind, color, trim) {
 export function dress(f, look, { whites = false, woman = false, left = false, id = '' } = {}) {
   const o = outfitOf(id, woman), shirtC = whites ? WHITES.shirt : look.kit, bottomC = whites ? WHITES.bottom : o.cut === 'dress' ? look.kit : look.kit2;
   const trim = whites ? WHITES.trim : woman || look.kit2 !== 0xffffff ? look.kit2 : 0xffffff;
-  const capOn = o.head === 'cap' || look.hairStyle === 'cap', tall = (look.scale ?? 1) * 1.1 * PLAYER_SCALE * (woman ? 0.965 : 1);
+  const capOn = o.head === 'cap' || look.hairStyle === 'cap', tall = (look.scale ?? 1) * (woman ? 0.965 : 1);   // true to life against the 23.77 m court: about 1.69 to 1.97 m
   f.rig.setKit({
-    build: 'smooth', face: 'sculpted', figure: woman ? 'woman' : 'man', design: o.design, neck: woman ? 'scoop' : o.neck, socks: o.socks,
-    height: tall, girth: woman ? 0.98 : 1.06, shirt: shirtC, pants: woman ? bottomC : whites ? WHITES.bottom : look.kit2, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim,
+    build: 'smooth', face: 'sculpted', figure: woman ? 'woman' : 'any', design: o.design, neck: woman ? 'scoop' : o.neck, socks: o.socks,
+    height: tall, girth: woman ? 0.88 : 0.82, shirt: shirtC, pants: woman ? bottomC : whites ? WHITES.bottom : look.kit2, skin: SKIN[look.skin % SKIN.length], hair: look.hair, trim,
     hairStyle: look.hairStyle === 'long' ? (woman ? 'ponytail' : 'parted') : HAIR[look.hairStyle] || 'crop', headwear: capOn ? 'cap' : 'none', legwear: woman ? 'bare' : 'shorts', sleeves: woman ? (o.top === 'cap' ? 'cap' : 'none') : 'short', shirtTrim: 'plain', wristbands: true,
     sponsor: woman && o.top === 'tank' ? '' : MARKS[(shirtC >> 3) % MARKS.length], numColor: lum(shirtC) > 0.6 ? 0x1c2433 : 0xffffff,
   });
