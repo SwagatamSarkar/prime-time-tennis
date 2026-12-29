@@ -11,7 +11,7 @@ body.splash #bug,body.splash #wp,body.splash #lower,body.splash #cap,body.splash
 export function showSplash(done) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const el = document.createElement('div'); el.id = 'splash';
-  el.innerHTML = '<div class="kick">BROADCAST EDITION</div><h1>PRIME TIME<br>TENNIS</h1><i></i><p>TWENTY VENUES · FOUR SLAMS · ONE CAREER</p><p class="note">MOBILE IS FOR CASUAL PLAY · v' + __BUILD__ + '</p><p class="go">PRESS ANY KEY OR TAP</p>';
+  el.innerHTML = '<div class="kick">BROADCAST EDITION</div><h1>PRIME TIME<br>TENNIS</h1><i></i><p>TWENTY VENUES · FOUR SLAMS · ONE CAREER</p><p class="note">NEW: PLAYERS STRETCH FOR WIDE BALLS</p><p class="note">MOBILE IS FOR CASUAL PLAY · v' + __BUILD__ + '</p><p class="go">PRESS ANY KEY OR TAP</p>';
   document.body.appendChild(el); document.body.classList.add('splash');
   const go = (e) => { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', go, true); el.remove(); document.body.classList.remove('splash'); done(); };
   window.addEventListener('keydown', go, true); el.addEventListener('pointerup', go);

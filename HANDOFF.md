@@ -1,14 +1,15 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.34.3. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
+Last updated Dec 29, 2026, at 0.35.0. Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
-**Tennis was reopened for 0.33.0 (Sego, Dec 28, 2026), then for 0.34.0 (faces) and 0.34.1 (true-size players), and is frozen again: bug fixes only.** Start no other work. If Sego reports something from playing, say what it would take before doing it.
+**Tennis was reopened for 0.33.0 (Sego, Dec 28, 2026), then for 0.34.0 (faces), 0.34.1 (true-size players) and 0.35.0 (the stretched return, Dec 29), and is frozen again: bug fixes only.** Start no other work. If Sego reports something from playing, say what it would take before doing it.
 
 1. Check the live site shows the version in `package.json` (the deploy takes about 30 minutes after a merge), and that the merge commit is tagged.
 2. Merge one PR at a time and wait for its deploy: a second merge cancels the deploy in progress.
 
-## Where things stand (0.34.3)
+## Where things stand (0.35.0)
+- 0.35.0: players lunge and reach for wide, low and high balls (view only, `stretch` in `src/rigfigures.js`). Sego approved frames; not yet seen at full speed or on a phone. The title screen has a "NEW" line for it (`src/splash.js`): change or drop it at the next release. Ordinary swings still often miss the ball by about 0.8 m on screen (not changed).
 - 0.34.3: players stay facing the net before the serve (view only). Sego to re-check from play; the step back was not checked on screen.
 - 0.34.2: engine pin v0.23.0 (no change in looks or movement); the title screen says mobile is for casual play, with the version.
 - 0.34.1: players true to life (about 1.69 to 1.97 m), narrower shoulders, a serve jump (view only). Not yet tried on a phone.

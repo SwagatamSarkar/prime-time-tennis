@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.0: players stretch for the ball (Dec 29, 2026)
+Sego asked for it. View only; no sim change (fingerprints unchanged), so shot results and difficulty are as before.
+- **Lunge:** on a wide ball the near leg goes out, the hips and trunk go over it and the arm reaches, with the racket pointed at the ball. A low ball gets a deeper bend and a high one a longer reach.
+- **Backhand:** at full stretch one hand lets go.
+- **Title screen:** a line about the stretch, above the note for phones.
+- **Not verified:** how the lunge looks at full speed (checked in still frames at a close camera); low and high balls on screen; real iPhone Safari.
+- **Known:** on an ordinary swing the strings are still often about 0.8 m from the ball at contact, as before.
+
 ## 0.34.3: no turned backs before the serve (Dec 29, 2026)
 Bug fix from Sego's play: a player looked the opposite way. View only; no sim change.
 - **Facing:** while moving to the serve or return spot, players now stay facing the net. Before, they turned to face the way they walked, so a serve could be tossed while a player (often in doubles) still had their back turned. They still turn to walk after a point and at breaks.

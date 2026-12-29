@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.34.3
+# Prime Time Tennis v0.35.0
 
 ![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -43,6 +43,7 @@ It opens on a title screen over the venue in its city. Play, the broadcast prese
 | Pro | Champion, plays to its full rating | no marker, no ring, no help |
 
 - **Replays** of the last shot or the whole point, with the ball trail, bounce marks and a rally chart.
+- **Stretched returns:** on a wide, low or high ball players lunge and reach for it.
 - **A word after every swing** on every level: Perfect, Good, Early, Late, Stretched or Cramped.
 - **A tennis-shaped match:** the AI mixes serves, rallies, winners, forced and unforced errors and aces; pressure on break points, set points and tie-breaks makes errors more likely. Surfaces play differently (grass is fast and low, clay slow and high).
 
