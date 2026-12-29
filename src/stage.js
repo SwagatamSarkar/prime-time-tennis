@@ -5,6 +5,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildBall } from './ball.js';
 import { buildFigure, dress, uniform, pose, redrape, setCasting } from './rigfigures.js';
 import { COURT } from './courts.js';
+import { pathAt } from './physics.js';
+import { LAG } from './game.js';
+const _c = new THREE.Vector3();
 import { CHAIR } from './view.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -183,10 +186,21 @@ export class Stage {
     opts.vel = m.phase === 'between' ? [0, 0] : [p.vx, p.vz];   // at the break the sim holds the player where the point ended
     if (f.splitT !== undefined) { f.splitT += dt; opts.split = f.splitT / 0.34; if (opts.split >= 1) { f.splitT = undefined; opts.split = 0; } }
     if (mode === 'serve') f.root.position.y = serveHop(opts.p);   // the server leaves the ground into the hit, so a true-size player reaches up to the sim's ball (view only)
+    opts.hit = this._contact(f, p, m);
     pose(f, mode, opts); f.lastMode = mode;
     // the soft shade under a player: between the feet, as wide as they stand, fainter while both are off the ground. Without sun shadows it leans away from the sun
     const j = f.rig.joints, R = j.legR.c, L = j.legL.c, up = Math.max(0, Math.min(R.y, L.y) - 0.1), w = 0.72 + Math.min(0.5, Math.hypot(R.x - L.x, R.z - L.z) * 0.42), sun = this.fx && this.fx.look && this.fx.look.sunDir, lean = sun && !this.sunShadows ? 0.3 : 0, sl = sun ? Math.hypot(sun[0], sun[2]) || 1 : 1;
     f.shadow.position.set((R.x + L.x) / 2 - (sun ? sun[0] / sl * lean : 0), 0.012, (R.z + L.z) / 2 - (sun ? sun[2] / sl * lean : 0)); f.shadow.rotation.z = Math.atan2(-(R.z - L.z), R.x - L.x); f.shadow.scale.set(w * (1 - up), 0.72 * (1 - up), 1);
+  }
+
+  /** Where the ball is at contact for the swing under way, in the figure's frame (read from the sim's predicted path; the sim is not touched). */
+  _contact(f, p, m) {
+    const sw = p.swing;
+    if (!sw || sw.serve) { f.contact = null; return null; }
+    if (!sw.done && m.path) f.contact = pathAt(m.path, m.tFlight + Math.max(0, LAG - sw.t)).slice(0, 3);   // kept through the follow-through, when the ball has left
+    if (!f.contact) return null;
+    f.root.updateMatrixWorld(true);
+    return f.root.worldToLocal(_c.set(f.contact[0], f.contact[1], f.contact[2])).toArray();
   }
 
   _ball(m, dt) {

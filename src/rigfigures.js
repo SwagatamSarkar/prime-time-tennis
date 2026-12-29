@@ -289,6 +289,50 @@ function body(f, mode, out, { dt, t, vel, split }) {
   return SWINGS.has(mode) ? out[IX.yaw] * 0.42 : 0;
 }
 
+// ------------------------------------------------------------------ the stretched return
+// A swing is authored for a ball at a comfortable distance. When the sim strikes one further out, lower or higher, the body goes to it: a lunge
+// with the near leg, the hips and trunk over it, the arm at full length with the racket pointed at the ball. View only.
+const STEP = 0.14;                                         // m: how high the lunging foot is picked up
+const HEAD = 0.47, ARM = 0.6;                              // m: the string bed's centre from the grip; the grip from the shoulder with the arm out
+const CONTACT = { fh: 0.82, bh: 0.72, low: 0.55, high: 1.45 };   // how far to the side, and between which heights, a swing reaches without help
+const _s = new THREE.Vector3(), _u = new THREE.Vector3();
+
+/** How much of a stretch a ball at `hit` (the figure's frame) needs: { side, out, low, high, w }, w from 0 (none) to 1. */
+export function stretchFor(side, hit) {
+  const sgn = side === 'bh' ? 1 : -1;                      // the stroke side in the figure's frame
+  const out = Math.max(0, hit[0] * sgn - CONTACT[side === 'bh' ? 'bh' : 'fh']);
+  const low = Math.max(0, CONTACT.low - hit[1]), high = Math.max(0, hit[1] - CONTACT.high);
+  return { sgn, out, low, high, w: smooth((Math.max(out, low * 1.2, high) - 0.08) / 0.55) };
+}
+
+/** Moves the pose channels `o` towards a ball at `hit` by `k` (the swing's envelope, 0..1). */
+function stretch(o, side, hit, k) {
+  const n = stretchFor(side, hit), w = n.w * k;
+  if (w <= 0.001) return;
+  const { sgn, out, low, high } = n, mix = (c, to, by = w) => { o[IX[c]] += (to - o[IX[c]]) * by; };
+  const lead = sgn < 0 ? 'fr' : 'fl', ahead = clamp(hit[2] - 0.7, -0.45, 0.45);
+  // the near leg goes out to the ball and takes the weight; the other stays behind, long
+  const reachOut = clamp(0.45 + out * 0.6, 0.45, 1.15);
+  mix(lead + 'x', sgn * reachOut); mix(lead + 'z', ahead * 0.9 + 0.05); mix(lead + 'y', 0);
+  o[IX[lead + 'y']] += STEP * Math.sin(Math.PI * k) * n.w;  // it is picked up on the way out and on the way back, never dragged; the other foot stays planted
+  mix('hipsX', sgn * clamp(out * 0.4, 0, 0.4)); mix('hipsZ', ahead * 0.35);
+  mix('hipsY', clamp(0.72 - out * 0.12 - low * 0.55 + high * 0.3, 0.42, 0.92));
+  mix('pitch', clamp(0.24 + low * 0.8 + ahead * 0.3 - high * 0.35, 0.05, 0.8));
+  o[IX.roll] -= sgn * clamp(out * 0.4, 0, 0.42) * w;       // the trunk leans out over the near leg
+  o[IX.yaw] += (sgn * 0.3 - o[IX.yaw]) * w * clamp(out * 0.8, 0, 0.7);   // the shoulders stay open to a wide ball instead of turning through it
+  // the arm at full length towards the ball, and the racket from the hand to it
+  _s.set(o[IX.hipsX] + sgn * 0.22 - o[IX.roll] * 0.45, o[IX.hipsY] + 0.5, o[IX.hipsZ] + Math.sin(o[IX.pitch]) * 0.4);
+  _u.set(hit[0] - _s.x, hit[1] - _s.y, hit[2] - _s.z);
+  const far = _u.length() || 1; _u.multiplyScalar(1 / far);
+  const arm = clamp(far - HEAD, 0.25, ARM);
+  const gx = _s.x + _u.x * arm, gy = _s.y + _u.y * arm, gz = _s.z + _u.z * arm;
+  mix('gx', gx); mix('gy', gy); mix('gz', gz);
+  _u.set(hit[0] - gx, hit[1] - gy, hit[2] - gz).normalize();
+  mix('dx', _u.x); mix('dy', _u.y); mix('dz', _u.z);
+  // a wide backhand is let go by one hand (the leading left hand keeps the grip); the other arm goes out behind for balance
+  if (side !== 'bh') { mix('lx', -sgn * 0.62); mix('ly', o[IX.hipsY] + 0.55); mix('lz', -0.15); mix('two', 0); }
+}
+
 // ------------------------------------------------------------------ pose()
 const tmpCh = new Array(CH.length).fill(0), tmpB = new Array(CH.length).fill(0);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -349,7 +393,7 @@ const FACE = { stroke: 'focus', serve: 'focus', smash: 'roar', volley: 'focus', 
  *  celebrate  dejected  walk (v)  sit  sitTowel  point  crouch  stand  throw (p)  bow  wave  trophy
  * Call it after the root has been placed and turned for the frame: the rig reads the root's world matrix to solve the limbs.
  */
-export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', kind = 'topspin', dir = 1, look = null, vel = null, split = 0 } = {}) {
+export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', kind = 'topspin', dir = 1, look = null, vel = null, split = 0, hit = null } = {}) {
   const out = tmpCh; for (let c = 0; c < CH.length; c++) out[c] = READY[CH[c]];
   const base = {}; // overrides from a held pose
   const stride = f.gait && f.gait.moving ? f.gait.phase * Math.PI * 2 + Math.PI / 2 : null;   // the arms swing with the legs, not on a clock of their own
@@ -380,6 +424,11 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
   bl.last = out.slice();
   let hipYaw = 0;
   if (vel) hipYaw = body(f, mode, out, { dt, t, vel, split });
+  if (hit && (mode === 'stroke' || mode === 'volley')) {
+    // in over the backswing-to-contact, held through the strike, and out again as the player pushes back
+    const k = smooth((p - 0.25) / 0.15) * (1 - smooth((p - 0.6) / 0.36));
+    stretch(out, side, hit, k); hipYaw *= 1 - stretchFor(side, hit).w * k;
+  }
   f.rig.hips.rotation.y = hipYaw; out[IX.yaw] -= hipYaw;   // the hips turn part of the way; the shoulders end up where the pose says
 
   // grip, hands and feet in the root's frame
@@ -389,7 +438,11 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
   const two = clamp(out[IX.two], 0, 1);
   // a two-handed backhand is led by the left hand (it holds the grip point, the right hand sits below it on the handle); everything else is led by the right
   const leftLead = mode === 'stroke' && side === 'bh' || mode === 'volley' && side === 'bh';
-  if (leftLead) { _hL.copy(_hR); _hR.addScaledVector(_d, -0.13); }
+  if (leftLead) {
+    const free = hit ? stretchFor(side, hit).w * smooth((p - 0.25) / 0.15) * (1 - smooth((p - 0.6) / 0.36)) : 0;   // the right hand leaves the handle on a wide backhand
+    _hL.copy(_hR); _hR.addScaledVector(_d, -0.13);
+    if (free > 0) _hR.lerp(_w.set(-0.6, out[IX.hipsY] + 0.55, -0.15), free);
+  }
   else { _hL.set(out[IX.lx], out[IX.ly], out[IX.lz]); _w.copy(_hR).addScaledVector(_d, 0.14); _hL.lerp(_w, two); }
   _fR.set(out[IX.frx], out[IX.fry], out[IX.frz]); _fL.set(out[IX.flx], out[IX.fly], out[IX.flz]);
   f.rig.update({ dt, hipsY: out[IX.hipsY], hipsX: out[IX.hipsX], hipsZ: out[IX.hipsZ], pitch: out[IX.pitch], yaw: out[IX.yaw], roll: out[IX.roll], handR: _hR, handL: _hL, footR: _fR, footL: _fL, shoeR: vel ? f.shoes[0] : null, shoeL: vel ? f.shoes[1] : null, lookAt: look });
