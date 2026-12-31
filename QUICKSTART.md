@@ -1,4 +1,4 @@
-# Prime Time Tennis: Quick Start (v0.35.0)
+# Prime Time Tennis: Quick Start (v0.36.1)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-tennis/
 
@@ -17,6 +17,8 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
+`?intro=on` forces the Prime Time Games intro (it is skipped for automated browsers) and `?intro=off` skips it.
+
 1. Pick a venue, players, format and difficulty (Easy, Standard or Pro: one choice sets the opponent and the aids) in **Match setup** (players are cards, men and women apart: tap the place to fill, then a card), then **Play match**; or tap **Quick match** on the home screen (your last choices; Easy on a first run). Watch a match, Daily match, Career, Challenges, Records, Settings and How to play are on the home screen. In the menu the arrow keys (or the D-pad) move, Enter (or A) selects, Esc (or B) goes back.
 2. **Gamepad:** A topspin (serve flat), X flat, B slice (kick), Y lob, right bumper drop, left bumper challenge, Start pause, Select camera. **Move:** arrows or WASD (touch: put your left thumb anywhere on the lower left and drag; gamepad: stick or D-pad). **Shots:** J topspin, K flat, L slice, I lob, O drop. **Serve:** press J, K or L to toss, press again as the ball reaches the top. **X** or Enter challenges a line call (touch: tap the banner; pad: left bumper), **C** changes camera, **R** replays, **Esc** pauses.
 **Tutorial** and **Practice** are on the home screen; in practice the machine's settings are under Settings on the card (or the pause menu).

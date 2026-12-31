@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.35.0
+# Prime Time Tennis v0.36.1
 
 ![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -6,7 +6,7 @@
 
 **Tennis in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): twenty venues (four Grand Slams and sixteen tour-circuit events) on hard, clay, grass and indoors, sixteen players, an AI that plays to a rating, line-call challenges with a broadcast review, and a career season. Nothing to install, no account, nothing sent anywhere. It can be added to a phone or laptop home screen, and plays offline after the first visit.
 
-It opens on a title screen over the venue in its city. Play, the broadcast presentation and the career season are built. Screenshots are from v0.33.0.
+It opens with a short Prime Time Games intro (tap or press a key to move on; `?intro=off` skips it), then a title screen over the venue in its city. Added to a phone's home screen, it has its own icon. Play, the broadcast presentation and the career season are built. Screenshots are from v0.33.0.
 
 <table>
 <tr>
@@ -142,7 +142,7 @@ npm run build
 
 ## Code map (`src/`)
 - `courts.js`: the twenty venues (`VENUES`, the four slams; `EVENTS`, the sixteen circuit events) and three surfaces. `roster.js`: sixteen players and the three AI levels. `look.js`: light and weather. `level.js`: the difficulty choice, the timing word and the serve target.
-- `splash.js`: the title screen. `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the career season. `career.js`: records, challenges, the daily result and the save code. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
+- `intro.js`: the Prime Time Games intro, the same file in all four games. `splash.js`: the title screen. `physics.js`, `rules.js`, `game.js`: the pure, seeded, fixed-step sim (ball flight and bounce, scoring and pressure, the match, the AI). `learn.js`: the computer's memory of where you aim. `tour.js`: the career season. `career.js`: records, challenges, the daily result and the save code. `shareplay.js`: the daily match and share links. `graphics.js`: which tier runs and what High changes.
 - `venueplan.js` (what stands behind each venue, pure), `venuescenery.js`, `landmarks.js` (the cities, landmarks and grounds), `flyover.js` (the camera paths over them, pure), `momentum.js` (momentum, pressure, runs, the chart, pure), `wardrobe.js` (who wears what, pure), `skirt.js`.
 - `character.js` (what makes each venue itself: side walls, banners, roofing), `courtside.js` (lines, net, boards, speed clocks, the umpire's chair, benches and courtside kit), `view.js`, `skyline.js`, `rigfigures.js` (the engine's figure rig with its sculpted face for players, posed from tennis's own key frames), `ball.js`, `stage.js`: the arena, city skylines, player and official models, per-frame staging.
 - `broadcastcam.js`, `director.js`: the cameras and which shot is on. `broadcast.js`: TV graphics. `aids.js`: the landing marker, the ring, the word and the serve target.
