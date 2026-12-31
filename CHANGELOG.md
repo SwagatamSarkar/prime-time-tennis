@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.0: Prime Time Games intro (Dec 30, 2026)
+- On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.
+- Skipped by ?nosplash, ?intro=off, ?autostart and automated browsers; ?intro=on forces it.
+- Play is unchanged.
+- Not verified: a real phone, sound, and smoothness while the 3D scene loads.
+
 ## 0.35.0: players stretch for the ball (Dec 29, 2026)
 Sego asked for it. View only; no sim change (fingerprints unchanged), so shot results and difficulty are as before.
 - **Lunge:** on a wide ball the near leg goes out, the hips and trunk go over it and the arm reaches, with the racket pointed at the ball. A low ball gets a deeper bend and a high one a longer reach.
