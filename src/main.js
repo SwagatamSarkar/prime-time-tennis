@@ -1,6 +1,7 @@
 // Prime Time Tennis: the browser side. The rules and the physics are in game.js and its neighbours (pure and tested); this file reads the keys,
 // runs the TV broadcast (cameras, graphics, cutscenes, replays), the crowd and the sound, and calls the engine for the things any game needs
 // (seeds, share links, screens, sound, the crowd model, replays, hit-stop, quality, the WebGL guard).
+import { playIntro } from './intro.js';
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, startsLowUa } from '@prime-time/engine/render/quality.js';
@@ -1101,5 +1102,5 @@ renderMenu(); buildPreview(); toMenu();
 // offline play: the built game keeps its own files (src/sw.template.js). Not in development, and `?sw=off` leaves it out.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && params.get('sw') !== 'off') navigator.serviceWorker.register('./sw.js').catch(() => { /* no offline play here */ });
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
-if (!params.get('autostart') && !params.has('nosplash') && !linked) { splashT = 0; $('watch').click(); showSplash(() => { sound.init(); sound.setVolume(cfg.volume); splashT = -1; st.lock = false; toMenu(); }); }
+if (!params.get('autostart') && !params.has('nosplash') && !linked) { splashT = 0; $('watch').click(); playIntro('tennis', () => document.getElementById('splash')?.dispatchEvent(new PointerEvent('pointerup'))); showSplash(() => { sound.init(); sound.setVolume(cfg.volume); splashT = -1; st.lock = false; toMenu(); }); }
 requestAnimationFrame(frame);
