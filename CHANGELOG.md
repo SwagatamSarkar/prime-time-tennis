@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.1: a new home-screen icon (Dec 31, 2026)
+- The tab, home-screen and app icons are redrawn to match the other Prime Time games: a ball over a court.
+- Play is unchanged.
+- Not verified: a real phone. A shortcut added earlier may keep its old picture until it is removed and added again.
+
 ## 0.36.0: Prime Time Games intro (Dec 30, 2026)
 - On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.
 - Skipped by ?nosplash, ?intro=off, ?autostart and automated browsers; ?intro=on forces it.

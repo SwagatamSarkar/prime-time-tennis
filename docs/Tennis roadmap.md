@@ -11,6 +11,8 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Reopened for 0.33.0 (Sego, Dec 28, 2026), one round:** the light pass, the surroundings, the rig and the motion below shipped, with a flyover, set breaks and meters.
 
+**Also shipped (Dec 31, 2026):** the Prime Time Games intro (0.36.0) and new icons (0.36.1).
+
 **Exceptions after that round (each approved by Sego; the freeze stands):** sculpted player faces (0.34.0, Dec 28, 2026), and true-to-life players with narrower shoulders and a serve jump (0.34.1, Dec 2026), and a lunge and reach for wide, low and high balls (0.35.0, Dec 29, 2026). All view only.
 
 **Engine and rig (Dec 29, 2026):** 0.34.2 moved the pin to engine v0.23.0 and added the title screen's note that mobile is for casual play (Sego). Players use the sculpted face (unchanged since v0.22.0) on the smooth body; officials and ball kids keep the classic face (part budget on the low tier). Movement is still tennis's own (`src/gait.js` and `src/rigfigures.js`); the engine's shared copy of it is not used.
