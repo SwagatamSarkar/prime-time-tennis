@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
-import { Drill, STEPS, RALLY_GOAL, POWER_HOLD, MACHINE_OPTIONS, DEFAULT_MACHINE, normalizeMachine } from '../src/drill.js';
+import { Drill, STEPS, RALLY_GOAL, POWER_HOLD, MACHINE_OPTIONS, DEFAULT_MACHINE, normalizeMachine, normalizeProgress, teaches } from '../src/drill.js';
 import { LAG, SERVE_LAG, TOSS_APEX_T } from '../src/game.js';
 import { venueById } from '../src/courts.js';
 import { PLAYERS } from '../src/roster.js';
@@ -23,6 +23,7 @@ function play(m, seed, { sigma = 0.07, limit = 900 } = {}) {
     const you = m.pl[0], L = m.lesson, inp = m.inputs[0];
     inp.x = inp.y = inp.aimX = inp.aimY = 0;
     const toward = (x, z) => { const dx = (x - you.x) * m.view, dy = -(z - you.z) * m.view, d = Math.hypot(dx, dy); if (d > 0.25) { inp.x = dx / d; inp.y = dy / d; } };
+    if (m.question) { m.answer(m.question.right); }
     if (m.spot) toward(...m.spot);
     else if (m.phase === 'flight' && you.plan && !you.swing && m.ball.lastHitter === 1) {
       toward(...you.plan.dest);
@@ -111,4 +112,21 @@ test('practice never ends, counts balls, and serve practice lets you serve', () 
 test('machine settings from storage are checked', () => {
   assert.deepEqual(normalizeMachine(null), DEFAULT_MACHINE);
   assert.deepEqual(normalizeMachine({ pace: 'warp', side: 'backhand', ball: 7 }), { ...DEFAULT_MACHINE, side: 'backhand' });
+});
+
+test('the scoring lesson only moves on for right answers, and a wrong one is explained by a tip after two', () => {
+  const m = make(3, { start: 'score' });
+  assert.equal(m.lesson.id, 'score');
+  const wrong = (m.question.right + 1) % 3;
+  assert.equal(m.answer(wrong), false); assert.equal(m.answer(wrong), false); assert.equal(m.misses, 2); assert.equal(m.count, 0);
+  while (m.question) assert.equal(m.answer(m.question.right), true);
+  assert.ok(m.passed);
+});
+
+test('a lesson picked from the list is played on its own, and stored progress is checked', () => {
+  const m = make(4, { start: 'net', single: true });
+  assert.equal(m.lesson.id, 'net'); assert.deepEqual(teaches(m).shots, ['topspin']);
+  m.nextStep(); assert.ok(m.finished);
+  assert.deepEqual(normalizeProgress({ passed: ['net', 'nonsense', 'move'] }), ['move', 'net']);
+  assert.deepEqual(normalizeProgress('junk'), []);
 });

@@ -54,9 +54,9 @@ import { canChange } from './states.js';
 import { stickDown, stickMove } from './touchstick.js';
 import { secondFingerTaps } from './tap.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
-import { Drill, TUTORIAL_KEY, MACHINE_KEY, normalizeMachine } from './drill.js';
+import { Drill, STEPS as LESSONS, TUTORIAL_KEY, MACHINE_KEY, normalizeMachine, normalizeProgress, teaches } from './drill.js';
 import { createDrillView } from './drillview.js';
-import { cardHtml, machineHtml, repNote } from './drillui.js';
+import { cardHtml, listHtml, machineHtml, repNote } from './drillui.js';
 
 const BUILD = __BUILD__;
 const NO_REVIEW = new URLSearchParams(location.search).get('cuts') === 'off';   // test only: a line-call review resolves at once, so a check never taps into one
@@ -322,18 +322,21 @@ async function startGame(setup) {
 
 // ------------------------------------------------------------ the tutorial and the ball machine (slice 4.1, src/drill.js)
 const TUTORIAL_LEVEL = Object.freeze({ ...LEVELS.easy, assist: 'standard' });   // Easy's aids and opponent, but you swing yourself: timing is one of the lessons
-let drillNote = '', drillHtml = '';
+let drillNote = '', drillHtml = '', listOpen = false;
 const tutorialSeen = () => { try { return !!JSON.parse(localStorage.getItem(TUTORIAL_KEY) || 'null'); } catch { return false; } };
-const markTutorial = () => { try { localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ done: true })); } catch { /* storage may be off */ } };
+const lessonsPassed = () => { try { return normalizeProgress(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || 'null')); } catch { return []; } };
+const markTutorial = (id) => { const passed = lessonsPassed(); try { localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ done: true, passed: id && !passed.includes(id) ? [...passed, id] : passed })); } catch { /* storage may be off */ } };
 const loadMachine = () => { try { return normalizeMachine(JSON.parse(localStorage.getItem(MACHINE_KEY) || 'null')); } catch { return normalizeMachine(null); } };
-function startDrill(kind) {
+function startDrill(kind, { start, single = false } = {}) {
+  // the tutorial picks up at the first lesson not yet passed
+  if (kind === 'tutorial' && !start) { const done = lessonsPassed(); start = (LESSONS.find((s) => !done.includes(s.id)) || LESSONS[0]).id; }
   sound.init(); sound.setVolume(cfg.volume); fixCfg();
   clearTimeout(previewTimer);
   const seed = randomSeed(); seedRandom(seed);
   const v = venueById(cfg.venue), wx = 'clear', tm = timeFor(v, cfg.time);
-  level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = '';
+  level = kind === 'tutorial' ? TUTORIAL_LEVEL : levelOf(cfg.level); aids.clear(); drillNote = ''; drillHtml = ''; listOpen = false;
   const [me, coachP] = dressedFor(v, playerById(cfg.you), playerById(cfg.opp));
-  m = new Drill({ venue: v, you: me, coach: coachP, kind, difficulty: level.difficulty, assist: level.assist, machine: loadMachine() });
+  m = new Drill({ venue: v, you: me, coach: coachP, kind, start, single, difficulty: level.difficulty, assist: level.assist, machine: loadMachine() });
   game = { seed, drill: kind };
   buildScene(v, cfg.you, cfg.opp, seed, wx, tm); sound.rain(0); thunderAt = 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
@@ -346,20 +349,27 @@ function startDrill(kind) {
 }
 function renderDrill() {
   const el = $('drill'), on = !!(m && m.drill && state === 'game' && !paused);      // the pause panel is see-through: the card would read through it
-  el.classList.toggle('show', on); if (!on) return;
-  const html = cardHtml(m, { touch: document.body.classList.contains('touch'), note: drillNote });
+  el.classList.toggle('show', on); el.classList.toggle('list', on && listOpen); showTeach(on && !listOpen); if (!on) return;
+  const html = listOpen ? listHtml(lessonsPassed()) : cardHtml(m, { touch: document.body.classList.contains('touch'), note: drillNote });
   if (html !== drillHtml) { el.innerHTML = html; drillHtml = html; }        // rewritten only on change, so a button is never swapped under a finger
+}
+/** Ring the control the lesson is teaching. */
+function showTeach(on) {
+  const t = on ? teaches(m) : { shots: [], stick: false };
+  for (const b of $('picker').querySelectorAll('[data-k]')) b.classList.toggle('teach', t.shots.includes(b.dataset.k));
+  $('stick').classList.toggle('teach', t.stick);
 }
 /** The drill's own events. The rest (hits, bounces, the net) sound and look as they do in a match. */
 function onDrillEvent(e) {
   switch (e.type) {
     case 'ready': bc.hideServeTag(); rallyN = 0; if (!st.lock) director.cut(serveCam()); sound.quiet(); buildPicker(); break;
-    case 'step': drillNote = ''; bc.hideBanner(); break;
+    case 'step': drillNote = ''; bc.hideBanner(); showStick(isTouch() && m.lesson.kind !== 'quiz'); buildPicker(); break;
+    case 'answer': drillNote = m.say; if (e.ok) sound.ping(); break;
     case 'progress': sound.ping(); break;
     case 'feed': sound.hit(0.7, e.speed, false); break;
     case 'spot': sound.ping(); break;
-    case 'rep': drillNote = repNote(e); if (e.passed) { sound.chime(); crowd('point', { e: { winner: 0, reason: 'winner', shots: e.shots } }); bc.banner('Well done', 'good', 1200); } break;
-    case 'finished': markTutorial(); buildPicker(); sound.fanfare(); break;
+    case 'rep': drillNote = m.drill === 'tutorial' ? e.say : repNote(e); if (e.passed) { if (m.drill === 'tutorial') markTutorial(m.lesson.id); sound.chime(); crowd('point', { e: { winner: 0, reason: 'winner', shots: e.shots } }); bc.banner('Well done', 'good', 1200); } break;
+    case 'finished': drillNote = ''; markTutorial(); buildPicker(); sound.fanfare(); break;
     default: return false;
   }
   renderDrill(); return true;
@@ -368,12 +378,17 @@ $('drill').addEventListener('click', (e) => {
   const b = e.target.closest('[data-d]'); if (!b || !m || !m.drill) return; b.blur();
   const act = b.dataset.d;
   if (act === 'skip') { m.nextStep(); for (const ev of m.drain()) onEvent(ev); renderDrill(); }
+  else if (act === 'list') { listOpen = true; held.clear(); m.cancelHold?.(m.human); renderDrill(); }
+  else if (act === 'close') { listOpen = false; renderDrill(); }
+  else if (act === 'go') startDrill('tutorial', { start: b.dataset.step, single: true });
+  else if (/^a\d$/.test(act)) answerQuiz(+act[1]);
   else if (act === 'quit') { markTutorial(); toMenu(); }
   else if (act === 'machine') togglePause();
   else if (act === 'play') quick();
   else if (act === 'practice') startDrill('practice');
   else if (act === 'exit') toMenu();
 });
+function answerQuiz(i) { if (!m || !m.drill || listOpen || paused || m.answer(i) == null) return; for (const ev of m.drain()) onEvent(ev); renderDrill(); }
 $('pMachine').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mk]'); if (!b || !m || m.drill !== 'practice') return;
   const next = normalizeMachine({ ...m.machine, [b.dataset.mk]: b.dataset.mv });
@@ -597,6 +612,8 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(); if (e.repeat && !/^arrow|^[wasd]$/.test(k)) return;
   keys.add(k); if (guard.blocked) return;
   if (k === ' ' || (k === 'enter' && versus())) e.preventDefault();
+  if (state === 'game' && m && m.drill && listOpen) { if (k === 'escape') { listOpen = false; renderDrill(); } return; }
+  if (state === 'game' && m && m.drill && m.question) { const i = ['1', '2', '3'].includes(k) ? +k - 1 : ['j', 'k', 'l'].indexOf(k); if (i >= 0) { if (!e.repeat) answerQuiz(i); return; } }
   const bd = bindOf(k);
   if (bd) {
     if (skippable()) { skipOrEnd(); return; }
@@ -648,7 +665,7 @@ function showStick(on) { if (m && m.human < 0 && !m.drill) on = false;   // nobo
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
-  const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus() || (m.drill && (m.finished || m.lesson.kind === 'move'))) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  const el = $('picker'); if (!m || m.human < 0 || m.phase === 'over' || versus() || (m.drill && (m.finished || m.lesson.kind === 'move' || m.lesson.kind === 'quiz'))) { el.style.display = 'none'; el.innerHTML = ''; return; }
   const serving = m.sBody === m.human && (m.phase === 'ready' || m.phase === 'toss');
   const L = serving ? [['j', 'Flat', 'flat'], ['k', 'Slice', 'slice'], ['l', 'Kick', 'kick']] : [['j', 'Topspin', 'topspin'], ['k', 'Flat', 'flat'], ['l', 'Slice', 'slice'], ['i', 'Lob', 'lob'], ['o', 'Drop', 'drop']];
   el.dataset.mode = serving ? 's' : 'r'; el.style.display = 'flex';
@@ -986,6 +1003,7 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) 
 addEventListener('resize', resize); resize();
 
 function simulate(dtSim) {
+  if (listOpen && m.drill) { acc = 0; return; }      // the lesson list holds the drill still
   acc += dtSim; let n = 0;
   while (acc >= 1 / 120 && n++ < 24) {
     m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;

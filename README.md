@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.37.0
+# Prime Time Tennis v0.38.0
 
 ![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -48,7 +48,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - **A tennis-shaped match:** the AI mixes serves, rallies, winners, forced and unforced errors and aces; pressure on break points, set points and tie-breaks makes errors more likely. Surfaces play differently (grass is fast and low, clay slow and high).
 
 ### Modes
-- **Tutorial:** eight short lessons (move, hit, slice and lob, timing, power, aim, serve, then a five-shot rally), each passed by doing it. A new player is offered it first; skip a lesson or all of it.
+- **Tutorial:** eleven short lessons (move, hit, slice and lob, timing, power, aim, serve, return of serve, volley, a five-shot rally and keeping score), each passed by doing it, with feedback on every try. A new player is offered it first; skip a lesson or all of it, or replay any one from the lesson list.
 - **Practice:** a ball machine (pace, side, spin or lob, each can be Random) or serve practice, with a count of balls in and well-timed swings.
 - **Singles** against the AI, in a quick set (first to 4 games), one set, or best of three.
 - **Doubles:** you and an AI partner against two AI.

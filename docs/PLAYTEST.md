@@ -7,7 +7,7 @@ Thanks for trying it. It is a tennis game that runs in your browser: no install,
 Use a phone or a laptop. A gamepad works too.
 
 ## Start with the tutorial (please do this first)
-On the first screen, tap **New here? Learn to play**. It has eight short lessons: move, hit it back, other shots, timing, hold for power, aim, serve, rally.
+On the first screen, tap **New here? Learn to play**. It has eleven short lessons: move, hit it back, other shots, timing, hold for power, aim, serve, return serve, at the net, rally, keeping score.
 
 Try it without help from anyone. Then tell me:
 - **how long it took**, roughly;

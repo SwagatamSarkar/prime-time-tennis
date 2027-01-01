@@ -1,7 +1,17 @@
 # Changelog
 
+## 0.38.0: easier on the eye, and a fuller tutorial (Jan 1, 2027)
+Engine v0.27.0. A view and lesson change: match play, seeds and fingerprints are unchanged.
+- Hands and feet move more smoothly: `tools/motion.mjs` hand jumps are down from 59 to 32 a minute and foot jumps from 54 to 16.
+- Phone held upright: the court fills about a quarter more of the screen in singles. Laptop framing is unchanged.
+- Tutorial: three new lessons (return of serve, volley at the net, keeping score), eleven in all.
+- Each try now says what went wrong (early, late, wide, long, into the net), with a tip after two misses.
+- A lesson list to replay any one lesson, progress remembered, the button being taught ringed, and the next visit starts at the first lesson not passed.
+- On an upright phone the lesson view sits higher so the card does not cover the near player.
+- Not verified: a real phone (touch feel, frame rate, iPhone Safari), and the movement at full speed on a real screen.
+
 ## 0.37.0: polish pass (Jan 1, 2027)
-On the branch `feature/polish-pass`; not merged or published. Engine v0.26.0 (rounder shoulders). A view change: fingerprints 90 of 90, determinism clean.
+Engine v0.26.0 (rounder shoulders). A view change: fingerprints 90 of 90, determinism clean.
 - The intro shows the stadium behind the logo, with a softer sound. `src/intro.js` is the same file in all four games.
 - Players stand out: a warmer, stronger light from behind them, darker contact shadows, a larger ball with a short ribbon trail.
 - Phone held upright: the camera looks from a little higher, so the court takes more of the screen.

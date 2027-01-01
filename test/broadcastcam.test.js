@@ -39,7 +39,7 @@ test('the lens stays sane and the camera is still', () => {
 
 test('a tall screen looks from higher up the same arc, at the same distance, and uses more of its height', () => {
   assert.ok(Math.abs(Math.hypot(...TALL_POS) - Math.hypot(...POS)) < 1e-9);
-  assert.ok(Math.abs(Math.atan2(TALL_POS[1], TALL_POS[2]) * 180 / Math.PI - 36) < 1e-9);
+  assert.ok(Math.abs(Math.atan2(TALL_POS[1], TALL_POS[2]) * 180 / Math.PI - 40) < 1e-9);
   const aspect = 390 / 844, f = broadcastFrame(aspect), at = (z) => (1 - project(f, aspect, [0, 0, z])[1]) / 2;
   assert.ok(at(11.885) - at(-11.885) > 0.39, `the court fills ${(at(11.885) - at(-11.885)).toFixed(2)} of the height`);
 });
@@ -47,9 +47,12 @@ test('a tall screen looks from higher up the same arc, at the same distance, and
 // Slice follow-up: on a tall phone the serve frame comes in at the sides so the far player is not a speck (Sego, Dec 24, 2026: "could not see opponent in portrait mode")
 import { serveShot, SHOTS } from '../src/director.js';
 
-test('the tutorial and practice do not shift the picture down behind their lesson card', () => {
-  assert.equal(SHOTS.broadcast({ aspect: 0.46, m: { drill: {} } }).shift, 0);
-  assert.ok(SHOTS.broadcast({ aspect: 0.46, m: {} }).shift > 0.1);
+test('in a lesson on a tall phone the court sits higher, clear of the card, with the far player still on screen', () => {
+  const aspect = 393 / 750, f = SHOTS.broadcast({ aspect, m: { drill: 'tutorial', pl: [1, 2] } }), y = (h, z) => (1 - project(f, aspect, [0, h, z])[1]) / 2;
+  assert.ok(f.shift < SHOTS.broadcast({ aspect, m: {} }).shift);
+  assert.ok(y(1.9, -12.4) > 0, 'the far player’s head is on the screen');
+  assert.ok(y(0, 11.885) < 0.59, 'the near baseline is above the lesson card');
+  assert.equal(SHOTS.broadcast({ aspect: 16 / 9, m: { drill: 'tutorial', pl: [1, 2] } }).shift, 0);
 });
 
 test('the serve and the rally share one frame: the lens never zooms during a point', () => {
@@ -65,4 +68,11 @@ test('a tall screen drops the seats nearest the play camera, and only then', () 
   const d = (x, y, z) => Math.hypot(x - TALL_POS[0], y - TALL_POS[1], z - TALL_POS[2]);
   assert.ok(d(0, 1.3, 21.7) < NEAR_SEATS, 'the front row behind the near baseline is hidden');
   assert.ok(d(0, 1.3, -21.7) > NEAR_SEATS && d(12.5, 1.3, 0) > NEAR_SEATS, 'the far end and the side stands level with the net stay');
+});
+
+test('a singles match on a tall screen is framed closer than doubles, and a wide screen is the same for both', () => {
+  const m = (n) => ({ pl: Array(n).fill({}) });
+  const one = SHOTS.broadcast({ aspect: 0.52, m: m(2) }), two = SHOTS.broadcast({ aspect: 0.52, m: m(4) });
+  assert.ok(one.hfov < two.hfov - 1, `singles ${one.hfov.toFixed(1)}, doubles ${two.hfov.toFixed(1)}`);
+  assert.deepEqual(SHOTS.broadcast({ aspect: 16 / 9, m: m(2) }), SHOTS.broadcast({ aspect: 16 / 9, m: m(4) }));
 });

@@ -11,9 +11,15 @@ export function repNote(e) {
 }
 const btn = (act, label) => `<button type="button" data-d="${act}">${label}</button>`;
 
+/** The lesson list: every lesson, ticked once passed; picking one plays it on its own. */
+export function listHtml(passed = []) {
+  return `<small>Lessons · ${passed.length} of ${STEPS.length} passed</small><div class="dlist">${STEPS.map((s, i) => `<button type="button" data-d="go" data-step="${s.id}"${passed.includes(s.id) ? ' class="ok"' : ''}>${i + 1}. ${esc(s.title)}</button>`).join('')}</div><div class="dbtns">${btn('close', 'Back')}${btn('quit', 'Leave tutorial')}</div>`;
+}
+
 /** The card's HTML for match `m`. */
 export function cardHtml(m, { touch = false, note = '' } = {}) {
-  if (m.finished) return `<small>Tutorial done</small><h3>You are ready</h3><p>You can move, hit, place, serve and rally.</p><div class="dbtns">${btn('play', 'Play a match')}${btn('practice', 'Practice')}${btn('exit', 'Menu')}</div>`;
+  if (m.finished && m.single) return `<small>Lesson done</small><h3>${esc(m.lesson.title)}</h3><div class="dbtns">${btn('list', 'Lessons')}${btn('play', 'Play a match')}${btn('exit', 'Menu')}</div>`;
+  if (m.finished) return `<small>Tutorial done</small><h3>You are ready</h3><p>You can move, hit, serve, return, volley and keep score. Also in a match: X challenges a line call, and doubles is under Match setup.</p><div class="dbtns">${btn('play', 'Play a match')}${btn('practice', 'Practice')}${btn('list', 'Lessons')}${btn('exit', 'Menu')}</div>`;
   if (m.drill === 'practice') {
     const c = m.machine, t = m.tally, serve = c.drill === 'serve';
     const what = serve ? `Serve practice. ${touch ? 'Tap a button to toss, tap again at the top.' : 'J, K or L to toss, press again at the top.'}` : [MACHINE_LABELS.pace[c.pace], MACHINE_LABELS.ball[c.ball], MACHINE_LABELS.side[c.side]].map((x, i) => (x === 'Random' ? `random ${['pace', 'spin', 'side'][i]}` : x.toLowerCase())).join(', ');
@@ -21,7 +27,10 @@ export function cardHtml(m, { touch = false, note = '' } = {}) {
     return `<small>Practice</small><p>${esc(what[0].toUpperCase() + what.slice(1))}</p><p class="dn">${esc(tally)}${note ? ` · ${esc(note)}` : ''}</p><div class="dbtns">${btn('machine', 'Settings')}${btn('exit', 'Exit')}</div>`;
   }
   const L = m.lesson, of = L.goal > 1 ? `${m.count} of ${L.goal}` : '';
-  return `<small>Lesson ${m.stepNo + 1} of ${STEPS.length}</small><h3>${esc(L.title)}${of ? ` <em>${of}</em>` : ''}</h3><p>${esc(touch ? L.touch : L.keys)}</p><p class="dn">${esc(m.passed ? 'Well done' : note)}</p><div class="dbtns">${btn('skip', 'Skip step')}${btn('quit', 'Skip tutorial')}</div>`;
+  const q = m.question, ask = q ? `<p class="dq">${esc(q.q)}</p><div class="dbtns">${q.a.map((a, i) => btn(`a${i}`, esc(a))).join('')}</div>` : '';
+  const tip = !m.passed && m.misses >= 2 ? `<p class="dtip">Tip: ${esc(L.tip)}</p>` : '';
+  const said = note || (m.passed ? 'Well done' : '');
+  return `<small>Step ${m.stepNo + 1} of ${STEPS.length}</small><h3>${esc(L.title)}${of ? ` <em>${of}</em>` : ''}</h3><p>${esc(touch ? L.touch : L.keys)}</p>${ask}${tip ? `<p class="dtip">${esc(said)} Tip: ${esc(L.tip)}</p>` : `<p class="dn">${esc(said)}</p>`}<div class="dbtns">${btn('skip', 'Skip step')}${btn('list', 'Lessons')}${btn('quit', 'Leave')}</div>`;
 }
 
 /** The machine's settings, for the pause panel. */

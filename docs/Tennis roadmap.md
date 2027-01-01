@@ -11,7 +11,7 @@ Updated Dec 27, 2026. This is the working list for the tennis upgrade; the reaso
 
 **Reopened for 0.33.0 (Sego, Dec 28, 2026), one round:** the light pass, the surroundings, the rig and the motion below shipped, with a flyover, set breaks and meters.
 
-**Also shipped (Dec 31, 2026):** the Prime Time Games intro (0.36.0) and new icons (0.36.1).
+**Also shipped (Dec 31, 2026):** the Prime Time Games intro (0.36.0) and new icons (0.36.1). **Jan 1, 2027:** a polish pass (0.37.0), then smoother movement, upright-phone framing and three more tutorial lessons (0.38.0).
 
 **Exceptions after that round (each approved by Sego; the freeze stands):** sculpted player faces (0.34.0, Dec 28, 2026), and true-to-life players with narrower shoulders and a serve jump (0.34.1, Dec 2026), and a lunge and reach for wide, low and high balls (0.35.0, Dec 29, 2026). All view only.
 
