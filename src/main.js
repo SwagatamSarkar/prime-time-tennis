@@ -643,7 +643,8 @@ $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; d
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, up);
   addEventListener('blur', drop); }
 secondFingerTaps(document);   // buttons work while the other thumb is on the stick
-function showStick(on) { $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
+function showStick(on) { if (m && m.human < 0 && !m.drill) on = false;   // nobody to steer while watching
+  $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
