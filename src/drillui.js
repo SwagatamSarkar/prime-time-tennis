@@ -30,7 +30,7 @@ export function cardHtml(m, { touch = false, note = '' } = {}) {
   const q = m.question, ask = q ? `<p class="dq">${esc(q.q)}</p><div class="dbtns">${q.a.map((a, i) => btn(`a${i}`, esc(a))).join('')}</div>` : '';
   const tip = !m.passed && m.misses >= 2 ? `<p class="dtip">Tip: ${esc(L.tip)}</p>` : '';
   const said = note || (m.passed ? 'Well done' : '');
-  return `<small>Step ${m.stepNo + 1} of ${STEPS.length}</small><h3>${esc(L.title)}${of ? ` <em>${of}</em>` : ''}</h3><p>${esc(touch ? L.touch : L.keys)}</p>${ask}${tip || `<p class="dn">${esc(said)}</p>`}<div class="dbtns">${btn('skip', 'Skip step')}${btn('list', 'Lessons')}${btn('quit', 'Leave')}</div>`;
+  return `<small>Step ${m.stepNo + 1} of ${STEPS.length}</small><h3>${esc(L.title)}${of ? ` <em>${of}</em>` : ''}</h3><p>${esc(touch ? L.touch : L.keys)}</p>${ask}${tip ? `<p class="dtip">${esc(said)} Tip: ${esc(L.tip)}</p>` : `<p class="dn">${esc(said)}</p>`}<div class="dbtns">${btn('skip', 'Skip step')}${btn('list', 'Lessons')}${btn('quit', 'Leave')}</div>`;
 }
 
 /** The machine's settings, for the pause panel. */
