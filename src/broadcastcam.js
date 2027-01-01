@@ -10,11 +10,11 @@ export const SEE = { halfX: 5.6, nearZ: 13.6, farZ: -13.2, top: 2.0 };
 export const PORTRAIT = 0.85;
 // The tall frame: the camera swings a little up the same arc, the same distance away, and the picture is shifted down towards the thumb controls (a lens
 // shift, so nothing changes size), which keeps the far stand, the scoreboard and the venue's name in view.
-export const TALL_ELEVATION = 30;
+export const TALL_ELEVATION = 36;   // 30 left the court shallow with a deep empty apron under it; much higher tilts the camera past what reads as TV
 const R = Math.hypot(POS[1], POS[2]), E = TALL_ELEVATION * Math.PI / 180;
 export const TALL_POS = [0, R * Math.sin(E), R * Math.cos(E)];
 /** Where the near edge of the must-see box sits on a tall screen, as a fraction of the height from the top: above the stick and shot buttons. */
-export const TALL_FOOT = 0.72;
+export const TALL_FOOT = 0.76;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.
 // Seats closer than this to the camera (metres) are not drawn while one of these shots is up.
 export const NEAR_SEATS = 30;
@@ -34,7 +34,7 @@ function corners(see = SEE) {
 export function broadcastFrame(aspect = 16 / 9, see = SEE) {
   const pts = corners(see), a = Math.max(0.3, aspect), M = MARGIN, tall = a < PORTRAIT, pos = tall ? TALL_POS : POS;
   let best = null;
-  for (let deg = 8; deg <= 50; deg += 0.1) {
+  for (let deg = 8; deg <= (tall ? 47.9 : 50); deg += 0.1) {   // a tall screen tilts no further: the shift places the picture
     const th = deg * Math.PI / 180, fwd = [0, -Math.sin(th), -Math.cos(th)], up = [0, Math.cos(th), -Math.sin(th)];
     let tyMin = Infinity, tyMax = -Infinity, txMax = 0, ok = true;
     for (const p of pts) {

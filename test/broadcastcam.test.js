@@ -39,9 +39,9 @@ test('the lens stays sane and the camera is still', () => {
 
 test('a tall screen looks from higher up the same arc, at the same distance, and uses more of its height', () => {
   assert.ok(Math.abs(Math.hypot(...TALL_POS) - Math.hypot(...POS)) < 1e-9);
-  assert.ok(Math.abs(Math.atan2(TALL_POS[1], TALL_POS[2]) * 180 / Math.PI - 30) < 1e-9);
+  assert.ok(Math.abs(Math.atan2(TALL_POS[1], TALL_POS[2]) * 180 / Math.PI - 36) < 1e-9);
   const aspect = 390 / 844, f = broadcastFrame(aspect), at = (z) => (1 - project(f, aspect, [0, 0, z])[1]) / 2;
-  assert.ok(at(11.885) - at(-11.885) > 0.3, `the court fills ${(at(11.885) - at(-11.885)).toFixed(2)} of the height`);
+  assert.ok(at(11.885) - at(-11.885) > 0.39, `the court fills ${(at(11.885) - at(-11.885)).toFixed(2)} of the height`);
 });
 
 // Slice follow-up: on a tall phone the serve frame comes in at the sides so the far player is not a speck (Sego, Dec 24, 2026: "could not see opponent in portrait mode")
