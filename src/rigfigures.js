@@ -148,7 +148,7 @@ export function redrape(f) {
 // | FR FL (feet: x, lift, z)
 const CH = ['hipsY', 'hipsX', 'hipsZ', 'pitch', 'yaw', 'roll', 'gx', 'gy', 'gz', 'dx', 'dy', 'dz', 'nx', 'ny', 'nz', 'lx', 'ly', 'lz', 'two', 'frx', 'fry', 'frz', 'flx', 'fly', 'flz'];
 const IX = Object.fromEntries(CH.map((k, i) => [k, i]));
-const READY = { hipsY: 0.78, hipsX: 0, hipsZ: 0, pitch: 0.28, yaw: 0, roll: 0, gx: -0.14, gy: 0.95, gz: 0.5, dx: 0, dy: 0.3, dz: 0.95, nx: 1, ny: 0, nz: 0, lx: 0.2, ly: 0.95, lz: 0.5, two: 1, frx: -0.3, fry: 0, frz: 0.03, flx: 0.3, fly: 0, flz: 0.03 };
+const READY = { hipsY: 0.84, hipsX: 0, hipsZ: 0, pitch: 0.22, yaw: 0, roll: 0, gx: -0.14, gy: 0.95, gz: 0.5, dx: 0, dy: 0.3, dz: 0.95, nx: 1, ny: 0, nz: 0, lx: 0.2, ly: 0.95, lz: 0.5, two: 1, frx: -0.3, fry: 0, frz: 0.03, flx: 0.3, fly: 0, flz: 0.03 };
 const vec = (o, base = READY) => { const a = new Array(CH.length); for (const k of CH) a[IX[k]] = o[k] ?? base[k]; return a; };
 /** Key frames [[p, overrides], ...] for one move: every key starts from `base` (default READY) so a key lists only what differs. */
 const track = (keys, base = READY) => keys.map(([t, o]) => ({ t, v: vec(o, base) }));
@@ -221,10 +221,13 @@ const VOLLEY_BH = mirrorKeys(VOLLEY_FH);
 const FOOTWORK = new Set(['run', 'walk', 'shuffle', 'stroke', 'volley', 'smash', 'ready', 'idle', 'serve', 'celebrate', 'dejected', 'bow', 'wave', 'trophy']);   // standing or moving on court; a seated figure places its own feet
 const HOPS = new Set(['stroke', 'volley', 'smash', 'ready', 'serve', 'celebrate']);
 const SWINGS = new Set(['stroke', 'volley', 'smash']);
+// a stroke turns the whole body further than its keys say, and the hips go first: they take the turn the shoulders will have a moment later (p + HIP_LEAD)
+const TURN = 1.2, HIP_LEAD = 0.08, HIP_SHARE = 0.55, _lead = [];
+const trackOf = (mode, side) => (mode === 'stroke' ? (side === 'bh' ? BACKHAND : FOREHAND) : mode === 'volley' ? (side === 'bh' ? VOLLEY_BH : VOLLEY_FH) : mode === 'serve' ? SERVE : mode === 'smash' ? SMASH : null);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3();
 /**
  * Adds what depends on how the player is moving to the pose channels `out`: the split step and weight shift, the lean into a start, stop or
- * turn, and feet that stay where they were put (gait.js). Returns how far the hips turn.
+ * turn, and feet that stay where they were put (gait.js).
  */
 function body(f, mode, out, { dt, t, vel, split }) {
   const speed = Math.hypot(vel[0], vel[1]);
@@ -249,11 +252,11 @@ function body(f, mode, out, { dt, t, vel, split }) {
   if (split > 0 && speed < 3 && (mode === 'ready' || mode === 'run' || mode === 'shuffle')) {
     hop = split < 0.4 ? Math.sin((split / 0.4) * Math.PI) : 0;
     const land = split >= 0.4 ? Math.sin(((split - 0.4) / 0.6) * Math.PI) : 0;
-    out[IX.hipsY] += 0.04 * hop - 0.11 * land; out[IX.pitch] += 0.08 * land;
+    out[IX.hipsY] += 0.04 * hop - 0.16 * land; out[IX.pitch] += 0.08 * land;
     out[IX.frx] -= 0.07 * land; out[IX.flx] += 0.07 * land;
   }
 
-  if (!FOOTWORK.has(mode)) { f.gait = null; for (const h of f.hipS) h.x = null; return 0; }
+  if (!FOOTWORK.has(mode)) { f.gait = null; for (const h of f.hipS) h.x = null; return; }
   const g = f.gait || (f.gait = makeGait());
   const want = [['frx', 'frz'], ['flx', 'flz']].map(([x, z]) => {
     _a.set(out[IX[x]], 0, mode === 'run' || mode === 'walk' || mode === 'shuffle' ? 0 : out[IX[z]]);   // while moving the gait does the striding
@@ -280,13 +283,12 @@ function body(f, mode, out, { dt, t, vel, split }) {
   }
   const W = f.weight, wk = dt > 0 ? 1 - Math.exp(-dt * 11) : 0; W.x += (wx - W.x) * wk; W.z += (wz - W.z) * wk; out[IX.hipsX] += W.x; out[IX.hipsZ] += W.z; out[IX.roll] += clamp(W.x * 0.35, -0.05, 0.05);
   // the hips are the heaviest part: they follow every pose above on a spring, so nothing jolts them (hands and feet still go where they are told)
-  if (dt > 0) { const n = Math.max(1, Math.ceil(dt / 0.008)), st = dt / n, w = 25; ['hipsX', 'hipsY', 'hipsZ'].forEach((c, i) => { const H = f.hipS[i], to = out[IX[c]]; if (H.x === null || Math.abs(H.x - to) > 0.6) { H.x = to; H.v = 0; } for (let q = 0; q < n; q++) { H.v += (w * w * (to - H.x) - 1.8 * w * H.v) * st; H.x += H.v * st; } out[IX[c]] = H.x; }); }
+  if (dt > 0) { const n = Math.max(1, Math.ceil(dt / 0.008)), st = dt / n; ['hipsX', 'hipsY', 'hipsZ'].forEach((c, i) => { const H = f.hipS[i], to = out[IX[c]], w = i === 1 ? 20 : 16; if (H.x === null || Math.abs(H.x - to) > 0.6) { H.x = to; H.v = 0; } for (let q = 0; q < n; q++) { H.v += (w * w * (to - H.x) - 1.8 * w * H.v) * st; H.x += H.v * st; } out[IX[c]] = H.x; }); }
   // knees never lock: when the feet are far apart the hips come down until both legs reach
   let top = 9; for (const [x, y, z, s] of [['frx', 'fry', 'frz', -1], ['flx', 'fly', 'flz', 1]]) { const dx = out[IX[x]] - out[IX.hipsX] - s * 0.105, dz = out[IX[z]] - out[IX.hipsZ]; top = Math.min(top, out[IX[y]] + 0.07 + Math.sqrt(Math.max(0.09, 0.8 - dx * dx - dz * dz))); }
-  const drop = Math.max(0, out[IX.hipsY] - top); W.y += (drop - W.y) * (dt > 0 ? 1 - Math.exp(-dt * (drop > W.y ? 24 : 9)) : 0); out[IX.hipsY] -= W.y;
+  const drop = Math.max(0, out[IX.hipsY] - top); W.y += (drop - W.y) * (dt > 0 ? 1 - Math.exp(-dt * (drop > W.y ? 16 : 9)) : 0); out[IX.hipsY] -= W.y;
   // moving under a swing: the hips bob with the steps
   if (SWINGS.has(mode) && g.moving) out[IX.hipsY] += 0.02 * Math.abs(Math.sin(g.phase * Math.PI * 2));
-  return SWINGS.has(mode) ? out[IX.yaw] * 0.42 : 0;
 }
 
 // ------------------------------------------------------------------ the stretched return
@@ -364,7 +366,7 @@ function cycle(out, ph, s, run) {
 
 function shuffle(out, ph, s, dir) {
   const sn = Math.sin(ph), sw = 0.14 + 0.1 * s;
-  out[IX.hipsY] = 0.7 + 0.02 * Math.abs(sn); out[IX.pitch] = 0.3;
+  out[IX.hipsY] = 0.79 + 0.02 * Math.abs(sn); out[IX.pitch] = 0.25;
   out[IX.frx] = -0.3 + sn * sw * dir; out[IX.flx] = 0.3 + sn * sw * dir; out[IX.fry] = Math.max(0, -Math.sin(ph + 1.5)) * 0.05; out[IX.fly] = Math.max(0, Math.sin(ph + 1.5)) * 0.05;
 }
 
@@ -372,7 +374,7 @@ function shuffle(out, ph, s, dir) {
 const HELD = {
   idle: (o, t, f) => { Object.assign(o, { hipsY: 0.88, pitch: 0.02 + Math.sin(t * 1.7 + f.phase) * 0.015, gx: -0.28, gy: 0.78, gz: 0.12, dx: 0, dy: -0.9, dz: 0.3, nx: 1, ny: 0, nz: 0, two: 0, lx: 0.26, ly: 0.8, lz: 0.08, frx: -0.14, flx: 0.14, frz: 0, flz: 0 }); },
   stand: (o) => { HELD.idle(o, 0, { phase: 0 }); },
-  ready: (o, t, f) => { Object.assign(o, { hipsY: 0.76 + Math.sin(t * 3 + f.phase) * 0.012 }); },
+  ready: (o, t, f) => { Object.assign(o, { hipsY: 0.835 + Math.sin(t * 3 + f.phase) * 0.012 }); },
   celebrate: (o, t, f) => { const w = Math.sin(t * 7 + f.phase) * 0.12, h = Math.abs(Math.sin(t * 5 + f.phase)); Object.assign(o, { hipsY: 0.88 + 0.05 * h, pitch: -0.18, gx: -0.3 + w, gy: 2.1, gz: 0.1, dx: 0, dy: 1, dz: 0.1, nx: 1, ny: 0, nz: 0, two: 0, lx: 0.3 - w, ly: 2.05, lz: 0.1, frx: -0.2, flx: 0.2, fry: 0.03 * h, fly: 0.03 * (1 - h) }); },
   trophy: (o) => { Object.assign(o, { hipsY: 0.88, pitch: -0.08, gx: -0.2, gy: 1.46, gz: 0.42, dx: 0, dy: 1, dz: 0, two: 0, lx: 0.2, ly: 1.46, lz: 0.42, frx: -0.18, flx: 0.18 }); },
   dejected: (o) => { Object.assign(o, { hipsY: 0.86, pitch: 0.4, gx: -0.26, gy: 0.62, gz: 0.08, dx: 0, dy: -1, dz: 0.1, nx: 1, ny: 0, nz: 0, two: 0, lx: 0.26, ly: 0.65, lz: 0.05, frx: -0.14, flx: 0.14, frz: 0, flz: 0 }); },
@@ -423,12 +425,19 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
   if (dt > 0 && bl.last) bl.lastV = out.map((x, c) => (x - bl.last[c]) / dt);
   bl.last = out.slice();
   let hipYaw = 0;
-  if (vel) hipYaw = body(f, mode, out, { dt, t, vel, split });
+  if (vel) body(f, mode, out, { dt, t, vel, split });
+  const turn = vel ? trackOf(mode, side) : null;
+  if (turn) {
+    if (mode !== 'serve') out[IX.yaw] *= TURN;
+    sample(turn, clamp(p + HIP_LEAD, 0, 1), _lead);
+    hipYaw = _lead[IX.yaw] * (mode === 'serve' ? 0.4 : HIP_SHARE * TURN);
+  }
   if (hit && (mode === 'stroke' || mode === 'volley')) {
     // in over the backswing-to-contact, held through the strike, and out again as the player pushes back
     const k = smooth((p - 0.25) / 0.15) * (1 - smooth((p - 0.6) / 0.36));
     stretch(out, side, hit, k); hipYaw *= 1 - stretchFor(side, hit).w * k;
   }
+  f.hipTurn = dt > 0 ? (f.hipTurn || 0) + (hipYaw - (f.hipTurn || 0)) * (1 - Math.exp(-dt * 20)) : hipYaw; hipYaw = f.hipTurn;   // eased, so a change of move never snaps the pelvis round
   f.rig.hips.rotation.y = hipYaw; out[IX.yaw] -= hipYaw;   // the hips turn part of the way; the shoulders end up where the pose says
 
   // grip, hands and feet in the root's frame
