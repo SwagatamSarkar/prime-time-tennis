@@ -14,7 +14,7 @@ export const TALL_ELEVATION = 36;   // 30 left the court shallow with a deep emp
 const R = Math.hypot(POS[1], POS[2]), E = TALL_ELEVATION * Math.PI / 180;
 export const TALL_POS = [0, R * Math.sin(E), R * Math.cos(E)];
 /** Where the near edge of the must-see box sits on a tall screen, as a fraction of the height from the top: above the stick and shot buttons. */
-export const TALL_FOOT = 0.76;
+export const TALL_FOOT = 0.74;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.
 // Seats closer than this to the camera (metres) are not drawn while one of these shots is up.
 export const NEAR_SEATS = 30;
