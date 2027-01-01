@@ -1055,6 +1055,7 @@ function frame(now) {
   if (rim.visible) { rim.target.position.set(0, 1, 0); rim.position.set(-camera.position.x, 0, -camera.position.z).setLength(30).setY(14); } // behind the court as the camera sees it
   tickCoach(raw);
   if (tier === 'high') post.render(raw); else renderer.render(scene, camera);
+  if (!venueDrawn && arena) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the venue behind its logo
   requestAnimationFrame(frame);
 }
 
@@ -1079,7 +1080,7 @@ if (linked) {
   const sh = document.createElement('button'); sh.type = 'button'; sh.id = 'shared'; sh.className = 'tile gold wide'; sh.innerHTML = '<b>Play shared match</b><span>The same match your friend played</span>'; sh.onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
-let splashT = -1;
+let splashT = -1, venueDrawn = false;
 /** For tools/sceneryhidden.cjs: how many pixels change in this very frame when the scenery round the venue is drawn. */
 function sceneryDiff() {
   const g = arena && arena.scenery && arena.scenery.group; if (!g) return -1;

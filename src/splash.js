@@ -7,6 +7,8 @@ background:linear-gradient(180deg,rgba(4,10,20,.15) 0%,rgba(4,10,20,.05) 32%,rgb
 #splash p{margin:0;letter-spacing:.2em;font-size:clamp(11px,1.3vw,15px);opacity:.85}
 #splash .note{margin-top:10px;font-size:clamp(10px,1.1vw,13px);opacity:.9}
 #splash .go{margin-top:26px;font-weight:700;animation:sp 1.6s ease-in-out infinite}@keyframes sp{50%{opacity:.3}}
+/* the intro's logo scene shows the venue behind it: no second title under it */
+body.ptg-live #splash{visibility:hidden}
 body.splash #bug,body.splash #wp,body.splash #lower,body.splash #cap,body.splash #hint,body.splash #tools,body.splash #menu,body.splash .touchui,body.splash #stick,body.splash #pinfo,body.splash #banner,body.splash #lcall,body.splash #names,body.splash #coach{display:none!important}`;
 export function showSplash(done) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
