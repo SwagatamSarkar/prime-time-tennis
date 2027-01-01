@@ -69,7 +69,7 @@ export function paintCourt(venue, px = 12, wet = false) {
     g.save(); g.font = `800 ${fitPx}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
     g.translate(X(0), Z(-(COURT.halfL + 3.1))); g.fillText(name, 0, 0); g.restore();
     g.save(); g.font = `800 ${fitPx}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(mixHex(L.court, 0xffffff, 0.42), 0.5);
-    g.translate(X(0), Z(COURT.halfL + 3.1)); g.rotate(Math.PI); g.fillText(name, 0, 0); g.restore();
+    g.translate(X(0), Z(COURT.halfL + 3.1)); g.fillText(name, 0, 0); g.restore();
   }
   // Slice 2.2, wear by surface: where players really stand and slide. Painted under the lines, a few hundred strokes on the canvas, no extra draw calls.
   { const hL = COURT.halfL, hW = COURT.halfW, wr = forkRng(venue.id.length * 977 + 3, 'wear:' + venue.id);
