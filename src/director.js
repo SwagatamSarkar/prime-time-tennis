@@ -4,7 +4,7 @@
 // Positions are written for the human's end of the court being +z; the director mirrors them (x,z -> -x,-z) when the players have swapped ends.
 import * as THREE from 'three';
 import { COURT } from './courts.js';
-import { broadcastFrame, PORTRAIT } from './broadcastcam.js';
+import { broadcastFrame, PORTRAIT, SEE, SEE_SINGLES_TALL } from './broadcastcam.js';
 import { SIDE, sideFrame } from './replaymode.js';
 import { cityCamera, flyoverCamera } from './flyover.js';
 
@@ -18,7 +18,7 @@ export const SHOTS = {
   // BROADCAST (the default camera): one still, high camera behind the human's baseline that keeps both players, the net and both baselines in frame
   // at every screen shape (src/broadcastcam.js). It never follows the ball and never cuts away mid-point.
   // (the tutorial and practice keep a tall screen's picture unshifted: their lesson card sits where the near court would be)
-  broadcast: (c) => { const f = broadcastFrame(c.aspect || 16 / 9); return c.m && c.m.drill ? { ...f, shift: 0 } : f; },
+  broadcast: (c) => { const a = c.aspect || 16 / 9, f = broadcastFrame(a, a < PORTRAIT && c.m?.pl?.length === 2 ? SEE_SINGLES_TALL : SEE); return c.m && c.m.drill ? { ...f, shift: 0 } : f; },
   // CLASSIC: the earlier broadcast camera, high behind one baseline and easing after the ball, with the low serve shot
   tv: (c) => ({ pos: [c.ball.x * 0.1, 17, 40], look: [c.ball.x * 0.28, 0.2, 0 + c.ball.z * 0.03], hfov: 33, ease: [2.2, 3.5, 1.5] }),
   // a gameplay camera: closer and lower behind the human, easier to judge the ball

@@ -6,15 +6,18 @@ export const POS = [0, 10.5, 30.5];
 // The box that must stay in frame: the doubles court and a little run-off. Players are within 13.8 m of the net 95% of the time and within
 // 15 m 99.9% of the time (24 computer matches); the bottom margin covers most of the rest. The lens does not change during play.
 export const SEE = { halfX: 5.6, nearZ: 13.6, farZ: -13.2, top: 2.0 };
+// A singles match on a tall screen comes in at the sides, where the width is what holds the picture small: players within 4.82 m of the centre line
+// 99.9% of the time in singles (6 computer matches). Doubles and wide screens keep SEE.
+export const SEE_SINGLES_TALL = { ...SEE, halfX: 5.0, nearZ: 13.0 };
 /** A screen this tall and narrow (width / height) gets the tall frame. */
 export const PORTRAIT = 0.85;
 // The tall frame: the camera swings a little up the same arc, the same distance away, and the picture is shifted down towards the thumb controls (a lens
 // shift, so nothing changes size), which keeps the far stand, the scoreboard and the venue's name in view.
-export const TALL_ELEVATION = 36;   // 30 left the court shallow with a deep empty apron under it; much higher tilts the camera past what reads as TV
+export const TALL_ELEVATION = 40;   // 36 left the court filling under half a phone's height with an empty apron under it; much higher tilts the camera past what reads as TV
 const R = Math.hypot(POS[1], POS[2]), E = TALL_ELEVATION * Math.PI / 180;
 export const TALL_POS = [0, R * Math.sin(E), R * Math.cos(E)];
 /** Where the near edge of the must-see box sits on a tall screen, as a fraction of the height from the top: above the stick and shot buttons. */
-export const TALL_FOOT = 0.74;
+export const TALL_FOOT = 0.77;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.
 // Seats closer than this to the camera (metres) are not drawn while one of these shots is up.
 export const NEAR_SEATS = 30;
