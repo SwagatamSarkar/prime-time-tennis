@@ -1046,6 +1046,8 @@ function frame(now) {
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
   if (arena) arena.crowd.uni.uHide.value = nearSeatsHidden(director.name, aspect);
+  // under the play camera the big board sits half out of the picture and repeats the score box: it shows in the flyover, cutaways and replays only
+  if (arena && arena.board) arena.board.group.visible = !(director.name === 'broadcast' && state === 'game');
   if (arena && arena.scenery) { arena.scenery.group.visible = sceneryT < 2 || !sceneryHidden(director.name); sceneryT++; }   // two frames first, so its shaders are ready when a replay or the flyover needs them
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
