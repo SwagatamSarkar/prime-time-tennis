@@ -47,9 +47,12 @@ test('a tall screen looks from higher up the same arc, at the same distance, and
 // Slice follow-up: on a tall phone the serve frame comes in at the sides so the far player is not a speck (Sego, Dec 24, 2026: "could not see opponent in portrait mode")
 import { serveShot, SHOTS } from '../src/director.js';
 
-test('the tutorial and practice do not shift the picture down behind their lesson card', () => {
-  assert.equal(SHOTS.broadcast({ aspect: 0.46, m: { drill: {} } }).shift, 0);
-  assert.ok(SHOTS.broadcast({ aspect: 0.46, m: {} }).shift > 0.03);
+test('in a lesson on a tall phone the court sits higher, clear of the card, with the far player still on screen', () => {
+  const aspect = 393 / 750, f = SHOTS.broadcast({ aspect, m: { drill: 'tutorial', pl: [1, 2] } }), y = (h, z) => (1 - project(f, aspect, [0, h, z])[1]) / 2;
+  assert.ok(f.shift < SHOTS.broadcast({ aspect, m: {} }).shift);
+  assert.ok(y(1.9, -12.4) > 0, 'the far player’s head is on the screen');
+  assert.ok(y(0, 11.885) < 0.59, 'the near baseline is above the lesson card');
+  assert.equal(SHOTS.broadcast({ aspect: 16 / 9, m: { drill: 'tutorial', pl: [1, 2] } }).shift, 0);
 });
 
 test('the serve and the rally share one frame: the lens never zooms during a point', () => {
