@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createFigure } from '@prime-time/engine/figure/rig.js';
 import { smoothGeometry } from '@prime-time/engine/figure/body.js';
 import { SKIN } from './roster.js';
-import { makeGait, stepGait } from './gait.js';
+import { makeGait, stepGait, follow, HAND_DV } from './gait.js';
 import { buildSkirt, cutSkirt, drape } from './skirt.js';
 import { outfitOf, WHITES } from './wardrobe.js';
 
@@ -453,6 +453,9 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0, side = 'fh', k
     if (free > 0) _hR.lerp(_w.set(-0.6, out[IX.hipsY] + 0.55, -0.15), free);
   }
   else { _hL.set(out[IX.lx], out[IX.ly], out[IX.lz]); _w.copy(_hR).addScaledVector(_d, 0.14); _hL.lerp(_w, two); }
+  // a player's hands change speed only so sharply (the sim skips a swing forward to the hit, which showed as a jerk)
+  if (vel && dt > 0) { const S = f.soft || (f.soft = [{ on: false }, { on: false }]); for (const [s, h] of [[S[0], _hR], [S[1], _hL]]) { follow(s, h.x, h.y, h.z, dt, HAND_DV); h.set(s.x, s.y, s.z); } }
+  else if (f.soft) for (const s of f.soft) s.on = false;
   _fR.set(out[IX.frx], out[IX.fry], out[IX.frz]); _fL.set(out[IX.flx], out[IX.fly], out[IX.flz]);
   f.rig.update({ dt, hipsY: out[IX.hipsY], hipsX: out[IX.hipsX], hipsZ: out[IX.hipsZ], pitch: out[IX.pitch], yaw: out[IX.yaw], roll: out[IX.roll], handR: _hR, handL: _hL, footR: _fR, footL: _fL, shoeR: vel ? f.shoes[0] : null, shoeL: vel ? f.shoes[1] : null, lookAt: look });
   if (f.skirt.visible) { const ty = f.root.rotation.y + hipYaw, turn = dt > 0 && f.lastTy !== undefined ? Math.atan2(Math.sin(ty - f.lastTy), Math.cos(ty - f.lastTy)) / dt : 0; f.lastTy = ty; drape(f.skirt, f.rig.hips, f.rig.joints, { vel, turn, dt }); }

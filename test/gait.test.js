@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGait, stepGait, cadence } from '../src/gait.js';
+import { makeGait, stepGait, cadence, follow } from '../src/gait.js';
 
 const DT = 1 / 60;
 /** Drive a body at (vx, vz) with the pose's feet 0.2 m either side; returns each frame's feet and body. */
@@ -53,4 +53,16 @@ test('a body moved by the game (change of ends) takes its feet with it, and no t
   assert.deepEqual(feet.map((f) => f.z), [20, 20]);
   const same = stepGait(g, { dt: 0, body: [0, 20], vel: [0, 5], want: [{ x: -0.2, z: 21 }, { x: 0.2, z: 21 }] });
   assert.deepEqual(same.map((f) => f.z), [20, 20]);
+});
+
+test('a limb follower takes a skip over a few frames, and follows an ordinary move exactly', () => {
+  const s = { on: false };
+  follow(s, 0, 0, 0, DT, 6);
+  for (let i = 1; i <= 30; i++) follow(s, i * 0.05, 0, 0, DT, 6);   // 3 m/s, reached in the first frame
+  assert.ok(Math.abs(s.x - 1.5) < 1e-9);
+  follow(s, 2.2, 0, 0, DT, 6);                                      // a 0.7 m skip in one frame
+  assert.ok(s.x - 1.5 <= 9 / 60 + 1e-9, 'no faster than its old speed plus the limit');
+  for (let i = 0; i < 60; i++) follow(s, 2.2, 0, 0, DT, 6);
+  assert.ok(Math.abs(s.x - 2.2) < 0.01, 'and it settles on the target');
+  follow(s, 20, 0, 0, DT, 6); assert.equal(s.x, 20);                // a change of ends is not eased
 });

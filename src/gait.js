@@ -10,8 +10,23 @@ const STEP_T = 0.16;             // s: one correcting step when standing
 const STEP_FAR = 0.14;           // m: how far a standing foot may be from its place before it steps
 const REACH = 0.62;              // m: a planted foot is never left further than this from its place (the leg would not reach)
 
+// A limb's target may change speed only so sharply: a skip in a swing, or a landing spot that moves while the foot is in the air, is taken
+// over two or three frames instead of one. Below the limit the target is followed exactly, so an ordinary stride or swing is untouched.
+export const FOOT_DV = 5.5;      // m/s of change in one 60th of a second
+export const HAND_DV = 8.2;
+/** Move follower `s` ({ on, x, y, z, vx, vy, vz }) towards (x, y, z), its speed changing by at most `max` per 60th of a second. Returns `s`. */
+export function follow(s, x, y, z, dt, max) {
+  if (!s.on || Math.hypot(x - s.x, y - s.y, z - s.z) > 1.2) { s.on = true; s.x = x; s.y = y; s.z = z; s.vx = s.vy = s.vz = 0; return s; }
+  if (!(dt > 0)) return s;
+  let dx = (x - s.x) / dt - s.vx, dy = (y - s.y) / dt - s.vy, dz = (z - s.z) / dt - s.vz;
+  const d = Math.hypot(dx, dy, dz), lim = max * dt * 60;
+  if (d > lim) { const k = lim / d; dx *= k; dy *= k; dz *= k; }
+  s.vx += dx; s.vy += dy; s.vz += dz; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+  return s;
+}
+
 export function makeGait() {
-  return { feet: [0, 1].map(() => ({ x: 0, z: 0, lift: 0, air: false, pitch: 0, yaw: 0, fx: 0, fz: 0, u: 0, u0: 0 })), phase: 0, moving: false, at: null };
+  return { feet: [0, 1].map(() => ({ x: 0, z: 0, lift: 0, air: false, pitch: 0, yaw: 0, fx: 0, fz: 0, u: 0, u0: 0, soft: { on: false } })), phase: 0, moving: false, at: null };
 }
 
 /** Steps per second and the share of each cycle a foot is down. `side` is 0 running forward, 1 moving sideways (shorter, quicker steps). */
@@ -20,7 +35,7 @@ export function cadence(v, side = 0) {
   return { f: Math.max(1.2 + 0.18 * v, (v * duty) / stride), duty };
 }
 
-function snap(g, want) { g.feet.forEach((s, i) => { s.x = want[i].x; s.z = want[i].z; s.lift = 0; s.air = false; s.pitch = 0; }); g.moving = false; }
+function snap(g, want) { g.feet.forEach((s, i) => { s.soft.on = false; s.x = want[i].x; s.z = want[i].z; s.lift = 0; s.air = false; s.pitch = 0; }); g.moving = false; }
 function liftOff(s, u0) { s.air = true; s.fx = s.x; s.fz = s.z; s.u0 = u0; s.u = u0; }
 
 /**
@@ -78,6 +93,10 @@ export function stepGait(g, { dt, body, vel, want, side = 0, yaw = 0 }) {
   g.feet.forEach((s, i) => {
     const dx = s.x - want[i].x, dz = s.z - want[i].z, d = Math.hypot(dx, dz);
     if (d > REACH) { s.x = want[i].x + (dx / d) * REACH; s.z = want[i].z + (dz / d) * REACH; }
+    // a foot in the air (or just down, still short of its spot) is eased there; a planted foot stays exactly where it is
+    const o = s.soft, moving = s.air || Math.hypot(o.on ? o.vx : 0, o.on ? o.vy : 0, o.on ? o.vz : 0) > FOOT_DV;
+    if (moving) { follow(o, s.x, s.lift, s.z, dt, FOOT_DV); s.x = o.x; s.z = o.z; s.lift = Math.max(0, o.y); }
+    else { o.on = true; o.x = s.x; o.y = s.lift; o.z = s.z; o.vx = o.vy = o.vz = 0; }
   });
   return g.feet;
 }

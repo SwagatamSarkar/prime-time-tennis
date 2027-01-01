@@ -53,7 +53,7 @@ test('low-node tier: figures drop parts by role and tier, still pose, and the st
   const player = (f) => dress(f, PLAYERS[0].look, {}), judge = (f) => uniform(f, { top: 0xffffff, bottom: 0x203040, cap: 0x203040 });
   const full = count(0, player).n, lite = count(1, player).n, min = count(2, judge, { racket: false }).n;
   assert.ok(lite <= full - 20 && min <= lite - 8, `nodes ${full} ${lite} ${min}`);
-  assert.ok(min <= 56, `a minimal figure is ${min} nodes`); // the on-court total is about 865 on the low tier (tools/numbers/nodes.mjs); ten are the smooth body's bones, which are not drawn
+  assert.ok(min <= 60, `a minimal figure is ${min} nodes`); // engine v0.27 keeps the joint balls at this level; ten of the nodes are bones, which are not drawn
   // a lite player and a minimal official still reach: pose a stroke and check the racket hand and that nothing is NaN
   const { f, sc } = count(1, player);
   for (let i = 0; i < 40; i++) pose(f, 'serve', { p: 0.62, dt: 1 / 60 });
