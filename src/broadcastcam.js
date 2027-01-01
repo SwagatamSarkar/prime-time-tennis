@@ -17,7 +17,7 @@ export const TALL_ELEVATION = 40;   // 36 left the court filling under half a ph
 const R = Math.hypot(POS[1], POS[2]), E = TALL_ELEVATION * Math.PI / 180;
 export const TALL_POS = [0, R * Math.sin(E), R * Math.cos(E)];
 /** Where the near edge of the must-see box sits on a tall screen, as a fraction of the height from the top: above the stick and shot buttons. */
-export const TALL_FOOT = 0.77;
+export const TALL_FOOT = 0.72;   // any lower and the near court runs under the commentary card (tools/lib/cardcheck.cjs)
 // in a lesson the card sits above the thumb controls, so the court's near edge stops higher up the screen
 export const DRILL_TALL_FOOT = 0.63;
 // On such a screen the frame reaches down into the near stand, where the seats nearest the camera were large blocks behind the stick and shot buttons.

@@ -223,10 +223,11 @@ async function run(browser, sz) {
   await page.locator('#tutBtn').scrollIntoViewIfNeeded(); await page.locator('#tutBtn').tap();
   await page.waitForFunction(() => window.__tennis.m && window.__tennis.m.drill === 'tutorial', null, { timeout: 120000 });
   const tall = async (label) => { for (const [t, h] of await page.evaluate(() => [...document.querySelectorAll('#drill button')].map((b) => [b.textContent, b.getBoundingClientRect().height]))) if (h < 43.5) note(`${label}: "${t}" is ${Math.round(h)} px tall (44 at least)`); };
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= 11; n++) {
     const id = await page.evaluate(() => window.__tennis.m.lesson.id), label = `lesson ${n} ${id}`;
-    if (id !== 'move') await page.evaluate(() => window.__tennis.until((m) => (m.lesson.kind === 'feed' ? m.phase === 'flight' && m.tFlight > 0.5 : m.phase === 'ready'), 120 * 30));
-    await page.waitForTimeout(500); await shot(`tutorial-${n}-${id}`); await overlaps(label); await playersClear(label); await tall(label);
+    if (id !== 'move') await page.evaluate(() => window.__tennis.until((m) => (m.lesson.kind === 'quiz' || (['feed', 'return', 'net'].includes(m.lesson.kind) ? m.phase === 'flight' && m.tFlight > 0.5 : m.phase === 'ready')), 120 * 30));
+    await page.waitForTimeout(500); await shot(`tutorial-${n}-${id}`); await overlaps(label); if (id !== 'score') await playersClear(label); await tall(label);   // nothing is played while the scoring questions are up
+    if (n === 2) { await page.locator('#drill [data-d=list]').tap(); await page.waitForTimeout(300); await shot('tutorial-list'); await tall('lesson list'); await page.locator('#drill [data-d=close]').tap(); await page.waitForTimeout(300); }
     await page.locator('#drill [data-d=skip]').tap(); await page.waitForTimeout(300);
   }
   if (!(await page.evaluate(() => window.__tennis.m.finished))) note('skipping every lesson did not finish the tutorial');
