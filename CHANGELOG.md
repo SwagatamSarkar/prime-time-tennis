@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.37.0: polish pass (Jan 1, 2027)
+On the branch `feature/polish-pass`; not merged or published. Engine v0.26.0 (rounder shoulders). A view change: fingerprints 90 of 90, determinism clean.
+- The intro shows the stadium behind the logo, with a softer sound. `src/intro.js` is the same file in all four games.
+- Players stand out: a warmer, stronger light from behind them, darker contact shadows, a larger ball with a short ribbon trail.
+- Phone held upright: the camera looks from a little higher, so the court takes more of the screen.
+- The big in-stadium board is hidden under the play camera (it was cut off and repeated the score box). It still shows in the flyover, cutaways and replays.
+- The near-end court lettering reads upright.
+- Watch mode shows no joystick.
+- Players stand taller between shots and drop deeper on the split step; strokes turn further, hips first. Hip jumps in `tools/motion.mjs` are down from 43 to 39 a minute.
+- Not verified: a real phone (frame rate, touch), the sound by ear, and the movement on a real screen (checked from still frames and numbers). The light change is subtle at play-camera distance.
+
 ## 0.36.1: a new home-screen icon (Dec 31, 2026)
 - The tab, home-screen and app icons are redrawn to match the other Prime Time games: a ball over a court.
 - Play is unchanged.

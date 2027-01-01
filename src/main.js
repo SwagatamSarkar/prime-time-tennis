@@ -643,7 +643,8 @@ $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; d
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, up);
   addEventListener('blur', drop); }
 secondFingerTaps(document);   // buttons work while the other thumb is on the stick
-function showStick(on) { $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
+function showStick(on) { if (m && m.human < 0 && !m.drill) on = false;   // nobody to steer while watching
+  $('stick').style.display = $('stickzone').style.display = on ? 'block' : 'none'; }
 
 const held = new Map();                                    // pointer id -> the shot button it is holding
 function buildPicker() {
@@ -1046,6 +1047,8 @@ function frame(now) {
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
   if (arena) arena.crowd.uni.uHide.value = nearSeatsHidden(director.name, aspect);
+  // under the play camera the big board sits half out of the picture and repeats the score box: it shows in the flyover, cutaways and replays only
+  if (arena && arena.board) arena.board.group.visible = !(director.name === 'broadcast' && state === 'game');
   if (arena && arena.scenery) { arena.scenery.group.visible = sceneryT < 2 || !sceneryHidden(director.name); sceneryT++; }   // two frames first, so its shaders are ready when a replay or the flyover needs them
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
@@ -1055,6 +1058,7 @@ function frame(now) {
   if (rim.visible) { rim.target.position.set(0, 1, 0); rim.position.set(-camera.position.x, 0, -camera.position.z).setLength(30).setY(14); } // behind the court as the camera sees it
   tickCoach(raw);
   if (tier === 'high') post.render(raw); else renderer.render(scene, camera);
+  if (!venueDrawn && arena) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the venue behind its logo
   requestAnimationFrame(frame);
 }
 
@@ -1079,7 +1083,7 @@ if (linked) {
   const sh = document.createElement('button'); sh.type = 'button'; sh.id = 'shared'; sh.className = 'tile gold wide'; sh.innerHTML = '<b>Play shared match</b><span>The same match your friend played</span>'; sh.onclick = () => begin({ ...linked, kind: 'shared', human: 0 });
   $('tiles').prepend(sh); $('qm').className = 'tile'; $('qm').querySelector('b').style.fontSize = ''; renderMenu();
 }
-let splashT = -1;
+let splashT = -1, venueDrawn = false;
 /** For tools/sceneryhidden.cjs: how many pixels change in this very frame when the scenery round the venue is drawn. */
 function sceneryDiff() {
   const g = arena && arena.scenery && arena.scenery.group; if (!g) return -1;

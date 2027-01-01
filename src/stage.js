@@ -108,7 +108,7 @@ export class Stage {
    */
   setSunShadows(on) {
     this.sunShadows = on;
-    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.62 : 0.8; }
+    for (const f of this.players) { setCasting(f, on, true); f.shadow.material.opacity = on ? 0.78 : 0.88; }
     for (const f of [this.ump, ...this.judges, ...this.kids]) setCasting(f, on, false);
     this.ball.ball.castShadow = on; this.ball.shadow.visible = !on;
   }

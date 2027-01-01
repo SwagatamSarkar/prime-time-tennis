@@ -1,4 +1,4 @@
-# Prime Time Tennis v0.36.1
+# Prime Time Tennis v0.37.0
 
 ![Prime Time Tennis: tennis in your browser, presented like a TV broadcast](docs/banner.jpg)
 

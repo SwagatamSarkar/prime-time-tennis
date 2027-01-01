@@ -1,11 +1,11 @@
 {
   "name": "prime-time-tennis",
-  "version": "0.36.1",
+  "version": "0.37.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
-    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.23.0",
+    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.26.0",
     "three": "^0.187.0"
   },
   "scripts": {

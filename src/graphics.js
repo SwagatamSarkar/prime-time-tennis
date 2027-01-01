@@ -10,7 +10,7 @@ export const canChooseGraphics = ({ url }) => !url;
 /** The sun's shadow map per tier: High is twice as fine each way. `radius` is the soft edge in texels: about 13 cm on the court on both. */
 export const sunShadowFor = (tier) => (tier === 'high' ? { w: 2048, h: 4096, radius: 10 } : { w: 1024, h: 2048, radius: 5 });
 /** The warm light behind the players (engine `setBackLight`), by the hour: gentle by day, golden at dusk, the floodlights' own colour at night. */
-export const backLightFor = (time, indoor = false) => (indoor ? { color: 0xffe2bc, strength: 0.6 } : { day: { color: 0xffdfae, strength: 0.55 }, dusk: { color: 0xffb066, strength: 1.05 }, night: { color: 0xffd9a0, strength: 0.75 } }[time] || { strength: 0.5 });
+export const backLightFor = (time, indoor = false) => (indoor ? { color: 0xffd29c, strength: 0.95 } : { day: { color: 0xffc47e, strength: 1.05 }, dusk: { color: 0xffa050, strength: 1.3 }, night: { color: 0xffc88a, strength: 1.1 } }[time] || { strength: 0.8 });   // warm, and strong enough to draw a lit edge between a player and a blue court
 /** High's grade and vignette darken stands and corners (they are the engine's, tuned for a cricket ground), so the exposure is lifted to keep the picture as bright. */
 export const exposureLift = (tier, time) => (tier !== 'high' ? 1 : time === 'day' ? 1.12 : 1.22);
 /** High's post chain: 1.5 pixels per CSS pixel, smoothed by FXAA, so a little softer than Standard on Retina. Measured on an Apple M2 (pass A): 1440x900 takes about 14 ms a frame (2x with FXAA about 16), 1728x1117 about 17 (2x: 21); 2x with 4x MSAA took 31 to 34. */

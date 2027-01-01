@@ -1,5 +1,7 @@
 # Handoff: Prime Time Tennis (start here in a fresh context)
 
+**Jan 1, 2027: 0.37.0, a polish pass Sego asked for, is on `feature/polish-pass`: not pushed, merged or published. Engine v0.26.0. See the top of `CHANGELOG.md`. The freeze below still holds after it.**
+
 Last updated Dec 31, 2026, at 0.36.1 (0.36.0 added the Prime Time Games intro, `src/intro.js`, `?intro=on` to force it; 0.36.1 a new icon). Read this, then `CLAUDE.md`, the "Freeze" section of `docs/Tennis roadmap.md` and the top of `CHANGELOG.md`. Earlier handoff notes are in git history.
 
 ## Start here
